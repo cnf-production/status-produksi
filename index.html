@@ -201,13 +201,13 @@
           </button>
         </div>
         <div class="pb-2 md:pb-0 flex flex-wrap items-center gap-2 text-[11px] text-zinc-700">
-          <span class="inline-flex items-center gap-1 bg-zinc-200/80 text-zinc-900 border border-zinc-300 px-2.5 py-1 rounded-lg font-medium" title="Metal masuk ke S2/F lalu ke ACC; Marmer umumnya langsung ke ACC">
+          <span class="inline-flex items-center gap-1 bg-zinc-200/80 text-zinc-900 border border-zinc-300 px-2.5 py-1 rounded-lg font-medium" title="PACKING = QTY dikurangi total unit yang masih di proses">
             <i data-lucide="git-arrow-right" class="w-3.5 h-3.5"></i>
-            Alur: MANUF → S1 → METAL → S2/F → MARMER → ACC → UPH → PACKING
+            Alur: METAL → MARMER → MANUF → S1 → S2/F → ACC → UPH → PACKING
           </span>
           <span class="inline-flex items-center gap-1 bg-white text-zinc-700 border border-zinc-300 px-2.5 py-1 rounded-lg font-medium">
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-            Klik sel untuk edit langsung & simpan otomatis
+            PACKING otomatis = QTY − sisa di proses
           </span>
         </div>
       </div>
@@ -278,14 +278,14 @@
               <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">PO / PI</th>
               <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">CODE / SKU</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16 bg-zinc-900">QTY</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20" title="Metal">METAL</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20" title="Marmer / Marble">MARMER</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20">MANUF</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">S1</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20" title="Metal masuk ke Sanding 2 / Finishing (S2/F) lalu ACC">METAL</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">S2/F</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20" title="Marmer umumnya langsung masuk ke ACC">MARMER</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20">ACC</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">UPH</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-28 bg-zinc-800">PACKING</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-28 bg-zinc-800" title="Otomatis: QTY - total unit di proses">PACKING</th>
               <th class="py-3 px-3 font-bold border-r border-zinc-800 min-w-[230px]">KETERANGAN</th>
               <th class="py-3 px-2 font-bold text-center w-16 no-print">AKSI</th>
             </tr>
@@ -383,16 +383,16 @@
           <div class="bg-white rounded-2xl border border-zinc-200 p-5 shadow-sm space-y-4">
             <div class="flex items-center gap-2 border-b border-zinc-100 pb-3">
               <i data-lucide="upload" class="w-5 h-5 text-zinc-900"></i>
-              <h2 class="text-sm font-bold text-zinc-950">Import dari File Excel (.xlsx / .csv)</h2>
+              <h2 class="text-sm font-bold text-zinc-950">Import Banyak File Excel (.xlsx / .csv)</h2>
             </div>
             <p class="text-xs text-zinc-600 leading-relaxed">
-              Unggah file Excel hasil ekspor dari webtool ini (atau file dengan header kolom: <b>KLIEN, TUJUAN KONTINER, PO / PI, CODE / SKU, QTY, MANUF, S1, METAL, S2/F, MARMER, ACC, UPH, PACKING, KETERANGAN</b>). Hanya klien <b>SUNPAN</b> yang akan diisi tujuan kontinernya.
+              Sekarang Anda bisa memilih <b>beberapa file sekaligus</b> (misalnya <i>Container Plan</i> + beberapa file Excel order). Sistem akan otomatis membaca <b>semua tab/sheet</b> di dalam tiap file dengan kolom: <b>KLIEN, TUJUAN KONTINER, PO / PI, CODE / SKU, QTY, METAL, MARMER, MANUF, S1, S2/F, ACC, UPH, PACKING, KETERANGAN</b>.
             </p>
             <label class="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 hover:border-zinc-700 rounded-2xl p-6 cursor-pointer bg-zinc-50 hover:bg-zinc-100 transition text-center">
               <i data-lucide="file-up" class="w-8 h-8 text-zinc-500 mb-2"></i>
-              <span class="text-xs font-bold text-zinc-800">Klik untuk pilih file .xlsx / .csv</span>
-              <span class="text-[11px] text-zinc-500 mt-1">Data baru akan ditambahkan ke daftar produksi</span>
-              <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)" />
+              <span class="text-xs font-bold text-zinc-800">Klik untuk pilih 1 atau banyak file .xlsx / .csv</span>
+              <span class="text-[11px] text-zinc-500 mt-1">Semua tab/sheet di tiap file otomatis digabung ke daftar produksi</span>
+              <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleExcelImport(event)" />
             </label>
           </div>
         </div>
@@ -413,19 +413,20 @@
       { id: 2, client: "SUNPAN", dest: "TORONTO", po: "PO-TOR-002", sku: "109412", qty: 8, manuf: "OK", s1: "4", metal: "-", s2f: "", marmer: "-", acc: "", uph: "", packing: "0", notes: "" },
       { id: 3, client: "PHILLIPS SCOTT", dest: "-", po: "PI-PS-2026", sku: "PS-CH-01", qty: 20, manuf: "OK", s1: "OK", metal: "OK", s2f: "OK", marmer: "-", acc: "OK", uph: "OK", packing: "20", notes: "Siap kirim" },
       { id: 4, client: "LAMAISON", dest: "-", po: "LM-098", sku: "LM-TBL-88", qty: 6, manuf: "OK", s1: "OK", metal: "-", s2f: "OK", marmer: "3", acc: "", uph: "-", packing: "0", notes: "Menunggu top marmer" },
-      { id: 5, client: "2XL", dest: "-", po: "2XL-441", sku: "2XL-SOF-09", qty: 15, manuf: "10", s1: "", metal: "-", s2f: "", marmer: "-", acc: "", uph: "", packing: "0", notes: "Rangka sedang diproduksi" }
-    ];
+    // Hitung PACKING otomatis: QTY - total unit yang masih berada di tahapan proses
+    function autoCalculatePacking(row) {
+      const stages = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"];
+      const qty = Number(row.qty) || 0;
+      const inProcessTotal = stages.reduce((sum, key) => {
+        const raw = String(row[key] ?? "").trim();
+        if (!raw || raw === "-") return sum;
+        const match = raw.match(/\d+/);
+        return sum + (match ? parseInt(match[0], 10) : 0);
+      }, 0);
 
-    let productionData = [];
-    let clientFilter = "ALL";
-    let groupByPO = true;
-    let activeTab = "po";
-
-    function normalizeDest(client, dest) {
-      if ((client || "").trim().toUpperCase() === "SUNPAN") {
-        const clean = (dest || "").trim().toUpperCase();
-        return clean && clean !== "-" ? clean : "";
-      }
+      const remainingPacked = Math.max(0, qty - inProcessTotal);
+      return String(remainingPacked);
+    }
       return "-";
     }
 
@@ -557,23 +558,52 @@
     }
 
     function updateField(id, field, value) {
+      if (field === "qty") {
+        showToast("Kolom QTY dikunci dan tidak dapat diubah.");
+        renderActiveTab();
+        return;
+      }
       const idx = productionData.findIndex(r => r.id === id);
       if (idx === -1) return;
-      if (field === "qty") {
-        productionData[idx][field] = parseInt(value, 10) || 0;
-      } else {
-        productionData[idx][field] = value;
-      }
+      const row = productionData[idx];
+      row[field] = value;
+
       if (field === "client" || field === "dest") {
-        productionData[idx].dest = normalizeDest(productionData[idx].client, productionData[idx].dest);
+        row.dest = normalizeDest(row.client, row.dest);
       }
+
+      // Hitung PACKING otomatis ketika kolom tahapan produksi berubah
+      const stageFields = ["manuf", "s1", "metal", "s2f", "marmer", "acc", "uph"];
+      if (stageFields.includes(field)) {
+        row.packing = autoCalculatePacking(row);
+      }
+
       saveData();
-      if (field === "client") {
+      if (field === "client" || stageFields.includes(field)) {
         renderActiveTab();
       } else {
         updateKPIs(getFilteredData());
       }
-      showToast("Perubahan tersimpan otomatis");
+      showToast(stageFields.includes(field) ? "Packing diperbarui otomatis" : "Perubahan tersimpan otomatis");
+    }
+
+    function autoCalculatePacking(row) {
+      const stages = ["manuf", "s1", "metal", "s2f", "marmer", "acc", "uph"];
+      const activeValues = stages
+        .map(k => String(row[k] || "").trim().toUpperCase())
+        .filter(v => v !== "" && v !== "-");
+
+      if (!activeValues.length) return "0";
+
+      const qty = Number(row.qty) || 0;
+      const numericProgress = activeValues.map(v => {
+        if (v === "OK" || v === "DONE" || v === "SELESAI") return qty;
+        const m = v.match(/\d+/);
+        return m ? parseInt(m[0], 10) : 0;
+      });
+
+      const completedQty = Math.min(qty, Math.min(...numericProgress));
+      return String(Math.max(0, completedQty));
     }
 
     function deleteRow(id) {
@@ -625,12 +655,14 @@
             </td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-medium text-zinc-900" value="${escapeHtml(r.po)}" onchange="updateField(${r.id}, 'po', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-bold text-zinc-950" value="${escapeHtml(r.sku)}" onchange="updateField(${r.id}, 'sku', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200 bg-zinc-50"><input type="number" class="inline-input w-full px-1 py-1 bg-transparent text-center font-bold text-zinc-950" value="${Number(r.qty) || 0}" onchange="updateField(${r.id}, 'qty', this.value)" /></td>
+            <td class="p-1.5 border-r border-zinc-200 bg-zinc-100 text-center" title="QTY dikunci">
+              <span class="inline-block w-full px-1 py-1 font-bold text-zinc-700 select-none cursor-not-allowed">${Number(r.qty) || 0}</span>
+            </td>
+            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.metal)}" onchange="updateField(${r.id}, 'metal', this.value)" /></td>
+            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.marmer)}" onchange="updateField(${r.id}, 'marmer', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.manuf)}" onchange="updateField(${r.id}, 'manuf', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.s1)}" onchange="updateField(${r.id}, 's1', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.metal)}" onchange="updateField(${r.id}, 'metal', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.s2f)}" onchange="updateField(${r.id}, 's2f', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.marmer)}" onchange="updateField(${r.id}, 'marmer', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.acc)}" onchange="updateField(${r.id}, 'acc', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.uph)}" onchange="updateField(${r.id}, 'uph', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200 bg-zinc-50"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-semibold text-zinc-900" value="${escapeHtml(r.packing)}" onchange="updateField(${r.id}, 'packing', this.value)" /></td>
@@ -795,11 +827,11 @@
         "PO / PI": r.po,
         "CODE / SKU": r.sku,
         "QTY": Number(r.qty) || 0,
+        "METAL": r.metal,
+        "MARMER": r.marmer,
         "MANUF": r.manuf,
         "S1": r.s1,
-        "METAL": r.metal,
         "S2/F": r.s2f,
-        "MARMER": r.marmer,
         "ACC": r.acc,
         "UPH": r.uph,
         "PACKING": r.packing,
@@ -813,47 +845,92 @@
     }
 
     function handleExcelImport(e) {
-      const file = e.target.files[0];
-      if (!file || typeof XLSX === "undefined") return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          const data = new Uint8Array(evt.target.result);
-          const wb = XLSX.read(data, { type: "array" });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
-          let maxId = productionData.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0);
+      const files = Array.from(e.target.files || []);
+      if (!files.length || typeof XLSX === "undefined") return;
 
-          const mapped = json.map(row => {
-            const client = String(row["KLIEN"] || row["client"] || "").trim();
-            const rawDest = String(row["TUJUAN KONTINER"] || row["dest"] || "").trim();
-            return {
-              id: ++maxId,
-              client,
-              dest: normalizeDest(client, rawDest),
-              po: String(row["PO / PI"] || row["po"] || "").trim(),
-              sku: String(row["CODE / SKU"] || row["sku"] || "").trim(),
-              qty: Number(row["QTY"] || row["qty"] || 0),
-              manuf: String(row["MANUF"] || row["manuf"] || "").trim(),
-              s1: String(row["S1"] || row["s1"] || "").trim(),
-              metal: String(row["METAL"] || row["metal"] || "").trim(),
-              s2f: String(row["S2/F"] || row["s2f"] || "").trim(),
-              marmer: String(row["MARMER"] || row["marmer"] || "").trim(),
-              acc: String(row["ACC"] || row["acc"] || "").trim(),
-              uph: String(row["UPH"] || row["uph"] || "").trim(),
-              packing: String(row["PACKING"] || row["packing"] || "0").trim(),
-              notes: String(row["KETERANGAN"] || row["notes"] || "").trim()
-            };
-          }).filter(r => r.po || r.sku);
+      let maxId = productionData.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0);
+      let totalImported = 0;
+      let totalSheets = 0;
+      let processedFiles = 0;
+      const allMapped = [];
 
-          if (mapped.length) {
-            productionData = [...mapped, ...productionData];
-            saveData();
-            switchTab("po");
-            showToast(`${mapped.length} baris berhasil diimport!`);
-          } else {
-            showToast("Tidak ada baris valid yang ditemukan di file.");
+      const pickVal = (row, keys) => {
+        for (const k of keys) {
+          if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
+            return String(row[k]).trim();
           }
+        }
+        return "";
+      };
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          try {
+            const data = new Uint8Array(evt.target.result);
+            const wb = XLSX.read(data, { type: "array" });
+
+            wb.SheetNames.forEach(sheetName => {
+              const ws = wb.Sheets[sheetName];
+              const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+              if (!json.length) return;
+
+              totalSheets++;
+              const mapped = json.map(row => {
+                const client = pickVal(row, ["KLIEN", "CLIENT", "BUYER", "CUSTOMER", "client", "klien"]);
+                const rawDest = pickVal(row, ["TUJUAN KONTINER", "TUJUAN", "DESTINATION", "DEST", "CONTAINER", "dest"]);
+                const po = pickVal(row, ["PO / PI", "PO/PI", "NO PO", "PO", "PI", "NO. PO", "po"]);
+                const sku = pickVal(row, ["CODE / SKU", "CODE/SKU", "SKU", "CODE", "ITEM CODE", "ITEM", "sku"]);
+                const qtyRaw = pickVal(row, ["QTY", "QUANTITY", "TOTAL QTY", "qty"]);
+                const qty = Number(String(qtyRaw).replace(/[^\d.-]/g, "")) || 0;
+
+                const entry = {
+                  id: ++maxId,
+                  client: client || sheetName.toUpperCase(),
+                  dest: normalizeDest(client || sheetName.toUpperCase(), rawDest),
+                  po,
+                  sku,
+                  qty,
+                  metal: pickVal(row, ["METAL", "metal"]),
+                  marmer: pickVal(row, ["MARMER", "MARBLE", "marmer", "marble"]),
+                  manuf: pickVal(row, ["MANUF", "MANUFACTURING", "manuf"]),
+                  s1: pickVal(row, ["S1", "SANDING 1", "s1"]),
+                  s2f: pickVal(row, ["S2/F", "S2", "FINISHING", "SANDING 2", "s2f"]),
+                  acc: pickVal(row, ["ACC", "ASSEMBLE", "ASSEMBLY", "acc"]),
+                  uph: pickVal(row, ["UPH", "UPHOLSTERY", "uph"]),
+                  packing: pickVal(row, ["PACKING", "PACK", "packing"]),
+                  notes: pickVal(row, ["KETERANGAN", "NOTES", "REMARKS", "CATATAN", "notes"])
+                };
+
+                if (!entry.packing && entry.qty > 0) {
+                  entry.packing = autoCalculatePacking(entry);
+                }
+                return entry;
+              }).filter(r => r.po || r.sku);
+
+              allMapped.push(...mapped);
+              totalImported += mapped.length;
+            });
+          } catch (err) {
+            console.error("Gagal membaca file:", file.name, err);
+          } finally {
+            processedFiles++;
+            if (processedFiles === files.length) {
+              if (allMapped.length) {
+                productionData = [...allMapped, ...productionData];
+                saveData();
+                switchTab("po");
+                showToast(`${totalImported} baris dari ${files.length} file (${totalSheets} tab) berhasil diimport!`);
+              } else {
+                showToast("Tidak ada baris valid yang ditemukan di file yang dipilih.");
+              }
+              e.target.value = "";
+            }
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
         } catch (err) {
           console.error(err);
           showToast("Gagal membaca file Excel.");
