@@ -167,11 +167,10 @@
 
         <!-- Tabel PO -->
         <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-xs text-left border-collapse min-w-[1220px]">
+          <table class="w-full text-xs text-left border-collapse min-w-[1140px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
               <tr>
                 <th class="px-3 py-3 font-semibold">Klien</th>
-                <th class="px-3 py-3 font-semibold text-center">Tujuan</th>
                 <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">Stuffing</th>
                 <th class="px-3 py-3 font-semibold">PO / PI</th>
                 <th class="px-3 py-3 font-semibold">Code / SKU</th>
@@ -185,7 +184,6 @@
                 <th class="px-2 py-3 font-semibold text-center w-14">UPH</th>
                 <th class="px-2 py-3 font-semibold text-center w-20 bg-emerald-900">PACKING</th>
                 <th class="px-3 py-3 font-semibold min-w-[150px]">Keterangan</th>
-                <th class="px-2 py-3 font-semibold text-center w-12 no-print">Aksi</th>
               </tr>
             </thead>
             <tbody id="poTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -196,15 +194,11 @@
       <!-- PANEL 2: REKAP PER BARANG (SKU) -->
       <div id="panel-sku" class="p-4 hidden">
         <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-xs text-left border-collapse min-w-[700px]">
+          <table class="w-full text-xs text-left border-collapse min-w-[500px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
               <tr>
                 <th class="px-3 py-3">Code / SKU</th>
-                <th class="px-3 py-3 text-center">Total Baris</th>
                 <th class="px-3 py-3 text-center">Total QTY</th>
-                <th class="px-3 py-3 text-center">HOUSTON</th>
-                <th class="px-3 py-3 text-center">TORONTO</th>
-                <th class="px-3 py-3 text-center">NON-SUNPAN / -</th>
                 <th class="px-3 py-3 text-center bg-emerald-900">Total Packing</th>
               </tr>
             </thead>
@@ -337,6 +331,85 @@
 
     const INITIAL_DATA = [];
 
+    // Fungsi penyimpanan data utama (localStorage)
+    function loadData() {
+      try {
+        const s = localStorage.getItem(STORAGE_KEY);
+        if (s) {
+          const parsed = JSON.parse(s);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        console.error("Gagal memuat data:", e);
+      }
+      return [];
+    }
+
+    function saveData(msg) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
+      } catch (e) {
+        console.error("Gagal menyimpan data:", e);
+      }
+      if (msg) showToast(msg);
+      renderAll();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastMsg");
+      if (!el) return;
+      el.textContent = msg;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.textContent = ""; }, 4000);
+    }
+
+    function normalizeClientName(raw) {
+      const n = String(raw || "").toUpperCase().replace(/\s+/g, " ").trim();
+      if (!n || n === "WO") return "";
+      if (n.includes("SUNPAN")) return "SUNPAN";
+      if (n.includes("PHILLIP")) return "PHILLIPS SCOTT";
+      if (n.includes("MAISON")) return "LAMAISON";
+      if (n.includes("2XL")) return "2XL";
+      if (n.includes("SAPSA")) return "SAPSA BEDDING";
+      if (n.includes("PATINA")) return "PATINA";
+      if (n.includes("BARKER")) return "BARKER";
+      return "";
+    }
+
+    function detectClientFromPI(piText) {
+      const s = String(piText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (s.includes("12126")) return "SUNPAN";
+      if (s.includes("1326")) return "PHILLIPS SCOTT";
+      if (s.includes("10026")) return "LAMAISON";
+      if (s.includes("0126")) return "2XL";
+      if (s.includes("12626")) return "SAPSA BEDDING";
+      if (s.includes("10126")) return "PATINA";
+      if (s.includes("12426")) return "BARKER";
+      return "";
+    }
+
+    function normalizeDest(client, rawDest) {
+      if (client !== "SUNPAN") return "-";
+      const u = String(rawDest || "").toUpperCase();
+      if (u.includes("HOUSTON")) return "HOUSTON";
+      if (u.includes("TORONTO")) return "TORONTO";
+      return "-";
+    }
+
+    function syncStuffingFromPlan() {
+      let synced = 0;
+      productionData.forEach(row => {
+        if (!row.stuffing || row.stuffing === "-") {
+          const found = findStuffingFromPlan(row.po);
+          if (found) {
+            row.stuffing = found;
+            synced++;
+          }
+        }
+      });
+      return synced;
+    }
+
     let productionData = loadData();
     let activePIC = null; // null = mode lihat saja
     let clientFilter = "SEMUA";
@@ -382,166 +455,41 @@
       return "";
     }
 
-    function syncStuffingFromPlan() {
-      let updated = 0;
-      productionData.forEach(row => {
-        if (!row.stuffing || String(row.stuffing).trim() === "" || row.stuffing === "-") {
-          const found = findStuffingFromPlan(row.po);
-          if (found) {
-            row.stuffing = found;
-            updated++;
-          }
-        }
-      });
-      return updated;
-    }
-
-    function loadData() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(INITIAL_DATA));
-    }
-
-    function saveData(msg) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
-      } catch (e) {}
-      if (msg) showToast(msg);
-      renderAll();
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById("toastMsg");
-      if (!el) return;
-      el.textContent = msg;
-      setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 4000);
-    }
-
-    function normalizeDest(client, dest) {
-      if (String(client || "").toUpperCase().trim() !== "SUNPAN") return "-";
-      const d = String(dest || "").toUpperCase().trim();
-      if (d.includes("HOUSTON")) return "HOUSTON";
-      if (d.includes("TORONTO")) return "TORONTO";
-      return "-";
-    }
-
-    function normalizeClientName(raw) {
-      const n = String(raw || "").toUpperCase().replace(/\s+/g, " ").trim();
-      if (n.includes("SUNPAN")) return "SUNPAN";
-      if (n.includes("PHILLIP")) return "PHILLIPS SCOTT";
-      if (n.includes("MAISON")) return "LAMAISON";
-      if (n.includes("2XL")) return "2XL";
-      if (n.includes("SAPSA")) return "SAPSA BEDDING";
-      if (n.includes("PATINA")) return "PATINA";
-      if (n.includes("BARKER")) return "BARKER";
-      return n || "SUNPAN";
+    function parseNum(v) {
+      const n = parseFloat(String(v ?? "").replace(/,/g, "").trim());
+      return isNaN(n) ? 0 : n;
     }
 
     function formatExcelDate(val) {
-      if (val === "" || val === null || val === undefined) return "";
-      if (typeof val === "number" && val > 20000 && val < 80000 && typeof XLSX !== "undefined" && XLSX.SSF) {
-        const d = XLSX.SSF.parse_date_code(val);
-        if (d) {
-          const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-          return `${d.d}-${months[d.m - 1] || d.m}-${String(d.y).slice(-2)}`;
-        }
+      if (val === null || val === undefined || val === "") return "";
+      if (typeof val === "number" && val > 20000 && val < 80000) {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return `${d.getUTCDate()}-${months[d.getUTCMonth()]}-${String(d.getUTCFullYear()).slice(-2)}`;
       }
       return String(val).trim();
     }
 
-    const MONTH_MAP = {
-      jan: 0, january: 0, januari: 0,
-      feb: 1, february: 1, februari: 1,
-      mar: 2, march: 2, maret: 2,
-      apr: 3, april: 3,
-      may: 4, mei: 4,
-      jun: 5, june: 5, juni: 5,
-      jul: 6, july: 6, juli: 6,
-      aug: 7, agu: 7, august: 7, agustus: 7,
-      sep: 8, sept: 8, september: 8,
-      oct: 9, okt: 9, october: 9, oktober: 9,
-      nov: 10, november: 10,
-      dec: 11, des: 11, december: 11, desember: 11
-    };
-    const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-
-    function parseStuffingDate(str) {
-      const s = String(str || "").trim();
-      if (!s || s === "-") return null;
-      // Format seperti 18-Dec-26 atau 7 Jan 2027
-      const m1 = s.match(/(\d{1,2})[\s\-\/]([A-Za-z]+)[\s\-\/](\d{2,4})/);
-      if (m1) {
-        const day = parseInt(m1[1], 10);
-        const mon = MONTH_MAP[m1[2].toLowerCase()];
-        let yr = parseInt(m1[3], 10);
-        if (yr < 100) yr += 2000;
-        if (mon !== undefined && !isNaN(day) && !isNaN(yr)) return new Date(yr, mon, day);
+    function getMonthLabel(stuffingStr) {
+      const s = String(stuffingStr || "").trim();
+      if (!s || s === "-") return "Belum Ada Jadwal Stuffing";
+      const d = new Date(s.replace(/-/g, " "));
+      if (!isNaN(d.getTime())) {
+        const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        return `${months[d.getMonth()]} ${d.getFullYear()}`;
       }
-      // Fallback Date.parse
-      const d = new Date(s);
-      if (!isNaN(d.getTime())) return d;
-      return null;
+      return s;
     }
 
-    function getStuffingMonthKey(row) {
-      const d = parseStuffingDate(row.stuffing);
-      if (d) {
-        const yr = d.getFullYear();
-        const mo = String(d.getMonth() + 1).padStart(2, "0");
-        return `${yr}-${mo}`;
-      }
-      return "9999-99";
+    function isUrgentStuffing(stuffingStr) {
+      const s = String(stuffingStr || "").trim();
+      if (!s || s === "-") return false;
+      const d = new Date(s.replace(/-/g, " "));
+      if (isNaN(d.getTime())) return s.toUpperCase().includes("URGENT");
+      const diffDays = (d.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+      return diffDays <= 14;
     }
 
-    function getStuffingMonthLabel(key) {
-      if (key === "9999-99") return "Belum Ada Jadwal Stuffing";
-      const [yr, mo] = key.split("-");
-      const idx = parseInt(mo, 10) - 1;
-      return `${MONTH_LABELS[idx] || mo} ${yr}`;
-    }
-
-    function getStuffingBadge(row) {
-      const s = String(row.stuffing || "").trim();
-      if (!s || s === "-") return `<span class="text-slate-400">-</span>`;
-      const d = parseStuffingDate(s);
-      let badgeCls = "bg-slate-100 text-slate-700 border-slate-200";
-      let urgentTag = "";
-      if (d) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const diffDays = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
-        if (diffDays <= 14) {
-          badgeCls = "bg-rose-50 text-rose-700 border-rose-300";
-          urgentTag = `<span class="block text-[9px] font-extrabold text-rose-600 uppercase tracking-wide">${diffDays < 0 ? "TERLEWAT" : "URGENT"}</span>`;
-        } else if (diffDays <= 30) {
-          badgeCls = "bg-amber-50 text-amber-800 border-amber-300";
-        }
-      }
-      return `<div class="inline-flex flex-col items-center px-2 py-0.5 rounded-lg border ${badgeCls} whitespace-nowrap">
-        <span class="font-semibold text-[11px]">${s}</span>${urgentTag}
-      </div>`;
-    }
-
-    function renderMonthFilterOptions() {
-      const sel = document.getElementById("monthFilter");
-      if (!sel) return;
-      const currentVal = sel.value || "ALL";
-      const keys = Array.from(new Set(productionData.map(getStuffingMonthKey))).sort();
-      sel.innerHTML = `<option value="ALL">Semua Bulan Stuffing</option>` +
-        keys.map(k => `<option value="${k}" ${k === currentVal ? "selected" : ""}>${getStuffingMonthLabel(k)}</option>`).join("");
-    }
-
-    function parseNum(v) {
-      const n = parseFloat(String(v ?? "").replace(/,/g, ""));
-      return isNaN(n) ? 0 : Math.max(0, n);
-    }
-
-    // Rumus: PACKING = QTY - (METAL + MARMER + MANUF + S1 + S2/F + ACC + UPH)
     function autoCalculatePacking(row) {
       const qty = parseNum(row.qty);
       const inProcess =
@@ -557,7 +505,18 @@
 
     function canEditField(field) {
       if (!activePIC) return false;
+      if (activePIC.role === "ADMIN") return true;
       return activePIC.fields.includes(field);
+    }
+
+    function toggleNewDest() {
+      const clientEl = document.getElementById("newClient");
+      const destEl = document.getElementById("newDest");
+      if (!clientEl || !destEl) return;
+      const isSunpan = clientEl.value === "SUNPAN";
+      destEl.disabled = !isSunpan;
+      destEl.classList.toggle("bg-slate-100", !isSunpan);
+      destEl.classList.toggle("text-slate-400", !isSunpan);
     }
 
     function switchTab(tab) {
@@ -565,203 +524,69 @@
       ["po", "sku", "import"].forEach(t => {
         const panel = document.getElementById("panel-" + t);
         const btn = document.getElementById("tab-" + t);
-        if (t === tab) {
-          panel.classList.remove("hidden");
-          btn.classList.add("border-slate-900", "text-slate-900");
-          btn.classList.remove("border-transparent", "text-slate-500");
-        } else {
-          panel.classList.add("hidden");
-          btn.classList.remove("border-slate-900", "text-slate-900");
-          btn.classList.add("border-transparent", "text-slate-500");
+        if (panel) panel.classList.toggle("hidden", t !== tab);
+        if (btn) {
+          if (t === tab) {
+            btn.classList.add("border-slate-900", "text-slate-900");
+            btn.classList.remove("border-transparent", "text-slate-500");
+          } else {
+            btn.classList.remove("border-slate-900", "text-slate-900");
+            btn.classList.add("border-transparent", "text-slate-500");
+          }
         }
       });
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    }
+
+    function setClientFilter(c) {
+      clientFilter = c;
       renderAll();
     }
 
-    function renderClientFilters() {
-      const container = document.getElementById("clientFilters");
-      container.innerHTML = CLIENTS.map(c => {
-        const active = clientFilter === c;
-        return `<button onclick="clientFilter='${c}'; renderAll();"
-          class="px-3 py-1.5 rounded-full text-[11px] font-bold transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
-          ${c}
-        </button>`;
-      }).join("");
+    function toggleGroupPO() {
+      groupByPO = !groupByPO;
+      const btn = document.getElementById("groupBtn");
+      if (btn) btn.textContent = groupByPO ? "Grup: Per Bulan & PO" : "Grup: Nonaktif";
+      renderAll();
     }
 
     function getFilteredData() {
-      const dest = document.getElementById("destFilter").value;
-      const month = (document.getElementById("monthFilter") || {}).value || "ALL";
-      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
-      return productionData.filter(r => {
-        if (clientFilter !== "SEMUA" && r.client !== clientFilter) return false;
-        if (dest !== "ALL" && normalizeDest(r.client, r.dest) !== dest) return false;
-        if (month !== "ALL" && getStuffingMonthKey(r) !== month) return false;
+      const destEl = document.getElementById("destFilter");
+      const monthEl = document.getElementById("monthFilter");
+      const searchEl = document.getElementById("searchInput");
+      const destVal = destEl ? destEl.value : "ALL";
+      const monthVal = monthEl ? monthEl.value : "ALL";
+      const q = (searchEl ? searchEl.value : "").toLowerCase().trim();
+
+      return productionData.filter(row => {
+        if (clientFilter !== "SEMUA" && row.client !== clientFilter) return false;
+        if (destVal !== "ALL" && (row.dest || "-") !== destVal) return false;
+        if (monthVal !== "ALL" && getMonthLabel(row.stuffing) !== monthVal) return false;
         if (q) {
-          const hay = `${r.client} ${r.dest} ${r.stuffing || ""} ${r.po} ${r.sku} ${r.notes}`.toLowerCase();
+          const hay = [row.client, row.dest, row.stuffing, row.po, row.sku, row.notes].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
     }
 
-    function toggleGroupPO() {
-      groupByPO = !groupByPO;
-      document.getElementById("groupBtn").textContent = "Grup: " + (groupByPO ? "Per Bulan & PO" : "Nonaktif");
-      renderAll();
-    }
-
-    function updateCell(id, field, value) {
-      if (!canEditField(field)) return;
+    function updateField(id, field, value) {
       const row = productionData.find(r => r.id === id);
       if (!row) return;
       row[field] = value;
-      // Jika tahap proses berubah, hitung ulang PACKING otomatis
       if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].includes(field)) {
         row.packing = autoCalculatePacking(row);
       }
-      saveData("Data diperbarui");
+      saveData("Tersimpan");
     }
 
     function deleteRow(id) {
       if (!activePIC || activePIC.role !== "ADMIN") {
-        showToast("Hanya ADMIN yang dapat menghapus baris");
+        showToast("Hanya ADMIN yang dapat menghapus baris.");
         return;
       }
       productionData = productionData.filter(r => r.id !== id);
       saveData("Baris dihapus");
-    }
-
-    function makeCellInput(row, field) {
-      const editable = canEditField(field);
-      const val = row[field] ?? "";
-      const isPack = field === "packing";
-      const cls = editable
-        ? (isPack ? "bg-emerald-50 border-emerald-300 text-emerald-900 font-bold" : "bg-emerald-50/60 border-emerald-300 text-slate-900")
-        : (isPack ? "bg-slate-50 border-transparent text-emerald-700 font-bold" : "bg-transparent border-transparent text-slate-700");
-      return `<input type="text" value="${String(val).replace(/"/g, '&quot;')}" ${editable ? "" : "readonly"}
-        onchange="updateCell('${row.id}', '${field}', this.value)"
-        class="w-full text-center px-1 py-1 rounded border ${cls} focus:outline-none focus:ring-1 focus:ring-emerald-500 text-xs" />`;
-    }
-
-    function renderAll() {
-      renderClientFilters();
-      renderMonthFilterOptions();
-      const rows = getFilteredData();
-
-      // KPI
-      const poSet = new Set(rows.map(r => r.po));
-      const skuSet = new Set(rows.map(r => r.sku));
-      const clientSet = new Set(rows.map(r => r.client));
-      const totalQty = rows.reduce((s, r) => s + parseNum(r.qty), 0);
-      const totalPack = rows.reduce((s, r) => s + parseNum(r.packing), 0);
-
-      document.getElementById("kpiRows").textContent = `${rows.length} Baris`;
-      document.getElementById("kpiPOs").textContent = `${poSet.size} Batch PO`;
-      document.getElementById("kpiQty").textContent = `${totalQty} pcs`;
-      document.getElementById("kpiPacked").textContent = `Packing: ${totalPack} pcs`;
-      document.getElementById("kpiSkus").textContent = `${skuSet.size} SKU`;
-      document.getElementById("kpiClients").textContent = `${clientSet.size} Klien`;
-
-      // Tabel PO
-      const tbody = document.getElementById("poTableBody");
-      const sorted = groupByPO
-        ? [...rows].sort((a, b) => {
-            const mk = getStuffingMonthKey(a).localeCompare(getStuffingMonthKey(b));
-            if (mk !== 0) return mk;
-            const da = parseStuffingDate(a.stuffing);
-            const db = parseStuffingDate(b.stuffing);
-            if (da && db && da.getTime() !== db.getTime()) return da - db;
-            return a.po.localeCompare(b.po);
-          })
-        : rows;
-
-      if (!sorted.length) {
-        tbody.innerHTML = `<tr><td colspan="16" class="text-center py-8 text-slate-400">Tidak ada data yang cocok dengan filter.</td></tr>`;
-      } else {
-        let lastMonthKey = null;
-        tbody.innerHTML = sorted.map(r => {
-          const mKey = getStuffingMonthKey(r);
-          let monthHeader = "";
-          if (groupByPO && mKey !== lastMonthKey) {
-            lastMonthKey = mKey;
-            monthHeader = `<tr class="bg-slate-100 border-y border-slate-300">
-              <td colspan="16" class="px-3 py-1.5 text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">
-                Jadwal Stuffing: ${getStuffingMonthLabel(mKey)}
-              </td>
-            </tr>`;
-          }
-          const destBadge = r.client === "SUNPAN" && r.dest !== "-"
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${r.dest}</span>`
-            : `<span class="text-slate-400">-</span>`;
-          const notesEditable = canEditField("notes");
-          return `${monthHeader}<tr class="hover:bg-slate-50 transition">
-            <td class="px-3 py-2 font-bold text-slate-900">${r.client}</td>
-            <td class="px-3 py-2 text-center">${destBadge}</td>
-            <td class="px-2 py-2 text-center">${getStuffingBadge(r)}</td>
-            <td class="px-3 py-2 font-medium text-slate-700">${r.po}</td>
-            <td class="px-3 py-2 font-semibold text-slate-800">${r.sku}</td>
-            <td class="px-2 py-2 text-center font-bold bg-slate-100 text-slate-700">${r.qty}</td>
-            <td class="px-1 py-1.5">${makeCellInput(r, "metal")}</td>
-            <td class="px-1 py-1.5">${makeCellInput(r, "marmer")}</td>
-            <td class="px-1 py-1.5">${makeCellInput(r, "manuf")}</td>
-            <td class="px-1 py-1.5">${makeCellInput(r, "s1")}</td>
-            <td class="px-1 py-1.5">${makeCellInput(r, "s2f")}</td>
-            <td class="px-1 py-1.5">${makeCellInput(r, "acc")}</td>
-            <td class="px-1 py-1.5">${makeCellInput(r, "uph")}</td>
-            <td class="px-1 py-1.5">${makeCellInput(r, "packing")}</td>
-            <td class="px-2 py-1.5">
-              <input type="text" value="${String(r.notes || "").replace(/"/g, '&quot;')}" ${notesEditable ? "" : "readonly"}
-                onchange="updateCell('${r.id}', 'notes', this.value)"
-                class="w-full px-2 py-1 rounded border text-xs ${notesEditable ? 'bg-emerald-50/60 border-emerald-300' : 'bg-transparent border-transparent text-slate-600'}" />
-            </td>
-            <td class="px-2 py-2 text-center no-print">
-              ${activePIC && activePIC.role === "ADMIN"
-                ? `<button onclick="deleteRow('${r.id}')" class="text-rose-500 hover:text-rose-700 font-bold" title="Hapus">✕</button>`
-                : `<span class="text-slate-300">-</span>`}
-            </td>
-          </tr>`;
-        }).join("");
-      }
-
-      // Tabel Rekap SKU
-      const skuMap = {};
-      rows.forEach(r => {
-        if (!skuMap[r.sku]) skuMap[r.sku] = { sku: r.sku, lines: 0, qty: 0, houston: 0, toronto: 0, non: 0, packing: 0 };
-        const m = skuMap[r.sku];
-        m.lines++;
-        m.qty += parseNum(r.qty);
-        m.packing += parseNum(r.packing);
-        if (r.client === "SUNPAN" && r.dest === "HOUSTON") m.houston += parseNum(r.qty);
-        else if (r.client === "SUNPAN" && r.dest === "TORONTO") m.toronto += parseNum(r.qty);
-        else m.non += parseNum(r.qty);
-      });
-
-      const skuBody = document.getElementById("skuTableBody");
-      const skuList = Object.values(skuMap);
-      skuBody.innerHTML = skuList.length
-        ? skuList.map(m => `<tr class="hover:bg-slate-50">
-            <td class="px-3 py-2 font-bold">${m.sku}</td>
-            <td class="px-3 py-2 text-center">${m.lines}</td>
-            <td class="px-3 py-2 text-center font-bold">${m.qty}</td>
-            <td class="px-3 py-2 text-center">${m.houston}</td>
-            <td class="px-3 py-2 text-center">${m.toronto}</td>
-            <td class="px-3 py-2 text-center">${m.non}</td>
-            <td class="px-3 py-2 text-center font-bold text-emerald-700">${m.packing}</td>
-          </tr>`).join("")
-        : `<tr><td colspan="7" class="text-center py-8 text-slate-400">Belum ada data SKU.</td></tr>`;
-
-      if (window.lucide && typeof lucide.createIcons === "function") lucide.createIcons();
-    }
-
-    function toggleNewDest() {
-      const c = document.getElementById("newClient").value;
-      const d = document.getElementById("newDest");
-      if (c === "SUNPAN") {
-        d.disabled = false;
-      } else {
-        d.disabled = true;
-      }
     }
 
     function addManualRow() {
@@ -769,27 +594,155 @@
       const dest = client === "SUNPAN" ? document.getElementById("newDest").value : "-";
       const po = document.getElementById("newPO").value.trim() || "-";
       const sku = document.getElementById("newSKU").value.trim() || "-";
-      const qty = Math.max(0, Number(document.getElementById("newQty").value) || 0);
+      const qty = parseNum(document.getElementById("newQty").value);
       const stuffing = document.getElementById("newStuffing").value.trim();
       const notes = document.getElementById("newNotes").value.trim();
 
-      const row = {
+      productionData.unshift({
         id: "man_" + Date.now(),
-        client, dest, stuffing, po, sku, qty,
+        client,
+        dest,
+        stuffing,
+        po,
+        sku,
+        qty,
         metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
-        packing: String(qty), notes
-      };
-      productionData.push(row);
-      saveData("1 baris order baru ditambahkan");
+        packing: String(qty),
+        notes
+      });
+
+      document.getElementById("newPO").value = "";
+      document.getElementById("newSKU").value = "";
+      document.getElementById("newQty").value = "0";
+      document.getElementById("newStuffing").value = "";
+      document.getElementById("newNotes").value = "";
+
+      saveData("Baris baru ditambahkan");
       switchTab("po");
     }
 
-    function pickField(obj, keys) {
-      for (const k of Object.keys(obj)) {
-        const nk = k.toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (keys.includes(nk)) return obj[k];
+    function renderClientFilters() {
+      const wrap = document.getElementById("clientFilters");
+      if (!wrap) return;
+      wrap.innerHTML = CLIENTS.map(c => {
+        const active = clientFilter === c;
+        return `<button onclick="setClientFilter('${c}')"
+          class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+            active
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+          }">${c}</button>`;
+      }).join("");
+    }
+
+    function renderMonthFilter() {
+      const sel = document.getElementById("monthFilter");
+      if (!sel) return;
+      const current = sel.value || "ALL";
+      const months = Array.from(new Set(productionData.map(r => getMonthLabel(r.stuffing))));
+      sel.innerHTML = `<option value="ALL">Semua Bulan Stuffing</option>` +
+        months.map(m => `<option value="${m}" ${m === current ? "selected" : ""}>${m}</option>`).join("");
+    }
+
+    function renderAll() {
+      renderClientFilters();
+      renderMonthFilter();
+
+      const filtered = getFilteredData();
+
+      // Update KPI
+      const poSet = new Set(filtered.map(r => r.po));
+      const skuSet = new Set(filtered.map(r => r.sku));
+      const clientSet = new Set(filtered.map(r => r.client));
+      const totalQty = filtered.reduce((s, r) => s + parseNum(r.qty), 0);
+      const totalPacked = filtered.reduce((s, r) => s + parseNum(r.packing), 0);
+
+      document.getElementById("kpiRows").textContent = `${filtered.length} Baris`;
+      document.getElementById("kpiPOs").textContent = `${poSet.size} Batch PO`;
+      document.getElementById("kpiQty").textContent = `${totalQty} pcs`;
+      document.getElementById("kpiPacked").textContent = `Packing: ${totalPacked} pcs`;
+      document.getElementById("kpiSkus").textContent = `${skuSet.size} SKU`;
+      document.getElementById("kpiClients").textContent = `${clientSet.size} Klien`;
+
+      // Render Tabel PO
+      const tbody = document.getElementById("poTableBody");
+      if (tbody) {
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="14" class="text-center py-8 text-slate-400 text-xs">Belum ada data. Silakan unggah file Excel di tab <b>Tambah Data / Import PO</b>.</td></tr>`;
+        } else {
+          let html = "";
+          let lastGroup = "";
+          const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"];
+
+          filtered.forEach(row => {
+            if (groupByPO) {
+              const gKey = getMonthLabel(row.stuffing);
+              if (gKey !== lastGroup) {
+                lastGroup = gKey;
+                html += `<tr class="bg-slate-100"><td colspan="14" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
+              }
+            }
+
+            const urgent = isUrgentStuffing(row.stuffing);
+            const stuffBadge = row.stuffing
+              ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${urgent ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}">${row.stuffing}${urgent ? " (URGENT)" : ""}</span>`
+              : `<span class="text-slate-300">-</span>`;
+
+            const clientLabel = (row.client === "SUNPAN" && row.dest && row.dest !== "-")
+              ? `${row.client} ${row.dest}`
+              : row.client;
+
+            html += `<tr class="hover:bg-slate-50 transition">
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${clientLabel}</td>
+              <td class="px-3 py-2 text-center whitespace-nowrap">${stuffBadge}</td>
+              <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">${row.po}</td>
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${row.sku}</td>
+              <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900">${row.qty}</td>
+              ${stageFields.map(f => {
+                const editable = canEditField(f);
+                return `<td class="px-1.5 py-1.5 text-center">
+                  <input type="text" value="${row[f] ?? "0"}" ${editable ? "" : "disabled"}
+                    onchange="updateField('${row.id}', '${f}', this.value)"
+                    class="w-12 text-center py-1 rounded-lg border text-xs ${
+                      editable ? "border-slate-300 bg-white focus:ring-2 focus:ring-slate-900" : "border-transparent bg-transparent text-slate-500"
+                    }" />
+                </td>`;
+              }).join("")}
+              <td class="px-2 py-2 text-center font-extrabold bg-emerald-50 text-emerald-800">${row.packing}</td>
+              <td class="px-2 py-1.5">
+                <input type="text" value="${row.notes ?? ""}" ${canEditField("notes") ? "" : "disabled"}
+                  onchange="updateField('${row.id}', 'notes', this.value)"
+                  class="w-full px-2 py-1 rounded-lg border text-xs ${
+                    canEditField("notes") ? "border-slate-300 bg-white" : "border-transparent bg-transparent text-slate-500"
+                  }" />
+              </td>
+            </tr>`;
+          });
+          tbody.innerHTML = html;
+        }
       }
-      return "";
+
+      // Render Rekap Per SKU
+      const skuBody = document.getElementById("skuTableBody");
+      if (skuBody) {
+        const map = {};
+        filtered.forEach(r => {
+          if (!map[r.sku]) map[r.sku] = { sku: r.sku, qty: 0, packing: 0 };
+          map[r.sku].qty += parseNum(r.qty);
+          map[r.sku].packing += parseNum(r.packing);
+        });
+        const list = Object.values(map);
+        skuBody.innerHTML = list.length
+          ? list.map(item => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-bold text-slate-900">${item.sku}</td>
+              <td class="px-3 py-2 text-center font-bold">${item.qty}</td>
+              <td class="px-3 py-2 text-center font-bold bg-emerald-50 text-emerald-800">${item.packing}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="3" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
+      }
+
+      if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
     async function handleExcelImport(event) {
@@ -895,7 +848,9 @@
               const iKet1 = colIdx(["KETERANGAN1", "KETERANGAN", "NOTES", "REMARKS", "CATATAN"]);
               const iKet2 = colIdx(["KETERANGAN2"]);
 
-              const client = normalizeClientName(metaClient || sheetName);
+              const fileClient = normalizeClientName(file.name);
+              const metaClientNorm = normalizeClientName(metaClient);
+              const sheetClientNorm = normalizeClientName(sheetName);
               for (let r = headerRowIdx + 1; r < matrix.length; r++) {
                 const rowArr = matrix[r];
                 const joinedU = rowArr.join(" ").toUpperCase();
@@ -917,8 +872,9 @@
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
                 const notes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
-                const dest = normalizeDest(client, iDest !== -1 ? rowArr[iDest] : "");
                 const poCombined = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-";
+                const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "SUNPAN";
+                const dest = normalizeDest(client, iDest !== -1 ? rowArr[iDest] : "");
                 const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
 
                 productionData.push({
@@ -952,8 +908,7 @@
     function exportToExcel() {
       if (typeof XLSX === "undefined") return;
       const rows = getFilteredData().map(r => ({
-        "KLIEN": r.client,
-        "TUJUAN KONTINER": r.dest,
+        "KLIEN": (r.client === "SUNPAN" && r.dest && r.dest !== "-") ? `${r.client} ${r.dest}` : r.client,
         "STUFFING": r.stuffing || "-",
         "PO / PI": r.po,
         "CODE / SKU": r.sku,
