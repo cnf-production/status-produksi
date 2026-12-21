@@ -365,10 +365,11 @@
 
     function normalizeClientName(raw) {
       const n = String(raw || "").toUpperCase().replace(/\s+/g, " ").trim();
+      const compact = n.replace(/[^A-Z0-9]/g, "");
       if (!n || n === "WO") return "";
       if (n.includes("SUNPAN")) return "SUNPAN";
       if (n.includes("PHILLIP")) return "PHILLIPS SCOTT";
-      if (n.includes("MAISON")) return "LAMAISON";
+      if (n.includes("MAISON") || compact.includes("LAMAISON")) return "LAMAISON";
       if (n.includes("2XL")) return "2XL";
       if (n.includes("SAPSA")) return "SAPSA BEDDING";
       if (n.includes("PATINA")) return "PATINA";
@@ -559,7 +560,9 @@
       const q = (searchEl ? searchEl.value : "").toLowerCase().trim();
 
       return productionData.filter(row => {
-        if (clientFilter !== "SEMUA" && row.client !== clientFilter) return false;
+        const rowClientNorm = String(row.client || "").toUpperCase().replace(/\s+/g, "");
+        const filterClientNorm = String(clientFilter || "").toUpperCase().replace(/\s+/g, "");
+        if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
         if (destVal !== "ALL" && (row.dest || "-") !== destVal) return false;
         if (monthVal !== "ALL" && getMonthLabel(row.stuffing) !== monthVal) return false;
         if (q) {
