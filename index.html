@@ -160,23 +160,29 @@
             <option value="-">Tanpa Tujuan / Non-SUNPAN</option>
           </select>
 
+          <select id="monthFilter" onchange="renderAll()"
+                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <option value="ALL">Semua Bulan Stuffing</option>
+          </select>
+
           <button onclick="toggleGroupPO()" id="groupBtn"
                   class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white hover:bg-slate-50 transition">
-            Grup Per PO: Aktif
+            Grup: Per Bulan & PO
           </button>
 
           <input type="text" id="searchInput" oninput="renderAll()"
-                 placeholder="Cari PO, PI, SKU, klien, atau keterangan..."
+                 placeholder="Cari PO, PI, SKU, klien, stuffing, atau keterangan..."
                  class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
         <!-- Tabel PO -->
         <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-xs text-left border-collapse min-w-[1100px]">
+          <table class="w-full text-xs text-left border-collapse min-w-[1220px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
               <tr>
                 <th class="px-3 py-3 font-semibold">Klien</th>
                 <th class="px-3 py-3 font-semibold text-center">Tujuan</th>
+                <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">Stuffing</th>
                 <th class="px-3 py-3 font-semibold">PO / PI</th>
                 <th class="px-3 py-3 font-semibold">Code / SKU</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">QTY</th>
@@ -268,6 +274,10 @@
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">QTY</label>
               <input id="newQty" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Stuffing</label>
+              <input id="newStuffing" type="text" placeholder="Contoh: 18-Dec-26" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Keterangan</label>
@@ -401,6 +411,88 @@
       return String(val).trim();
     }
 
+    const MONTH_MAP = {
+      jan: 0, january: 0, januari: 0,
+      feb: 1, february: 1, februari: 1,
+      mar: 2, march: 2, maret: 2,
+      apr: 3, april: 3,
+      may: 4, mei: 4,
+      jun: 5, june: 5, juni: 5,
+      jul: 6, july: 6, juli: 6,
+      aug: 7, agu: 7, august: 7, agustus: 7,
+      sep: 8, sept: 8, september: 8,
+      oct: 9, okt: 9, october: 9, oktober: 9,
+      nov: 10, november: 10,
+      dec: 11, des: 11, december: 11, desember: 11
+    };
+    const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+    function parseStuffingDate(str) {
+      const s = String(str || "").trim();
+      if (!s || s === "-") return null;
+      // Format seperti 18-Dec-26 atau 7 Jan 2027
+      const m1 = s.match(/(\d{1,2})[\s\-\/]([A-Za-z]+)[\s\-\/](\d{2,4})/);
+      if (m1) {
+        const day = parseInt(m1[1], 10);
+        const mon = MONTH_MAP[m1[2].toLowerCase()];
+        let yr = parseInt(m1[3], 10);
+        if (yr < 100) yr += 2000;
+        if (mon !== undefined && !isNaN(day) && !isNaN(yr)) return new Date(yr, mon, day);
+      }
+      // Fallback Date.parse
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return d;
+      return null;
+    }
+
+    function getStuffingMonthKey(row) {
+      const d = parseStuffingDate(row.stuffing);
+      if (d) {
+        const yr = d.getFullYear();
+        const mo = String(d.getMonth() + 1).padStart(2, "0");
+        return `${yr}-${mo}`;
+      }
+      return "9999-99";
+    }
+
+    function getStuffingMonthLabel(key) {
+      if (key === "9999-99") return "Belum Ada Jadwal Stuffing";
+      const [yr, mo] = key.split("-");
+      const idx = parseInt(mo, 10) - 1;
+      return `${MONTH_LABELS[idx] || mo} ${yr}`;
+    }
+
+    function getStuffingBadge(row) {
+      const s = String(row.stuffing || "").trim();
+      if (!s || s === "-") return `<span class="text-slate-400">-</span>`;
+      const d = parseStuffingDate(s);
+      let badgeCls = "bg-slate-100 text-slate-700 border-slate-200";
+      let urgentTag = "";
+      if (d) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const diffDays = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+        if (diffDays <= 14) {
+          badgeCls = "bg-rose-50 text-rose-700 border-rose-300";
+          urgentTag = `<span class="block text-[9px] font-extrabold text-rose-600 uppercase tracking-wide">${diffDays < 0 ? "TERLEWAT" : "URGENT"}</span>`;
+        } else if (diffDays <= 30) {
+          badgeCls = "bg-amber-50 text-amber-800 border-amber-300";
+        }
+      }
+      return `<div class="inline-flex flex-col items-center px-2 py-0.5 rounded-lg border ${badgeCls} whitespace-nowrap">
+        <span class="font-semibold text-[11px]">${s}</span>${urgentTag}
+      </div>`;
+    }
+
+    function renderMonthFilterOptions() {
+      const sel = document.getElementById("monthFilter");
+      if (!sel) return;
+      const currentVal = sel.value || "ALL";
+      const keys = Array.from(new Set(productionData.map(getStuffingMonthKey))).sort();
+      sel.innerHTML = `<option value="ALL">Semua Bulan Stuffing</option>` +
+        keys.map(k => `<option value="${k}" ${k === currentVal ? "selected" : ""}>${getStuffingMonthLabel(k)}</option>`).join("");
+    }
+
     function parseNum(v) {
       const n = parseFloat(String(v ?? "").replace(/,/g, ""));
       return isNaN(n) ? 0 : Math.max(0, n);
@@ -456,12 +548,14 @@
 
     function getFilteredData() {
       const dest = document.getElementById("destFilter").value;
+      const month = (document.getElementById("monthFilter") || {}).value || "ALL";
       const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
       return productionData.filter(r => {
         if (clientFilter !== "SEMUA" && r.client !== clientFilter) return false;
         if (dest !== "ALL" && normalizeDest(r.client, r.dest) !== dest) return false;
+        if (month !== "ALL" && getStuffingMonthKey(r) !== month) return false;
         if (q) {
-          const hay = `${r.client} ${r.dest} ${r.po} ${r.sku} ${r.notes}`.toLowerCase();
+          const hay = `${r.client} ${r.dest} ${r.stuffing || ""} ${r.po} ${r.sku} ${r.notes}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -470,7 +564,7 @@
 
     function toggleGroupPO() {
       groupByPO = !groupByPO;
-      document.getElementById("groupBtn").textContent = "Grup Per PO: " + (groupByPO ? "Aktif" : "Nonaktif");
+      document.getElementById("groupBtn").textContent = "Grup: " + (groupByPO ? "Per Bulan & PO" : "Nonaktif");
       renderAll();
     }
 
@@ -509,6 +603,7 @@
 
     function renderAll() {
       renderClientFilters();
+      renderMonthFilterOptions();
       const rows = getFilteredData();
 
       // KPI
@@ -527,19 +622,40 @@
 
       // Tabel PO
       const tbody = document.getElementById("poTableBody");
-      const sorted = groupByPO ? [...rows].sort((a, b) => a.po.localeCompare(b.po)) : rows;
+      const sorted = groupByPO
+        ? [...rows].sort((a, b) => {
+            const mk = getStuffingMonthKey(a).localeCompare(getStuffingMonthKey(b));
+            if (mk !== 0) return mk;
+            const da = parseStuffingDate(a.stuffing);
+            const db = parseStuffingDate(b.stuffing);
+            if (da && db && da.getTime() !== db.getTime()) return da - db;
+            return a.po.localeCompare(b.po);
+          })
+        : rows;
 
       if (!sorted.length) {
-        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-slate-400">Tidak ada data yang cocok dengan filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="16" class="text-center py-8 text-slate-400">Tidak ada data yang cocok dengan filter.</td></tr>`;
       } else {
+        let lastMonthKey = null;
         tbody.innerHTML = sorted.map(r => {
+          const mKey = getStuffingMonthKey(r);
+          let monthHeader = "";
+          if (groupByPO && mKey !== lastMonthKey) {
+            lastMonthKey = mKey;
+            monthHeader = `<tr class="bg-slate-100 border-y border-slate-300">
+              <td colspan="16" class="px-3 py-1.5 text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">
+                Jadwal Stuffing: ${getStuffingMonthLabel(mKey)}
+              </td>
+            </tr>`;
+          }
           const destBadge = r.client === "SUNPAN" && r.dest !== "-"
             ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${r.dest}</span>`
             : `<span class="text-slate-400">-</span>`;
           const notesEditable = canEditField("notes");
-          return `<tr class="hover:bg-slate-50 transition">
+          return `${monthHeader}<tr class="hover:bg-slate-50 transition">
             <td class="px-3 py-2 font-bold text-slate-900">${r.client}</td>
             <td class="px-3 py-2 text-center">${destBadge}</td>
+            <td class="px-2 py-2 text-center">${getStuffingBadge(r)}</td>
             <td class="px-3 py-2 font-medium text-slate-700">${r.po}</td>
             <td class="px-3 py-2 font-semibold text-slate-800">${r.sku}</td>
             <td class="px-2 py-2 text-center font-bold bg-slate-100 text-slate-700">${r.qty}</td>
@@ -611,11 +727,12 @@
       const po = document.getElementById("newPO").value.trim() || "-";
       const sku = document.getElementById("newSKU").value.trim() || "-";
       const qty = Math.max(0, Number(document.getElementById("newQty").value) || 0);
+      const stuffing = document.getElementById("newStuffing").value.trim();
       const notes = document.getElementById("newNotes").value.trim();
 
       const row = {
         id: "man_" + Date.now(),
-        client, dest, po, sku, qty,
+        client, dest, stuffing, po, sku, qty,
         metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
         packing: String(qty), notes
       };
@@ -684,6 +801,7 @@
                 productionData.push({
                   id: "plan_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                   client, dest,
+                  stuffing: stuff,
                   po: piText || "-",
                   sku: "-",
                   qty: 0,
@@ -696,7 +814,7 @@
             }
 
             // 2. Deteksi format Working Order / PO / SKU (header di tengah sheet)
-            let metaClient = "", metaPO = "", metaWO = "", headerRowIdx = -1;
+            let metaClient = "", metaPO = "", metaWO = "", metaStuffing = "", headerRowIdx = -1;
             for (let r = 0; r < Math.min(matrix.length, 30); r++) {
               const rowArr = matrix[r].map(c => String(c ?? "").trim());
               const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
@@ -706,6 +824,7 @@
                 if (!metaClient && u === "CUSTOMER" && nextVal) metaClient = nextVal;
                 if (!metaWO && u === "WORKINGORDER" && nextVal) metaWO = nextVal;
                 if (!metaPO && u === "PO" && nextVal) metaPO = nextVal;
+                if (!metaStuffing && (u === "STARTLOADINGDATE" || u === "STUFFINGDATE") && matrix[r][c + 1]) metaStuffing = formatExcelDate(matrix[r][c + 1]);
                 if (!metaClient && rowArr[c].toUpperCase().includes("CUSTOMER") && rowArr[c].includes(":")) metaClient = rowArr[c].split(":").slice(1).join(":").trim();
                 if (!metaPO && /^PO\s*:/i.test(rowArr[c])) metaPO = rowArr[c].split(":").slice(1).join(":").trim();
                 if (!metaWO && /^WORKING\s*ORDER\s*:/i.test(rowArr[c])) metaWO = rowArr[c].split(":").slice(1).join(":").trim();
@@ -755,6 +874,7 @@
                 productionData.push({
                   id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                   client, dest,
+                  stuffing: metaStuffing,
                   po: [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-",
                   sku: codeVal,
                   qty: qtyNum,
@@ -781,6 +901,7 @@
       const rows = getFilteredData().map(r => ({
         "KLIEN": r.client,
         "TUJUAN KONTINER": r.dest,
+        "STUFFING": r.stuffing || "-",
         "PO / PI": r.po,
         "CODE / SKU": r.sku,
         "QTY": parseNum(r.qty),
