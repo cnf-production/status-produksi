@@ -248,7 +248,6 @@
                 <option value="SAPSA BEDDING">SAPSA BEDDING</option>
                 <option value="PATINA">PATINA</option>
                 <option value="BARKER">BARKER</option>
-                <option value="AN STUDIO">AN STUDIO</option>
               </select>
             </div>
             <div>
@@ -324,7 +323,7 @@
   <script>
     const STORAGE_KEY = "cnf_production_data_v3";
 
-    const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
+    const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER"];
 
     const PIC_CONFIG = {
       "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "notes"] },
@@ -336,12 +335,7 @@
       "6666": { role: "UPH", label: "PIC: UPH", fields: ["uph"] }
     };
 
-    const INITIAL_DATA = [
-      { id: "init_1", client: "SUNPAN", dest: "HOUSTON", po: "PO 227072 / PI121260529", sku: "CON-001", qty: 15, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "5", uph: "0", packing: "10", notes: "Contoh rumus: 15 - 5 = 10" },
-      { id: "init_2", client: "SUNPAN", dest: "TORONTO", po: "PO 27211 / PI121260735", sku: "DIN-202", qty: 20, metal: "0", marmer: "0", manuf: "4", s1: "2", s2f: "0", acc: "0", uph: "0", packing: "14", notes: "Contoh SUNPAN Toronto" },
-      { id: "init_3", client: "2XL", dest: "-", po: "PO-22945 / PI01261019", sku: "BLANES428 / 129022", qty: 44, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "44", notes: "Non-SUNPAN tanpa tujuan" },
-      { id: "init_4", client: "LAMAISON", dest: "-", po: "PI100261003-01", sku: "LM-CH-10", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "12", notes: "" }
-    ];
+    const INITIAL_DATA = [];
 
     let productionData = loadData();
     let activePIC = null; // null = mode lihat saja
@@ -392,7 +386,6 @@
       if (n.includes("SAPSA")) return "SAPSA BEDDING";
       if (n.includes("PATINA")) return "PATINA";
       if (n.includes("BARKER")) return "BARKER";
-      if (n.includes("AN STUDIO") || n.includes("ANSTUDIO")) return "AN STUDIO";
       return n || "SUNPAN";
     }
 
@@ -739,10 +732,20 @@
               for (let r = headerRowIdx + 1; r < matrix.length; r++) {
                 const rowArr = matrix[r];
                 const joinedU = rowArr.join(" ").toUpperCase();
-                if (joinedU.includes("GRAND TOTAL") || joinedU.includes("TOTAL CBM") || joinedU.includes("CREATED BY")) continue;
+                // Berhenti total jika sudah masuk bagian GRAND TOTAL / tanda tangan di bawah tabel
+                if (
+                  joinedU.includes("GRAND TOTAL") ||
+                  joinedU.includes("TOTAL CBM") ||
+                  joinedU.includes("CREATED BY") ||
+                  joinedU.includes("APPROVED BY") ||
+                  joinedU.includes("CHECKED")
+                ) {
+                  break;
+                }
                 const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
                 const cCodeVal = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
-                if (!codeVal && !cCodeVal) continue;
+                // Lewati baris kosong atau nama tanda tangan dalam kurung seperti "( Totok )"
+                if (!codeVal || /^\(.*\)$/.test(codeVal)) continue;
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
@@ -753,7 +756,7 @@
                   id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                   client, dest,
                   po: [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-",
-                  sku: [codeVal, cCodeVal].filter(Boolean).join(" / ") || "-",
+                  sku: codeVal,
                   qty: qtyNum,
                   metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
                   packing: String(qtyNum),
