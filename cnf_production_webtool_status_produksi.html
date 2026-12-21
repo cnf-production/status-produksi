@@ -1,0 +1,304 @@
+<!-- ... existing code ... -->
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f4f5;
+      color: #18181b;
+    }
+    /* Custom scrollbar untuk tabel horizontal */
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #e4e4e7;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #a1a1aa;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #71717a;
+    }
+    .inline-input {
+      transition: all 0.15s ease;
+    }
+    .inline-input:focus {
+      outline: none;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 2px #27272a;
+      border-radius: 6px;
+    }
+<!-- ... existing code ... -->
+  <!-- Header Utama (Tema Hitam & Abu-abu) -->
+  <header class="bg-zinc-950 text-white shadow-lg sticky top-0 z-30 border-b border-zinc-800 no-print">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-center shadow-sm shrink-0 border border-zinc-200">
+          <img src="LogoCNF NEW.png" alt="CNF Chakra Naga Furniture" class="h-9 w-auto object-contain" onerror="this.onerror=null; this.style.display='none'; document.getElementById('cnfFallbackLogo').classList.remove('hidden');" />
+          <div id="cnfFallbackLogo" class="hidden flex flex-col items-center leading-none py-0.5 px-1 text-zinc-950">
+            <span class="font-black text-lg tracking-widest" style="-webkit-text-stroke: 0.6px #09090b;">CNF</span>
+            <span class="text-[5.5px] font-bold tracking-[0.18em] uppercase mt-0.5">CHAKRA NAGA FURNITURE</span>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">CNF Production — Webtool Status Produksi</h1>
+          </div>
+          <p class="text-xs text-zinc-400">SUNPAN • PHILLIPS SCOTT • LAMAISON • 2XL • SAPSA BEDDING • PATINA • AN STUDIO • BARKER</p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Header -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Ekspor ke Excel (.xlsx)</span>
+        </button>
+        <button onclick="printReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs sm:text-sm font-semibold border border-zinc-700 shadow-sm transition cursor-pointer">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Cetak / PDF</span>
+        </button>
+        <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-zinc-700 text-xs sm:text-sm font-medium transition cursor-pointer" title="Kembalikan ke data awal">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Pesan Fallback jika dibuka di viewer HP yang memblokir JavaScript -->
+  <noscript>
+    <div style="margin:24px;padding:16px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-family:sans-serif;font-size:14px;">
+      <strong>Aplikasi tidak bisa dimuat di penampil ini.</strong><br/>
+      Silakan simpan file <b>index.html</b> ke penyimpanan HP, lalu buka langsung menggunakan <b>Google Chrome</b> (Android) atau <b>Safari</b> (iPhone).
+    </div>
+  </noscript>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 no-print">
+    <div class="bg-zinc-950 text-white px-4 py-3 rounded-xl shadow-xl border border-zinc-700 flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-zinc-300 shrink-0"></i>
+      <span id="toastMessage">Perubahan tersimpan otomatis</span>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+    <!-- Ringkasan KPI Dashboard -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-zinc-500">Total Baris Order</p>
+          <p id="kpiRows" class="text-xl sm:text-2xl font-extrabold text-zinc-950 mt-0.5">0 Baris</p>
+          <p id="kpiBatchSub" class="text-[11px] text-zinc-400 mt-0.5">0 Batch PO</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
+          <i data-lucide="list-checks" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-zinc-500">Total Unit (pcs)</p>
+          <p id="kpiTotalQty" class="text-xl sm:text-2xl font-extrabold text-zinc-950 mt-0.5">0 pcs</p>
+          <p id="kpiPackedSub" class="text-[11px] text-zinc-600 font-medium mt-0.5">Packing tercatat: 0 pcs</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-zinc-200 text-zinc-900 flex items-center justify-center">
+          <i data-lucide="package" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-zinc-500">Total SKU Unik</p>
+          <p id="kpiUniqueSku" class="text-xl sm:text-2xl font-extrabold text-zinc-900 mt-0.5">0 SKU</p>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Terhitung otomatis</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-800 flex items-center justify-center">
+          <i data-lucide="boxes" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-zinc-500">Jumlah Klien Aktif</p>
+          <p id="kpiClients" class="text-xl sm:text-2xl font-extrabold text-zinc-900 mt-0.5">0 Klien</p>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Dari filter saat ini</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-zinc-200 text-zinc-900 flex items-center justify-center">
+          <i data-lucide="building-2" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Utama dengan 3 Tab -->
+    <section class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+      <!-- Navigasi Tab -->
+      <div id="tabNavSection" class="border-b border-zinc-200 px-4 pt-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2 bg-zinc-100/80 no-print">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="tabBtnPO" onclick="switchTab('po')" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-zinc-950 text-zinc-950 bg-white flex items-center gap-2 transition cursor-pointer">
+            <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+            <span>Status Produksi Per PO</span>
+          </button>
+          <button id="tabBtnSku" onclick="switchTab('sku')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-zinc-600 hover:text-zinc-950 flex items-center gap-2 transition cursor-pointer">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Rekap Per Barang (SKU)</span>
+          </button>
+          <button id="tabBtnAdd" onclick="switchTab('add')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-zinc-600 hover:text-zinc-950 flex items-center gap-2 transition cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Tambah Data / Import PO</span>
+          </button>
+        </div>
+        <div class="pb-2 md:pb-0 flex flex-wrap items-center gap-2 text-[11px] text-zinc-700">
+          <span class="inline-flex items-center gap-1 bg-zinc-200/80 text-zinc-900 border border-zinc-300 px-2.5 py-1 rounded-lg font-medium" title="Metal masuk ke S2/F lalu ke ACC; Marmer umumnya langsung ke ACC">
+            <i data-lucide="git-arrow-right" class="w-3.5 h-3.5"></i>
+            Alur: MANUF → S1 → METAL → S2/F → MARMER → ACC → UPH → PACKING
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white text-zinc-700 border border-zinc-300 px-2.5 py-1 rounded-lg font-medium">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            Klik sel untuk edit langsung & simpan otomatis
+          </span>
+        </div>
+      </div>
+
+      <!-- Filter & Pencarian Cepat (Tampil di Tab 1 & Tab 2) -->
+      <div id="filterBar" class="p-4 border-b border-zinc-200 bg-white space-y-3 no-print">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <!-- Tombol Filter Klien -->
+          <div class="flex flex-wrap items-center gap-1.5" id="clientPills">
+            <button onclick="setClientFilter('ALL')" data-client="ALL" class="client-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-950 text-white transition cursor-pointer">
+              SEMUA
+            </button>
+            <button onclick="setClientFilter('SUNPAN')" data-client="SUNPAN" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
+              SUNPAN
+            </button>
+            <button onclick="setClientFilter('PHILLIPS SCOTT')" data-client="PHILLIPS SCOTT" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
+              PHILLIPS SCOTT
+            </button>
+            <button onclick="setClientFilter('LAMAISON')" data-client="LAMAISON" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
+              LAMAISON
+            </button>
+            <button onclick="setClientFilter('2XL')" data-client="2XL" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
+              2XL
+            </button>
+            <button onclick="setClientFilter('SAPSA BEDDING')" data-client="SAPSA BEDDING" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
+              SAPSA BEDDING
+            </button>
+            <button onclick="setClientFilter('PATINA')" data-client="PATINA" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
+              PATINA
+            </button>
+            <button onclick="setClientFilter('AN STUDIO')" data-client="AN STUDIO" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
+              AN STUDIO
+            </button>
+            <button onclick="setClientFilter('BARKER')" data-client="BARKER" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
+              BARKER
+            </button>
+          </div>
+
+          <!-- Filter Tujuan Kontiner, Grouping & Pencarian Teks Bebas -->
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="destFilter" onchange="renderActiveTab()" class="px-3 py-1.5 rounded-xl border border-zinc-300 text-xs font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800">
+              <option value="ALL">Semua Tujuan Kontiner</option>
+              <option value="HOUSTON">HOUSTON</option>
+              <option value="TORONTO">TORONTO</option>
+              <option value="READY PACK">READY PACK</option>
+              <option value="EXPORT">EXPORT / LAIN</option>
+            </select>
+
+            <button id="toggleGroupBtn" onclick="toggleGroupMode()" class="px-3 py-1.5 rounded-xl border border-zinc-300 text-xs font-semibold text-zinc-800 bg-zinc-50 hover:bg-zinc-100 inline-flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="folder-tree" class="w-3.5 h-3.5 text-zinc-700"></i>
+              <span id="groupModeLabel">Grup Per PO: Aktif</span>
+            </button>
+
+            <div class="relative flex-1 sm:w-64">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="searchInput" type="text" oninput="renderActiveTab()" placeholder="Cari PO, PI, SKU, atau catatan..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-zinc-300 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: STATUS PRODUKSI PER PO -->
+      <div id="viewPO" class="table-scroll overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[1380px]">
+          <thead>
+            <tr class="bg-zinc-950 text-white text-[11px] uppercase tracking-wider">
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-32">KLIEN</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-28">TUJUAN KONTINER</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">PO / PI</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">CODE / SKU</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16 bg-zinc-900">QTY</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20">MANUF</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">S1</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20" title="Metal masuk ke Sanding 2 / Finishing (S2/F) lalu ACC">METAL</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">S2/F</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20" title="Marmer umumnya langsung masuk ke ACC">MARMER</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20">ACC</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">UPH</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-28 bg-zinc-800">PACKING</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 min-w-[230px]">KETERANGAN</th>
+              <th class="py-3 px-2 font-bold text-center w-16 no-print">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="poTableBody" class="divide-y divide-zinc-200 text-xs">
+            <!-- Diisi otomatis via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TAB 2: REKAP PER BARANG (SKU) -->
+      <div id="viewSKU" class="hidden table-scroll overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[1200px]">
+          <thead>
+            <tr class="bg-zinc-950 text-white text-[11px] uppercase tracking-wider">
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-12 text-center">NO</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">CODE / SKU</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">KLIEN</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20 bg-zinc-900">TOTAL QTY</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-800">HOUSTON</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-800">TORONTO</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-28">READY / LAIN</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-700">PACKING</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-64">DAFTAR PO / PI</th>
+              <th class="py-3 px-3 font-bold min-w-[260px]">RINGKASAN PROGRES & KETERANGAN</th>
+            </tr>
+          </thead>
+          <tbody id="skuTableBody" class="divide-y divide-zinc-200 text-xs">
+            <!-- Diisi otomatis via JS -->
+          </tbody>
+        </table>
+      </div>
+<!-- ... existing code ... -->
+    function setClientFilter(client) {
+      clientFilter = client;
+      document.querySelectorAll(".client-pill").forEach(btn => {
+        const isActive = btn.getAttribute("data-client") === client;
+        btn.className = isActive
+          ? "client-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-950 text-white transition cursor-pointer"
+          : "client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer";
+      });
+      renderActiveTab();
+    }
+<!-- ... existing code ... -->
+      const activeClass = "px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-zinc-950 text-zinc-950 bg-white flex items-center gap-2 transition cursor-pointer";
+      const idleClass = "px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-zinc-600 hover:text-zinc-950 flex items-center gap-2 transition cursor-pointer";
+<!-- ... existing code ... -->
+      const grandTotal = filtered.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+      html += `
+        <tr class="bg-zinc-950 text-white font-bold text-xs">
+          <td colspan="4" class="py-3 px-3 text-right uppercase tracking-wider">Total (${filtered.length} Baris):</td>
+          <td class="py-3 px-2 text-center bg-zinc-800">${grandTotal.toLocaleString("id-ID")}</td>
+          <td colspan="10" class="py-3 px-3 text-zinc-300 font-normal">Semua perubahan otomatis tersinkron ke Tab Rekap Per Barang (SKU)</td>
+        </tr>`;
+<!-- ... existing code ... -->
+      html += `
+        <tr class="bg-zinc-950 text-white font-bold text-xs">
+          <td colspan="3" class="py-3 px-3 text-right uppercase tracking-wider">Total (${summary.length} SKU Unik):</td>
+          <td class="py-3 px-2 text-center bg-zinc-800">${totAll.toLocaleString("id-ID")}</td>
+          <td class="py-3 px-2 text-center">${totHou.toLocaleString("id-ID")}</td>
+          <td class="py-3 px-2 text-center">${totTor.toLocaleString("id-ID")}</td>
+          <td class="py-3 px-2 text-center">${totOth.toLocaleString("id-ID")}</td>
+          <td class="py-3 px-2 text-center bg-zinc-700">${totPack.toLocaleString("id-ID")}</td>
+          <td colspan="2" class="py-3 px-3 text-zinc-300 font-normal">Dihitung otomatis dari Tab Status Produksi Per PO</td>
+        </tr>`;
+<!-- ... existing code ... -->
