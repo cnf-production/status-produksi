@@ -1,972 +1,224 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CNF Production — Webtool Status Produksi</title>
-  <!-- Font Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- SheetJS untuk Ekspor & Import Excel -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f4f4f5;
-      color: #18181b;
-    }
-    /* Custom scrollbar untuk tabel horizontal */
-    .table-scroll::-webkit-scrollbar {
-      height: 8px;
-      width: 8px;
-    }
-    .table-scroll::-webkit-scrollbar-track {
-      background: #e4e4e7;
-      border-radius: 9999px;
-    }
-    .table-scroll::-webkit-scrollbar-thumb {
-      background: #a1a1aa;
-      border-radius: 9999px;
-    }
-    .table-scroll::-webkit-scrollbar-thumb:hover {
-      background: #71717a;
-    }
-    .inline-input {
-      transition: all 0.15s ease;
-    }
-    .inline-input:focus {
-      outline: none;
-      background-color: #ffffff;
-      box-shadow: 0 0 0 2px #27272a;
-      border-radius: 6px;
-    }
-    @media print {
-      .no-print {
-        display: none !important;
+function pickField(obj, keys) {
+      for (const k of Object.keys(obj)) {
+        const nk = k.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (keys.includes(nk)) return obj[k];
       }
-      body {
-        background-color: #ffffff;
-      }
-      .table-scroll {
-        overflow: visible !important;
-      }
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- Header Utama (Tema Hitam & Abu-abu) -->
-  <header class="bg-zinc-950 text-white shadow-lg sticky top-0 z-30 border-b border-zinc-800 no-print">
-    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <div class="flex items-center gap-3.5">
-        <div class="bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-center shadow-sm shrink-0 border border-zinc-200">
-          <img src="LogoCNF NEW.png" alt="CNF Chakra Naga Furniture" class="h-9 w-auto object-contain" onerror="this.onerror=null; this.style.display='none'; document.getElementById('cnfFallbackLogo').classList.remove('hidden');" />
-          <div id="cnfFallbackLogo" class="hidden flex flex-col items-center leading-none py-0.5 px-1 text-zinc-950">
-            <span class="font-black text-lg tracking-widest" style="-webkit-text-stroke: 0.6px #09090b;">CNF</span>
-            <span class="text-[5.5px] font-bold tracking-[0.18em] uppercase mt-0.5">CHAKRA NAGA FURNITURE</span>
-          </div>
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">CNF PRODUCTION</h1>
-          </div>
-          <p class="text-xs text-zinc-400">STATUS PRODUKSI</p>
-        </div>
-      </div>
-
-      <!-- Tombol Aksi Header -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-          <span>Ekspor ke Excel (.xlsx)</span>
-        </button>
-        <button onclick="printReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs sm:text-sm font-semibold border border-zinc-700 shadow-sm transition cursor-pointer">
-          <i data-lucide="printer" class="w-4 h-4"></i>
-          <span>Cetak / PDF</span>
-        </button>
-        <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-zinc-700 text-xs sm:text-sm font-medium transition cursor-pointer" title="Kembalikan ke data awal">
-          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">Reset</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Pesan Fallback jika dibuka di viewer HP yang memblokir JavaScript -->
-  <noscript>
-    <div style="margin:24px;padding:16px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-family:sans-serif;font-size:14px;">
-      <strong>Aplikasi tidak bisa dimuat di penampil ini.</strong><br/>
-      Silakan buka link ini langsung menggunakan <b>Google Chrome</b> (Android) atau <b>Safari</b> (iPhone).
-    </div>
-  </noscript>
-
-  <!-- Toast Notifikasi -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 no-print">
-    <div class="bg-zinc-950 text-white px-4 py-3 rounded-xl shadow-xl border border-zinc-700 flex items-center gap-2.5 text-xs sm:text-sm font-medium">
-      <i data-lucide="check-circle-2" class="w-4 h-4 text-zinc-300 shrink-0"></i>
-      <span id="toastMessage">Perubahan tersimpan otomatis</span>
-    </div>
-  </div>
-
-  <!-- Modal Konfirmasi Reset (pengganti confirm()) -->
-  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-200 space-y-4">
-      <div class="flex items-start gap-3">
-        <div class="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center shrink-0">
-          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <h3 class="text-base font-bold text-zinc-950">Reset Data ke Awal?</h3>
-          <p class="text-xs text-zinc-600 mt-1">Semua perubahan atau tambahan data lokal akan dikembalikan ke data bawaan awal.</p>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl border border-zinc-300 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 transition cursor-pointer">Batal</button>
-        <button onclick="confirmResetData()" class="px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold transition cursor-pointer">Ya, Reset Data</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Konten Utama -->
-  <main class="max-w-[1640px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
-
-    <!-- Ringkasan KPI Dashboard -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-xs font-medium text-zinc-500">Total Baris Order</p>
-          <p id="kpiRows" class="text-xl sm:text-2xl font-extrabold text-zinc-950 mt-0.5">0 Baris</p>
-          <p id="kpiBatchSub" class="text-[11px] text-zinc-400 mt-0.5">0 Batch PO</p>
-        </div>
-        <div class="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
-          <i data-lucide="list-checks" class="w-5 h-5"></i>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-xs font-medium text-zinc-500">Total Unit (pcs)</p>
-          <p id="kpiTotalQty" class="text-xl sm:text-2xl font-extrabold text-zinc-950 mt-0.5">0 pcs</p>
-          <p id="kpiPackedSub" class="text-[11px] text-zinc-600 font-medium mt-0.5">Packing tercatat: 0 pcs</p>
-        </div>
-        <div class="w-10 h-10 rounded-xl bg-zinc-200 text-zinc-900 flex items-center justify-center">
-          <i data-lucide="package" class="w-5 h-5"></i>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-xs font-medium text-zinc-500">Total SKU Unik</p>
-          <p id="kpiUniqueSku" class="text-xl sm:text-2xl font-extrabold text-zinc-900 mt-0.5">0 SKU</p>
-          <p class="text-[11px] text-zinc-400 mt-0.5">Terhitung otomatis</p>
-        </div>
-        <div class="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-800 flex items-center justify-center">
-          <i data-lucide="boxes" class="w-5 h-5"></i>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-xs font-medium text-zinc-500">Jumlah Klien Aktif</p>
-          <p id="kpiClients" class="text-xl sm:text-2xl font-extrabold text-zinc-900 mt-0.5">0 Klien</p>
-          <p class="text-[11px] text-zinc-400 mt-0.5">Dari filter saat ini</p>
-        </div>
-        <div class="w-10 h-10 rounded-xl bg-zinc-200 text-zinc-900 flex items-center justify-center">
-          <i data-lucide="building-2" class="w-5 h-5"></i>
-        </div>
-      </div>
-    </section>
-
-    <!-- Panel Utama dengan 3 Tab -->
-    <section class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-      <!-- Navigasi Tab -->
-      <div id="tabNavSection" class="border-b border-zinc-200 px-4 pt-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2 bg-zinc-100/80 no-print">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="tabBtnPO" onclick="switchTab('po')" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-zinc-950 text-zinc-950 bg-white flex items-center gap-2 transition cursor-pointer">
-            <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-            <span>Status Produksi Per PO</span>
-          </button>
-          <button id="tabBtnSku" onclick="switchTab('sku')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-zinc-600 hover:text-zinc-950 flex items-center gap-2 transition cursor-pointer">
-            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-            <span>Rekap Per Barang (SKU)</span>
-          </button>
-          <button id="tabBtnAdd" onclick="switchTab('add')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-zinc-600 hover:text-zinc-950 flex items-center gap-2 transition cursor-pointer">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span>Tambah Data / Import PO</span>
-          </button>
-        </div>
-        <div class="pb-2 md:pb-0 flex flex-wrap items-center gap-2 text-[11px] text-zinc-700">
-          <span class="inline-flex items-center gap-1 bg-zinc-200/80 text-zinc-900 border border-zinc-300 px-2.5 py-1 rounded-lg font-medium" title="PACKING = QTY dikurangi total unit yang masih di proses">
-            <i data-lucide="git-arrow-right" class="w-3.5 h-3.5"></i>
-            Alur: METAL → MARMER → MANUF → S1 → S2/F → ACC → UPH → PACKING
-          </span>
-          <span class="inline-flex items-center gap-1 bg-white text-zinc-700 border border-zinc-300 px-2.5 py-1 rounded-lg font-medium">
-            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-            PACKING otomatis = QTY − sisa di proses
-          </span>
-        </div>
-      </div>
-
-      <!-- Filter & Pencarian Cepat (Tampil di Tab 1 & Tab 2) -->
-      <div id="filterBar" class="p-4 border-b border-zinc-200 bg-white space-y-3 no-print">
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <!-- Tombol Filter Klien -->
-          <div class="flex flex-wrap items-center gap-1.5" id="clientPills">
-            <button onclick="setClientFilter('ALL')" data-client="ALL" class="client-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-950 text-white transition cursor-pointer">
-              SEMUA
-            </button>
-            <button onclick="setClientFilter('SUNPAN')" data-client="SUNPAN" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
-              SUNPAN
-            </button>
-            <button onclick="setClientFilter('PHILLIPS SCOTT')" data-client="PHILLIPS SCOTT" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
-              PHILLIPS SCOTT
-            </button>
-            <button onclick="setClientFilter('LAMAISON')" data-client="LAMAISON" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
-              LAMAISON
-            </button>
-            <button onclick="setClientFilter('2XL')" data-client="2XL" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
-              2XL
-            </button>
-            <button onclick="setClientFilter('SAPSA BEDDING')" data-client="SAPSA BEDDING" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
-              SAPSA BEDDING
-            </button>
-            <button onclick="setClientFilter('PATINA')" data-client="PATINA" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
-              PATINA
-            </button>
-            <button onclick="setClientFilter('AN STUDIO')" data-client="AN STUDIO" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
-              AN STUDIO
-            </button>
-            <button onclick="setClientFilter('BARKER')" data-client="BARKER" class="client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer">
-              BARKER
-            </button>
-          </div>
-
-          <!-- Filter Tujuan Kontiner, Grouping & Pencarian Teks Bebas -->
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="destFilter" onchange="renderActiveTab()" class="px-3 py-1.5 rounded-xl border border-zinc-300 text-xs font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800">
-              <option value="ALL">Semua Tujuan Kontiner</option>
-              <option value="HOUSTON">HOUSTON (SUNPAN)</option>
-              <option value="TORONTO">TORONTO (SUNPAN)</option>
-              <option value="NONE">Tanpa Tujuan / Non-SUNPAN</option>
-            </select>
-
-            <button id="toggleGroupBtn" onclick="toggleGroupMode()" class="px-3 py-1.5 rounded-xl border border-zinc-300 text-xs font-semibold text-zinc-800 bg-zinc-50 hover:bg-zinc-100 inline-flex items-center gap-1.5 transition cursor-pointer">
-              <i data-lucide="folder-tree" class="w-3.5 h-3.5 text-zinc-700"></i>
-              <span id="groupModeLabel">Grup Per PO: Aktif</span>
-            </button>
-
-            <div class="relative flex-1 sm:w-64">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input id="searchInput" type="text" oninput="renderActiveTab()" placeholder="Cari PO, PI, SKU, atau catatan..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-zinc-300 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 1: STATUS PRODUKSI PER PO -->
-      <div id="viewPO" class="table-scroll overflow-x-auto">
-        <table class="w-full text-left border-collapse min-w-[1380px]">
-          <thead>
-            <tr class="bg-zinc-950 text-white text-[11px] uppercase tracking-wider">
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-32">KLIEN</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-28" title="Hanya diisi untuk klien SUNPAN">TUJUAN KONTINER</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">PO / PI</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">CODE / SKU</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16 bg-zinc-900">QTY</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20" title="Metal">METAL</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20" title="Marmer / Marble">MARMER</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20">MANUF</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">S1</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">S2/F</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20">ACC</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16">UPH</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-28 bg-zinc-800" title="Otomatis: QTY - total unit di proses">PACKING</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 min-w-[230px]">KETERANGAN</th>
-              <th class="py-3 px-2 font-bold text-center w-16 no-print">AKSI</th>
-            </tr>
-          </thead>
-          <tbody id="poTableBody" class="divide-y divide-zinc-200 text-xs">
-            <!-- Diisi otomatis via JS -->
-          </tbody>
-        </table>
-      </div>
-
-      <!-- TAB 2: REKAP PER BARANG (SKU) -->
-      <div id="viewSKU" class="hidden table-scroll overflow-x-auto">
-        <table class="w-full text-left border-collapse min-w-[1200px]">
-          <thead>
-            <tr class="bg-zinc-950 text-white text-[11px] uppercase tracking-wider">
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-12 text-center">NO</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">CODE / SKU</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">KLIEN</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20 bg-zinc-900">TOTAL QTY</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-800">HOUSTON</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-800">TORONTO</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-28">NON-SUNPAN / -</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-700">PACKING</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-64">DAFTAR PO / PI</th>
-              <th class="py-3 px-3 font-bold min-w-[260px]">RINGKASAN PROGRES & KETERANGAN</th>
-            </tr>
-          </thead>
-          <tbody id="skuTableBody" class="divide-y divide-zinc-200 text-xs">
-            <!-- Diisi otomatis via JS -->
-          </tbody>
-        </table>
-      </div>
-
-      <!-- TAB 3: TAMBAH DATA / IMPORT PO -->
-      <div id="viewAdd" class="hidden p-5 sm:p-6 bg-zinc-50 space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Form Tambah 1 Baris -->
-          <div class="bg-white rounded-2xl border border-zinc-200 p-5 shadow-sm space-y-4">
-            <div class="flex items-center gap-2 border-b border-zinc-100 pb-3">
-              <i data-lucide="plus-square" class="w-5 h-5 text-zinc-900"></i>
-              <h2 class="text-sm font-bold text-zinc-950">Tambah 1 Baris Order Baru</h2>
-            </div>
-            <form id="addRowForm" onsubmit="handleAddRow(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <label class="block font-semibold text-zinc-700 mb-1">Klien</label>
-                <input id="fClient" required list="clientList" oninput="handleFormClientChange()" placeholder="cth: SUNPAN" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
-                <datalist id="clientList">
-                  <option value="SUNPAN"></option>
-                  <option value="PHILLIPS SCOTT"></option>
-                  <option value="LAMAISON"></option>
-                  <option value="2XL"></option>
-                  <option value="SAPSA BEDDING"></option>
-                  <option value="PATINA"></option>
-                  <option value="AN STUDIO"></option>
-                  <option value="BARKER"></option>
-                </datalist>
-              </div>
-              <div>
-                <label class="block font-semibold text-zinc-700 mb-1">Tujuan Kontiner <span class="font-normal text-zinc-400">(khusus SUNPAN)</span></label>
-                <input id="fDest" list="destList" placeholder="Otomatis - untuk Non-SUNPAN" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
-                <datalist id="destList">
-                  <option value="HOUSTON"></option>
-                  <option value="TORONTO"></option>
-                </datalist>
-              </div>
-              <div>
-                <label class="block font-semibold text-zinc-700 mb-1">PO / PI</label>
-                <input id="fPo" required placeholder="cth: PO123456" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
-              </div>
-              <div>
-                <label class="block font-semibold text-zinc-700 mb-1">CODE / SKU</label>
-                <input id="fSku" required placeholder="cth: 109412" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
-              </div>
-              <div>
-                <label class="block font-semibold text-zinc-700 mb-1">QTY</label>
-                <input id="fQty" type="number" min="1" required value="1" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
-              </div>
-              <div>
-                <label class="block font-semibold text-zinc-700 mb-1">PACKING (pcs / status)</label>
-                <input id="fPacking" placeholder="cth: 0 atau 10 pcs" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block font-semibold text-zinc-700 mb-1">Keterangan</label>
-                <input id="fNotes" placeholder="Catatan produksi..." class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
-              </div>
-              <div class="sm:col-span-2 pt-2">
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-semibold transition cursor-pointer">
-                  Tambahkan ke Tabel Produksi
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Import Excel / Paste JSON -->
-          <div class="bg-white rounded-2xl border border-zinc-200 p-5 shadow-sm space-y-4">
-            <div class="flex items-center gap-2 border-b border-zinc-100 pb-3">
-              <i data-lucide="upload" class="w-5 h-5 text-zinc-900"></i>
-              <h2 class="text-sm font-bold text-zinc-950">Import Banyak File Excel (.xlsx / .csv)</h2>
-            </div>
-            <p class="text-xs text-zinc-600 leading-relaxed">
-              Sekarang Anda bisa memilih <b>beberapa file sekaligus</b> (misalnya <i>Container Plan</i> + beberapa file Excel order). Sistem akan otomatis membaca <b>semua tab/sheet</b> di dalam tiap file dengan kolom: <b>KLIEN, TUJUAN KONTINER, PO / PI, CODE / SKU, QTY, METAL, MARMER, MANUF, S1, S2/F, ACC, UPH, PACKING, KETERANGAN</b>.
-            </p>
-            <label class="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 hover:border-zinc-700 rounded-2xl p-6 cursor-pointer bg-zinc-50 hover:bg-zinc-100 transition text-center">
-              <i data-lucide="file-up" class="w-8 h-8 text-zinc-500 mb-2"></i>
-              <span class="text-xs font-bold text-zinc-800">Klik untuk pilih 1 atau banyak file .xlsx / .csv</span>
-              <span class="text-[11px] text-zinc-500 mt-1">Semua tab/sheet di tiap file otomatis digabung ke daftar produksi</span>
-              <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleExcelImport(event)" />
-            </label>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="max-w-[1640px] w-full mx-auto px-4 sm:px-6 py-4 text-center text-[11px] text-zinc-500 no-print">
-    CNF Production — Chakra Naga Furniture • Tersimpan lokal otomatis di browser perangkat Anda
-  </footer>
-
-  <script>
-    const STORAGE_KEY = "cnf_production_status_v1";
-
-    // Data awal contoh (hanya SUNPAN yang dilengkapi negara/tujuan kontiner)
-    const INITIAL_DATA = [
-      { id: 1, client: "SUNPAN", dest: "HOUSTON", po: "PO-HOUS-001", sku: "109412", qty: 12, manuf: "OK", s1: "OK", metal: "-", s2f: "6", marmer: "-", acc: "", uph: "", packing: "0", notes: "Prioritas kontiner Houston" },
-      { id: 2, client: "SUNPAN", dest: "TORONTO", po: "PO-TOR-002", sku: "109412", qty: 8, manuf: "OK", s1: "4", metal: "-", s2f: "", marmer: "-", acc: "", uph: "", packing: "0", notes: "" },
-      { id: 3, client: "PHILLIPS SCOTT", dest: "-", po: "PI-PS-2026", sku: "PS-CH-01", qty: 20, manuf: "OK", s1: "OK", metal: "OK", s2f: "OK", marmer: "-", acc: "OK", uph: "OK", packing: "20", notes: "Siap kirim" },
-      { id: 4, client: "LAMAISON", dest: "-", po: "LM-098", sku: "LM-TBL-88", qty: 6, manuf: "OK", s1: "OK", metal: "-", s2f: "OK", marmer: "3", acc: "", uph: "-", packing: "0", notes: "Menunggu top marmer" },
-    // Hitung PACKING otomatis: QTY - total unit yang masih berada di tahapan proses
-    function autoCalculatePacking(row) {
-      const stages = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"];
-      const qty = Number(row.qty) || 0;
-      const inProcessTotal = stages.reduce((sum, key) => {
-        const raw = String(row[key] ?? "").trim();
-        if (!raw || raw === "-") return sum;
-        const match = raw.match(/\d+/);
-        return sum + (match ? parseInt(match[0], 10) : 0);
-      }, 0);
-
-      const remainingPacked = Math.max(0, qty - inProcessTotal);
-      return String(remainingPacked);
-    }
-      return "-";
+      return "";
     }
 
-    // Aman untuk HP / mode privasi / iframe yang membatasi localStorage
-    function loadData() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            productionData = parsed.map(r => ({
-              ...r,
-              dest: normalizeDest(r.client, r.dest)
-            }));
-            return;
-          }
-        }
-      } catch (e) {
-        console.warn("localStorage tidak tersedia:", e);
-      }
-      productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
+    function normalizeClientName(rawName) {
+      const n = String(rawName || "").toUpperCase().replace(/\s+/g, " ").trim();
+      if (n.includes("SUNPAN")) return "SUNPAN";
+      if (n.includes("PHILLIPS")) return "PHILLIPS SCOTT";
+      if (n.includes("MAISON")) return "LAMAISON";
+      if (n.includes("2XL")) return "2XL";
+      if (n.includes("SAPSA")) return "SAPSA BEDDING";
+      if (n.includes("PATINA")) return "PATINA";
+      if (n.includes("BARKER")) return "BARKER";
+      if (n.includes("AN STUDIO") || n.includes("ANSTUDIO")) return "AN STUDIO";
+      return n || "SUNPAN";
     }
 
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
-      } catch (e) {
-        console.warn("Gagal menyimpan ke localStorage:", e);
-      }
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      const label = document.getElementById("toastMessage");
-      if (!toast || !label) return;
-      label.textContent = msg;
-      toast.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add("hidden");
-      }, 2400);
-    }
-
-    function getFilteredData() {
-      const destVal = document.getElementById("destFilter").value;
-      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-
-      return productionData.filter(row => {
-        const clientUpper = (row.client || "").toUpperCase();
-        if (clientFilter !== "ALL" && clientUpper !== clientFilter) return false;
-        if (destVal !== "ALL") {
-          const d = (row.dest || "").toUpperCase();
-          if (destVal === "NONE") {
-            if (clientUpper === "SUNPAN" && (d.includes("HOUSTON") || d.includes("TORONTO"))) return false;
-          } else if (!d.includes(destVal)) {
-            return false;
-          }
-        }
-        if (q) {
-          const hay = [row.client, row.dest, row.po, row.sku, row.notes, row.packing].join(" ").toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-    }
-
-    function parsePackingNumber(val) {
-      if (val === null || val === undefined) return 0;
-      const match = String(val).match(/\d+/);
-      return match ? parseInt(match[0], 10) : 0;
-    }
-
-    function updateKPIs(filtered) {
-      const totalQty = filtered.reduce((s, r) => s + (Number(r.qty) || 0), 0);
-      const totalPacked = filtered.reduce((s, r) => s + parsePackingNumber(r.packing), 0);
-      const uniquePo = new Set(filtered.map(r => (r.po || "").trim().toUpperCase()).filter(Boolean)).size;
-      const uniqueSku = new Set(filtered.map(r => (r.sku || "").trim().toUpperCase()).filter(Boolean)).size;
-      const uniqueClients = new Set(filtered.map(r => (r.client || "").trim().toUpperCase()).filter(Boolean)).size;
-
-      document.getElementById("kpiRows").textContent = `${filtered.length.toLocaleString("id-ID")} Baris`;
-      document.getElementById("kpiBatchSub").textContent = `${uniquePo.toLocaleString("id-ID")} Batch PO`;
-      document.getElementById("kpiTotalQty").textContent = `${totalQty.toLocaleString("id-ID")} pcs`;
-      document.getElementById("kpiPackedSub").textContent = `Packing tercatat: ${totalPacked.toLocaleString("id-ID")} pcs`;
-      document.getElementById("kpiUniqueSku").textContent = `${uniqueSku.toLocaleString("id-ID")} SKU`;
-      document.getElementById("kpiClients").textContent = `${uniqueClients.toLocaleString("id-ID")} Klien`;
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function setClientFilter(client) {
-      clientFilter = client;
-      document.querySelectorAll(".client-pill").forEach(btn => {
-        const isActive = btn.getAttribute("data-client") === client;
-        btn.className = isActive
-          ? "client-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-950 text-white transition cursor-pointer"
-          : "client-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition cursor-pointer";
-      });
-      renderActiveTab();
-    }
-
-    function toggleGroupMode() {
-      groupByPO = !groupByPO;
-      document.getElementById("groupModeLabel").textContent = `Grup Per PO: ${groupByPO ? "Aktif" : "Nonaktif"}`;
-      renderActiveTab();
-    }
-
-    function switchTab(tab) {
-      activeTab = tab;
-      const activeClass = "px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-zinc-950 text-zinc-950 bg-white flex items-center gap-2 transition cursor-pointer";
-      const idleClass = "px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-zinc-600 hover:text-zinc-950 flex items-center gap-2 transition cursor-pointer";
-
-      document.getElementById("tabBtnPO").className = tab === "po" ? activeClass : idleClass;
-      document.getElementById("tabBtnSku").className = tab === "sku" ? activeClass : idleClass;
-      document.getElementById("tabBtnAdd").className = tab === "add" ? activeClass : idleClass;
-
-      document.getElementById("viewPO").classList.toggle("hidden", tab !== "po");
-      document.getElementById("viewSKU").classList.toggle("hidden", tab !== "sku");
-      document.getElementById("viewAdd").classList.toggle("hidden", tab !== "add");
-      document.getElementById("filterBar").classList.toggle("hidden", tab === "add");
-
-      renderActiveTab();
-    }
-
-    function updateField(id, field, value) {
-      if (field === "qty") {
-        showToast("Kolom QTY dikunci dan tidak dapat diubah.");
-        renderActiveTab();
-        return;
-      }
-      const idx = productionData.findIndex(r => r.id === id);
-      if (idx === -1) return;
-      const row = productionData[idx];
-      row[field] = value;
-
-      if (field === "client" || field === "dest") {
-        row.dest = normalizeDest(row.client, row.dest);
-      }
-
-      // Hitung PACKING otomatis ketika kolom tahapan produksi berubah
-      const stageFields = ["manuf", "s1", "metal", "s2f", "marmer", "acc", "uph"];
-      if (stageFields.includes(field)) {
-        row.packing = autoCalculatePacking(row);
-      }
-
-      saveData();
-      if (field === "client" || stageFields.includes(field)) {
-        renderActiveTab();
-      } else {
-        updateKPIs(getFilteredData());
-      }
-      showToast(stageFields.includes(field) ? "Packing diperbarui otomatis" : "Perubahan tersimpan otomatis");
-    }
-
-    function autoCalculatePacking(row) {
-      const stages = ["manuf", "s1", "metal", "s2f", "marmer", "acc", "uph"];
-      const activeValues = stages
-        .map(k => String(row[k] || "").trim().toUpperCase())
-        .filter(v => v !== "" && v !== "-");
-
-      if (!activeValues.length) return "0";
-
-      const qty = Number(row.qty) || 0;
-      const numericProgress = activeValues.map(v => {
-        if (v === "OK" || v === "DONE" || v === "SELESAI") return qty;
-        const m = v.match(/\d+/);
-        return m ? parseInt(m[0], 10) : 0;
-      });
-
-      const completedQty = Math.min(qty, Math.min(...numericProgress));
-      return String(Math.max(0, completedQty));
-    }
-
-    function deleteRow(id) {
-      productionData = productionData.filter(r => r.id !== id);
-      saveData();
-      renderActiveTab();
-      showToast("Baris order berhasil dihapus");
-    }
-
-    function renderPOTable(filtered) {
-      const tbody = document.getElementById("poTableBody");
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="15" class="py-10 text-center text-zinc-500 text-xs">Tidak ada data yang cocok dengan filter saat ini.</td></tr>`;
-        return;
-      }
-
-      let rows = [...filtered];
-      if (groupByPO) {
-        rows.sort((a, b) => (a.po || "").localeCompare(b.po || "") || (a.sku || "").localeCompare(b.sku || ""));
-      }
-
-      let html = "";
-      let lastPO = null;
-
-      rows.forEach(r => {
-        const isSunpan = (r.client || "").trim().toUpperCase() === "SUNPAN";
-        const destDisplay = isSunpan ? (r.dest || "") : "-";
-
-        if (groupByPO && r.po !== lastPO) {
-          lastPO = r.po;
-          const groupQty = rows.filter(x => x.po === r.po).reduce((s, x) => s + (Number(x.qty) || 0), 0);
-          const destBadge = isSunpan && r.dest && r.dest !== "-" ? ` • TUJUAN: ${escapeHtml(r.dest)}` : "";
-          html += `
-            <tr class="bg-zinc-100 border-y border-zinc-300">
-              <td colspan="15" class="py-1.5 px-3 text-[11px] font-bold text-zinc-900">
-                BATCH PO: ${escapeHtml(r.po)} • KLIEN: ${escapeHtml(r.client)}${destBadge} • SUBTOTAL: ${groupQty.toLocaleString("id-ID")} pcs
-              </td>
-            </tr>`;
-        }
-
-        html += `
-          <tr class="hover:bg-zinc-50 transition">
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-semibold text-zinc-900" value="${escapeHtml(r.client)}" onchange="updateField(${r.id}, 'client', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200 text-center">
-              ${isSunpan
-                ? `<input class="inline-input w-full px-1.5 py-1 bg-transparent text-zinc-800 font-medium" placeholder="HOUSTON / TORONTO" value="${escapeHtml(destDisplay)}" onchange="updateField(${r.id}, 'dest', this.value)" />`
-                : `<span class="text-zinc-400 select-none">-</span>`
-              }
-            </td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-medium text-zinc-900" value="${escapeHtml(r.po)}" onchange="updateField(${r.id}, 'po', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-bold text-zinc-950" value="${escapeHtml(r.sku)}" onchange="updateField(${r.id}, 'sku', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200 bg-zinc-100 text-center" title="QTY dikunci">
-              <span class="inline-block w-full px-1 py-1 font-bold text-zinc-700 select-none cursor-not-allowed">${Number(r.qty) || 0}</span>
-            </td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.metal)}" onchange="updateField(${r.id}, 'metal', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.marmer)}" onchange="updateField(${r.id}, 'marmer', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.manuf)}" onchange="updateField(${r.id}, 'manuf', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.s1)}" onchange="updateField(${r.id}, 's1', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.s2f)}" onchange="updateField(${r.id}, 's2f', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.acc)}" onchange="updateField(${r.id}, 'acc', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1 py-1 bg-transparent text-center" value="${escapeHtml(r.uph)}" onchange="updateField(${r.id}, 'uph', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200 bg-zinc-50"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-semibold text-zinc-900" value="${escapeHtml(r.packing)}" onchange="updateField(${r.id}, 'packing', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent text-zinc-700" value="${escapeHtml(r.notes)}" onchange="updateField(${r.id}, 'notes', this.value)" /></td>
-            <td class="p-1.5 text-center no-print">
-              <button onclick="deleteRow(${r.id})" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-950 hover:bg-zinc-200 transition cursor-pointer" title="Hapus baris">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
-            </td>
-          </tr>`;
-      });
-
-      const grandTotal = filtered.reduce((s, r) => s + (Number(r.qty) || 0), 0);
-      html += `
-        <tr class="bg-zinc-950 text-white font-bold text-xs">
-          <td colspan="4" class="py-3 px-3 text-right uppercase tracking-wider">Total (${filtered.length} Baris):</td>
-          <td class="py-3 px-2 text-center bg-zinc-800">${grandTotal.toLocaleString("id-ID")}</td>
-          <td colspan="10" class="py-3 px-3 text-zinc-300 font-normal">Semua perubahan otomatis tersinkron ke Tab Rekap Per Barang (SKU)</td>
-        </tr>`;
-
-      tbody.innerHTML = html;
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function renderSKUTable(filtered) {
-      const tbody = document.getElementById("skuTableBody");
-      const map = new Map();
-
-      filtered.forEach(r => {
-        const key = (r.sku || "-").trim().toUpperCase();
-        if (!map.has(key)) {
-          map.set(key, {
-            sku: r.sku || "-",
-            clients: new Set(),
-            total: 0,
-            houston: 0,
-            toronto: 0,
-            other: 0,
-            packing: 0,
-            pos: new Set(),
-            notes: []
-          });
-        }
-        const entry = map.get(key);
-        const qty = Number(r.qty) || 0;
-        const dest = (r.dest || "").toUpperCase();
-        const isSunpan = (r.client || "").trim().toUpperCase() === "SUNPAN";
-        entry.clients.add(r.client);
-        entry.total += qty;
-        if (isSunpan && dest.includes("HOUSTON")) entry.houston += qty;
-        else if (isSunpan && dest.includes("TORONTO")) entry.toronto += qty;
-        else entry.other += qty;
-        entry.packing += parsePackingNumber(r.packing);
-        if (r.po) entry.pos.add(r.po);
-        if (r.notes) entry.notes.push(r.notes);
-      });
-
-      const summary = Array.from(map.values()).sort((a, b) => b.total - a.total);
-      if (!summary.length) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-zinc-500 text-xs">Tidak ada data SKU untuk filter saat ini.</td></tr>`;
-        return;
-      }
-
-      let totAll = 0, totHou = 0, totTor = 0, totOth = 0, totPack = 0;
-      let html = summary.map((item, idx) => {
-        totAll += item.total;
-        totHou += item.houston;
-        totTor += item.toronto;
-        totOth += item.other;
-        totPack += item.packing;
-
-        return `
-          <tr class="hover:bg-zinc-50 transition">
-            <td class="py-2.5 px-3 border-r border-zinc-200 text-center text-zinc-500">${idx + 1}</td>
-            <td class="py-2.5 px-3 border-r border-zinc-200 font-bold text-zinc-950">${escapeHtml(item.sku)}</td>
-            <td class="py-2.5 px-3 border-r border-zinc-200 text-zinc-700">${escapeHtml(Array.from(item.clients).join(", "))}</td>
-            <td class="py-2.5 px-2 border-r border-zinc-200 text-center font-extrabold bg-zinc-50 text-zinc-950">${item.total.toLocaleString("id-ID")}</td>
-            <td class="py-2.5 px-2 border-r border-zinc-200 text-center">${item.houston ? item.houston.toLocaleString("id-ID") : "-"}</td>
-            <td class="py-2.5 px-2 border-r border-zinc-200 text-center">${item.toronto ? item.toronto.toLocaleString("id-ID") : "-"}</td>
-            <td class="py-2.5 px-2 border-r border-zinc-200 text-center">${item.other ? item.other.toLocaleString("id-ID") : "-"}</td>
-            <td class="py-2.5 px-2 border-r border-zinc-200 text-center font-bold bg-zinc-100">${item.packing.toLocaleString("id-ID")}</td>
-            <td class="py-2.5 px-3 border-r border-zinc-200 text-zinc-700">${escapeHtml(Array.from(item.pos).join(", "))}</td>
-            <td class="py-2.5 px-3 text-zinc-600">${escapeHtml(item.notes.slice(0, 3).join(" | ") || "-")}</td>
-          </tr>`;
-      }).join("");
-
-      html += `
-        <tr class="bg-zinc-950 text-white font-bold text-xs">
-          <td colspan="3" class="py-3 px-3 text-right uppercase tracking-wider">Total (${summary.length} SKU Unik):</td>
-          <td class="py-3 px-2 text-center bg-zinc-800">${totAll.toLocaleString("id-ID")}</td>
-          <td class="py-3 px-2 text-center">${totHou.toLocaleString("id-ID")}</td>
-          <td class="py-3 px-2 text-center">${totTor.toLocaleString("id-ID")}</td>
-          <td class="py-3 px-2 text-center">${totOth.toLocaleString("id-ID")}</td>
-          <td class="py-3 px-2 text-center bg-zinc-700">${totPack.toLocaleString("id-ID")}</td>
-          <td colspan="2" class="py-3 px-3 text-zinc-300 font-normal">Dihitung otomatis dari Tab Status Produksi Per PO</td>
-        </tr>`;
-
-      tbody.innerHTML = html;
-    }
-
-    function renderActiveTab() {
-      const filtered = getFilteredData();
-      updateKPIs(filtered);
-      if (activeTab === "po") renderPOTable(filtered);
-      else if (activeTab === "sku") renderSKUTable(filtered);
-    }
-
-    function handleFormClientChange() {
-      const clientVal = document.getElementById("fClient").value.trim().toUpperCase();
-      const destInput = document.getElementById("fDest");
-      if (clientVal === "SUNPAN") {
-        destInput.disabled = false;
-        destInput.placeholder = "HOUSTON / TORONTO";
-        if (destInput.value === "-") destInput.value = "";
-        destInput.classList.remove("bg-zinc-100", "text-zinc-400");
-      } else {
-        destInput.value = "-";
-        destInput.disabled = true;
-        destInput.placeholder = "Tidak perlu untuk Non-SUNPAN";
-        destInput.classList.add("bg-zinc-100", "text-zinc-400");
-      }
-    }
-
-    function handleAddRow(e) {
-      e.preventDefault();
-      const maxId = productionData.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0);
-      const clientVal = document.getElementById("fClient").value.trim().toUpperCase();
-      const destVal = normalizeDest(clientVal, document.getElementById("fDest").value);
-
-      productionData.unshift({
-        id: maxId + 1,
-        client: clientVal,
-        dest: destVal,
-        po: document.getElementById("fPo").value.trim(),
-        sku: document.getElementById("fSku").value.trim(),
-        qty: parseInt(document.getElementById("fQty").value, 10) || 1,
-        manuf: "",
-        s1: "",
-        metal: "",
-        s2f: "",
-        marmer: "",
-        acc: "",
-        uph: "",
-        packing: document.getElementById("fPacking").value.trim() || "0",
-        notes: document.getElementById("fNotes").value.trim()
-      });
-      saveData();
-      document.getElementById("addRowForm").reset();
-      handleFormClientChange();
-      switchTab("po");
-      showToast("Order baru berhasil ditambahkan");
-    }
-
-    function exportToExcel() {
-      if (typeof XLSX === "undefined") {
-        showToast("Library Excel belum termuat, pastikan koneksi internet aktif.");
-        return;
-      }
-      const rows = getFilteredData().map(r => ({
-        "KLIEN": r.client,
-        "TUJUAN KONTINER": normalizeDest(r.client, r.dest),
-        "PO / PI": r.po,
-        "CODE / SKU": r.sku,
-        "QTY": Number(r.qty) || 0,
-        "METAL": r.metal,
-        "MARMER": r.marmer,
-        "MANUF": r.manuf,
-        "S1": r.s1,
-        "S2/F": r.s2f,
-        "ACC": r.acc,
-        "UPH": r.uph,
-        "PACKING": r.packing,
-        "KETERANGAN": r.notes
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Status Produksi");
-      XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
-      showToast("File Excel berhasil diekspor");
-    }
-
-    function handleExcelImport(e) {
-      const files = Array.from(e.target.files || []);
+    async function handleExcelImport(event) {
+      const files = Array.from(event.target.files || []);
       if (!files.length || typeof XLSX === "undefined") return;
 
-      let maxId = productionData.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0);
       let totalImported = 0;
       let totalSheets = 0;
-      let processedFiles = 0;
-      const allMapped = [];
 
-      const pickVal = (row, keys) => {
-        for (const k of keys) {
-          if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
-            return String(row[k]).trim();
-          }
-        }
-        return "";
-      };
+      for (const file of files) {
+        try {
+          const data = await file.arrayBuffer();
+          const wb = XLSX.read(data, { type: "array" });
+          totalSheets += wb.SheetNames.length;
 
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-          try {
-            const data = new Uint8Array(evt.target.result);
-            const wb = XLSX.read(data, { type: "array" });
+          for (const sheetName of wb.SheetNames) {
+            const ws = wb.Sheets[sheetName];
+            const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            if (!matrix || matrix.length === 0) continue;
 
-            wb.SheetNames.forEach(sheetName => {
-              const ws = wb.Sheets[sheetName];
-              const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
-              if (!json.length) return;
+            // 1. Cari metadata di bagian atas sheet (seperti CUSTOMER, WORKING ORDER, PO)
+            let metaClient = "";
+            let metaPO = "";
+            let metaWO = "";
+            let headerRowIdx = -1;
 
-              totalSheets++;
-              const mapped = json.map(row => {
-                const client = pickVal(row, ["KLIEN", "CLIENT", "BUYER", "CUSTOMER", "client", "klien"]);
-                const rawDest = pickVal(row, ["TUJUAN KONTINER", "TUJUAN", "DESTINATION", "DEST", "CONTAINER", "dest"]);
-                const po = pickVal(row, ["PO / PI", "PO/PI", "NO PO", "PO", "PI", "NO. PO", "po"]);
-                const sku = pickVal(row, ["CODE / SKU", "CODE/SKU", "SKU", "CODE", "ITEM CODE", "ITEM", "sku"]);
-                const qtyRaw = pickVal(row, ["QTY", "QUANTITY", "TOTAL QTY", "qty"]);
-                const qty = Number(String(qtyRaw).replace(/[^\d.-]/g, "")) || 0;
+            for (let r = 0; r < Math.min(matrix.length, 30); r++) {
+              const rowArr = matrix[r].map(c => String(c ?? "").trim());
+              const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
 
-                const entry = {
-                  id: ++maxId,
-                  client: client || sheetName.toUpperCase(),
-                  dest: normalizeDest(client || sheetName.toUpperCase(), rawDest),
-                  po,
-                  sku,
-                  qty,
-                  metal: pickVal(row, ["METAL", "metal"]),
-                  marmer: pickVal(row, ["MARMER", "MARBLE", "marmer", "marble"]),
-                  manuf: pickVal(row, ["MANUF", "MANUFACTURING", "manuf"]),
-                  s1: pickVal(row, ["S1", "SANDING 1", "s1"]),
-                  s2f: pickVal(row, ["S2/F", "S2", "FINISHING", "SANDING 2", "s2f"]),
-                  acc: pickVal(row, ["ACC", "ASSEMBLE", "ASSEMBLY", "acc"]),
-                  uph: pickVal(row, ["UPH", "UPHOLSTERY", "uph"]),
-                  packing: pickVal(row, ["PACKING", "PACK", "packing"]),
-                  notes: pickVal(row, ["KETERANGAN", "NOTES", "REMARKS", "CATATAN", "notes"])
-                };
-
-                if (!entry.packing && entry.qty > 0) {
-                  entry.packing = autoCalculatePacking(entry);
+              // Deteksi metadata CUSTOMER / WORKING ORDER / PO
+              for (let c = 0; c < rowArr.length; c++) {
+                const cellU = rowUpper[c];
+                const nextVal = rowArr[c + 1] ? rowArr[c + 1].replace(/^:\s*/, "").trim() : "";
+                if (!metaClient && cellU === "CUSTOMER" && nextVal) metaClient = nextVal;
+                if (!metaWO && cellU === "WORKINGORDER" && nextVal) metaWO = nextVal;
+                if (!metaPO && cellU === "PO" && nextVal) metaPO = nextVal;
+                // Antisipasi jika format "PO : PO-22945" dalam 1 sel
+                if (!metaClient && rowArr[c].toUpperCase().includes("CUSTOMER") && rowArr[c].includes(":")) {
+                  metaClient = rowArr[c].split(":").slice(1).join(":").trim();
                 }
-                return entry;
-              }).filter(r => r.po || r.sku);
-
-              allMapped.push(...mapped);
-              totalImported += mapped.length;
-            });
-          } catch (err) {
-            console.error("Gagal membaca file:", file.name, err);
-          } finally {
-            processedFiles++;
-            if (processedFiles === files.length) {
-              if (allMapped.length) {
-                productionData = [...allMapped, ...productionData];
-                saveData();
-                switchTab("po");
-                showToast(`${totalImported} baris dari ${files.length} file (${totalSheets} tab) berhasil diimport!`);
-              } else {
-                showToast("Tidak ada baris valid yang ditemukan di file yang dipilih.");
+                if (!metaPO && /^PO\s*:/i.test(rowArr[c])) {
+                  metaPO = rowArr[c].split(":").slice(1).join(":").trim();
+                }
+                if (!metaWO && /^WORKING\s*ORDER\s*:/i.test(rowArr[c])) {
+                  metaWO = rowArr[c].split(":").slice(1).join(":").trim();
+                }
               }
-              e.target.value = "";
+
+              // Deteksi baris header tabel (punya PI/PO dan CODE/SKU atau QTY)
+              const hasPOorPI = rowUpper.some(h => ["PI", "PO", "POPI", "NOPO", "PONUMBER"].includes(h));
+              const hasCodeOrSku = rowUpper.some(h => ["CODE", "SKU", "CODESKU", "ITEMCODE", "2XLCODE"].includes(h));
+              const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY", "JUMLAH"].includes(h));
+              if (headerRowIdx === -1 && hasPOorPI && (hasCodeOrSku || hasQty)) {
+                headerRowIdx = r;
+              }
+            }
+
+            const defaultClient = normalizeClientName(metaClient || sheetName);
+
+            // 2. Jika ditemukan format Container Plan (header di tengah sheet)
+            if (headerRowIdx !== -1) {
+              const headers = matrix[headerRowIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              const colIdx = (names) => headers.findIndex(h => names.includes(h));
+
+              const iPI = colIdx(["PI", "POPI", "NOPO", "PONUMBER"]);
+              const iPO = colIdx(["PO", "PONO", "PONUMBER"]);
+              const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
+              const iClientCode = colIdx(["2XLCODE", "CLIENTCODE", "BUYERCODE"]);
+              const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
+              const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
+              const iMetal = colIdx(["METAL"]);
+              const iMarmer = colIdx(["MARMER", "MARBLE"]);
+              const iManuf = colIdx(["MANUF", "MANUFACTURE", "MANUFACTURING"]);
+              const iS1 = colIdx(["S1", "SANDING1"]);
+              const iS2F = colIdx(["S2F", "S2", "SANDING2", "FINISHING"]);
+              const iAcc = colIdx(["ACC", "ACCESSORIES"]);
+              const iUph = colIdx(["UPH", "UPHOLSTERY"]);
+              const iPack = colIdx(["PACKING", "PACKED"]);
+              const iKet1 = colIdx(["KETERANGAN1", "KETERANGAN", "NOTES", "REMARKS", "CATATAN"]);
+              const iKet2 = colIdx(["KETERANGAN2"]);
+
+              for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+                const rowArr = matrix[r];
+                const joinedUpper = rowArr.join(" ").toUpperCase();
+                // Lewati baris total / tanda tangan / baris kosong
+                if (joinedUpper.includes("GRAND TOTAL") || joinedUpper.includes("TOTAL CBM") || joinedUpper.includes("CREATED BY")) continue;
+
+                const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
+                const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
+                const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
+                const clientCodeVal = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
+                const qtyRaw = iQty !== -1 ? rowArr[iQty] : "";
+                const qtyNum = parseFloat(String(qtyRaw).replace(/,/g, ""));
+
+                if (!codeVal && !clientCodeVal) continue;
+                if (isNaN(qtyNum) && !piVal && !poVal) continue;
+
+                const skuCombined = [codeVal, clientCodeVal].filter(Boolean).join(" / ") || "-";
+                const poDisplay = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-";
+                const ket1 = iKet1 !== -1 ? String(rowArr[iKet1] ?? "").trim() : "";
+                const ket2 = iKet2 !== -1 ? String(rowArr[iKet2] ?? "").trim() : "";
+                const notes = [ket1, ket2].filter(Boolean).join(" | ");
+                const destRaw = iDest !== -1 ? rowArr[iDest] : "";
+
+                const row = {
+                  id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                  client: defaultClient,
+                  dest: normalizeDest(defaultClient, destRaw),
+                  po: poDisplay,
+                  sku: skuCombined,
+                  qty: Math.max(0, isNaN(qtyNum) ? 0 : qtyNum),
+                  metal: iMetal !== -1 ? String(rowArr[iMetal] || "0") : "0",
+                  marmer: iMarmer !== -1 ? String(rowArr[iMarmer] || "0") : "0",
+                  manuf: iManuf !== -1 ? String(rowArr[iManuf] || "0") : "0",
+                  s1: iS1 !== -1 ? String(rowArr[iS1] || "0") : "0",
+                  s2f: iS2F !== -1 ? String(rowArr[iS2F] || "0") : "0",
+                  acc: iAcc !== -1 ? String(rowArr[iAcc] || "0") : "0",
+                  uph: iUph !== -1 ? String(rowArr[iUph] || "0") : "0",
+                  packing: "",
+                  notes
+                };
+                const explicitPack = iPack !== -1 ? String(rowArr[iPack] ?? "").trim() : "";
+                row.packing = explicitPack !== "" ? explicitPack : autoCalculatePacking(row);
+                productionData.push(row);
+                totalImported++;
+              }
+            } else {
+              // 3. Fallback untuk Excel tabel standar (header di baris 1)
+              const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+              json.forEach(raw => {
+                const po = String(pickField(raw, ["PO", "PI", "POPI", "NOPO", "PONUMBER"]) || "").trim();
+                const sku = String(pickField(raw, ["SKU", "CODE", "CODESKU", "ITEM", "ITEMCODE"]) || "").trim();
+                const qtyRaw = pickField(raw, ["QTY", "QUANTITY", "JUMLAH", "TOTALQTY"]);
+                if (!po && !sku) return;
+                const client = normalizeClientName(pickField(raw, ["KLIEN", "CLIENT", "CUSTOMER", "BUYER"]) || sheetName);
+                const dest = normalizeDest(client, pickField(raw, ["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]));
+                const row = {
+                  id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                  client,
+                  dest,
+                  po: po || "-",
+                  sku: sku || "-",
+                  qty: Math.max(0, Number(qtyRaw) || 0),
+                  metal: String(pickField(raw, ["METAL"]) || "0"),
+                  marmer: String(pickField(raw, ["MARMER", "MARBLE"]) || "0"),
+                  manuf: String(pickField(raw, ["MANUF", "MANUFACTURE", "MANUFACTURING"]) || "0"),
+                  s1: String(pickField(raw, ["S1", "SANDING1"]) || "0"),
+                  s2f: String(pickField(raw, ["S2F", "S2", "SANDING2", "FINISHING"]) || "0"),
+                  acc: String(pickField(raw, ["ACC", "ACCESSORIES"]) || "0"),
+                  uph: String(pickField(raw, ["UPH", "UPHOLSTERY"]) || "0"),
+                  packing: "",
+                  notes: String(pickField(raw, ["KETERANGAN", "NOTES", "REMARKS", "CATATAN"]) || "")
+                };
+                const explicitPack = pickField(raw, ["PACKING", "PACKED"]);
+                row.packing = explicitPack !== "" ? String(explicitPack) : autoCalculatePacking(row);
+                productionData.push(row);
+                totalImported++;
+              });
             }
           }
-        };
-        reader.readAsArrayBuffer(file);
-      });
-    }
         } catch (err) {
-          console.error(err);
-          showToast("Gagal membaca file Excel.");
+          console.error("Gagal baca file:", file.name, err);
         }
-        e.target.value = "";
-      };
-      reader.readAsArrayBuffer(file);
+      }
+
+      event.target.value = "";
+      saveData(`Berhasil import ${totalImported} baris dari ${files.length} file (${totalSheets} tab)`);
+      switchTab("po");
     }
 
-    function printReport() {
-      window.print();
+    function normalizeDest(client, dest) {
+      if (String(client || "").toUpperCase().trim() !== "SUNPAN") return "-";
+      const d = String(dest || "").toUpperCase().trim();
+      if (d.includes("HOUSTON")) return "HOUSTON";
+      if (d.includes("TORONTO")) return "TORONTO";
+      return d || "-";
     }
 
-    function openResetModal() {
-      document.getElementById("resetModal").classList.remove("hidden");
+    function normalizeClientName(rawClient, rawDestText = "") {
+      const c = String(rawClient || "").toUpperCase().trim();
+      if (c.includes("SUNPAN")) return "SUNPAN";
+      if (c.includes("PHILLIP")) return "PHILLIPS SCOTT";
+      if (c.includes("MAISON")) return "LAMAISON";
+      if (c.includes("2XL")) return "2XL";
+      if (c.includes("SAPSA")) return "SAPSA BEDDING";
+      if (c.includes("PATINA")) return "PATINA";
+      if (c.includes("AN STUDIO") || c.includes("ANSTUDIO")) return "AN STUDIO";
+      if (c.includes("BARKER")) return "BARKER";
+      return c || "SUNPAN";
     }
 
-    function closeResetModal() {
-      document.getElementById("resetModal").classList.add("hidden");
+    function formatExcelDate(val) {
+      if (val === "" || val === null || val === undefined) return "";
+      if (typeof val === "number" && val > 20000 && val < 80000 && typeof XLSX !== "undefined" && XLSX.SSF) {
+        const d = XLSX.SSF.parse_date_code(val);
+        if (d) {
+          const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+          return `${d.d}-${months[d.m - 1] || d.m}-${String(d.y).slice(-2)}`;
+        }
+      }
+      return String(val).trim();
     }
 
-    function confirmResetData() {
-      productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
-      saveData();
-      closeResetModal();
-      renderActiveTab();
-      showToast("Data dikembalikan ke awal");
-    }
-
-    // Inisialisasi aplikasi
-    window.addEventListener("DOMContentLoaded", () => {
-      loadData();
-      handleFormClientChange();
-      renderActiveTab();
-      if (window.lucide) lucide.createIcons();
-    });
-  </script>
-</body>
-</html>
+    function autoCalculatePacking(row) {
