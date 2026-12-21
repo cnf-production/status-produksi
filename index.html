@@ -353,6 +353,59 @@
     let groupByPO = true;
     let activeTab = "po";
 
+    // Peta jadwal Stuffing dari file Container Planning (key: PI/PO -> stuffing date)
+    const STUFFING_MAP_KEY = "cnf_stuffing_map_v1";
+    let stuffingMap = loadStuffingMap();
+
+    function loadStuffingMap() {
+      try {
+        const s = localStorage.getItem(STUFFING_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function saveStuffingMap() {
+      try {
+        localStorage.setItem(STUFFING_MAP_KEY, JSON.stringify(stuffingMap));
+      } catch (e) {}
+    }
+
+    function extractPIKeys(text) {
+      const upper = String(text || "").toUpperCase();
+      const matches = upper.match(/(?:PI\s*[0-9\-]+|PO[\s\-]*[0-9]+)/g) || [];
+      return matches.map(m => m.replace(/[^A-Z0-9]/g, "")).filter(m => m.length >= 4);
+    }
+
+    function findStuffingFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (stuffingMap[k]) return stuffingMap[k];
+      }
+      // Fallback: cek pencocokan sebagian (misal PI121260529 di dalam teks lebih panjang)
+      const norm = String(poText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      for (const mk of Object.keys(stuffingMap)) {
+        if (mk.length >= 6 && (norm.includes(mk) || mk.includes(norm))) {
+          if (norm.length >= 6) return stuffingMap[mk];
+        }
+      }
+      return "";
+    }
+
+    function syncStuffingFromPlan() {
+      let updated = 0;
+      productionData.forEach(row => {
+        if (!row.stuffing || String(row.stuffing).trim() === "" || row.stuffing === "-") {
+          const found = findStuffingFromPlan(row.po);
+          if (found) {
+            row.stuffing = found;
+            updated++;
+          }
+        }
+      });
+      return updated;
+    }
+
     function loadData() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
@@ -798,6 +851,11 @@
                 const status = iStatus !== -1 ? String(rowArr[iStatus] || "").trim() : "";
                 const notes = [stuff ? "Stuffing: " + stuff : "", status].filter(Boolean).join(" | ");
 
+                // Simpan jadwal Stuffing ke peta pencocokan berdasarkan nomor PI / PO
+                if (stuff && piText) {
+                  extractPIKeys(piText).forEach(k => { stuffingMap[k] = stuff; });
+                }
+
                 productionData.push({
                   id: "plan_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                   client, dest,
@@ -870,12 +928,14 @@
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
                 const notes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
                 const dest = normalizeDest(client, iDest !== -1 ? rowArr[iDest] : "");
+                const poCombined = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-";
+                const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
 
                 productionData.push({
                   id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                   client, dest,
-                  stuffing: metaStuffing,
-                  po: [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-",
+                  stuffing: resolvedStuffing,
+                  po: poCombined,
                   sku: codeVal,
                   qty: qtyNum,
                   metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
@@ -891,8 +951,11 @@
         }
       }
 
+      saveStuffingMap();
+      const syncedCount = syncStuffingFromPlan();
       event.target.value = "";
-      saveData(`Berhasil import ${totalImported} baris dari ${files.length} file (${totalSheets} tab)`);
+      const syncMsg = syncedCount > 0 ? ` • ${syncedCount} jadwal stuffing tersambung otomatis` : "";
+      saveData(`Berhasil import ${totalImported} baris dari ${files.length} file (${totalSheets} tab)${syncMsg}`);
       switchTab("po");
     }
 
@@ -965,6 +1028,8 @@
     }
     function confirmReset() {
       productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
+      stuffingMap = {};
+      saveStuffingMap();
       closeResetModal();
       saveData("Data direset ke contoh awal");
     }
