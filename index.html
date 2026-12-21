@@ -491,6 +491,17 @@
       return diffDays <= 14;
     }
 
+    // Batas minimal jadwal stuffing: hanya tampilkan mulai Desember 2026 ke atas
+    const MIN_STUFFING_DATE = new Date(2026, 11, 1); // 1 Des 2026
+
+    function isBeforeCutoffStuffing(stuffingStr) {
+      const s = String(stuffingStr || "").trim();
+      if (!s || s === "-") return false;
+      const d = new Date(s.replace(/-/g, " "));
+      if (isNaN(d.getTime())) return false;
+      return d < MIN_STUFFING_DATE;
+    }
+
     function autoCalculatePacking(row) {
       const qty = parseNum(row.qty);
       const inProcess =
@@ -560,6 +571,7 @@
       const q = (searchEl ? searchEl.value : "").toLowerCase().trim();
 
       return productionData.filter(row => {
+        if (isBeforeCutoffStuffing(row.stuffing)) return false;
         const rowClientNorm = String(row.client || "").toUpperCase().replace(/\s+/g, "");
         const filterClientNorm = String(clientFilter || "").toUpperCase().replace(/\s+/g, "");
         if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
@@ -642,7 +654,11 @@
       const sel = document.getElementById("monthFilter");
       if (!sel) return;
       const current = sel.value || "ALL";
-      const months = Array.from(new Set(productionData.map(r => getMonthLabel(r.stuffing))));
+      const months = Array.from(new Set(
+        productionData
+          .filter(r => !isBeforeCutoffStuffing(r.stuffing))
+          .map(r => getMonthLabel(r.stuffing))
+      ));
       sel.innerHTML = `<option value="ALL">Semua Bulan Stuffing</option>` +
         months.map(m => `<option value="${m}" ${m === current ? "selected" : ""}>${m}</option>`).join("");
     }
@@ -800,7 +816,7 @@
                 const notes = [stuff ? "Stuffing: " + stuff : "", status].filter(Boolean).join(" | ");
 
                 // Simpan jadwal Stuffing ke peta pencocokan berdasarkan nomor PI / PO
-                if (stuff && piText) {
+                if (stuff && piText && !isBeforeCutoffStuffing(stuff)) {
                   extractPIKeys(piText).forEach(k => { stuffingMap[k] = stuff; });
                 }
 
@@ -874,6 +890,9 @@
                 const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined;
                 const dest = normalizeDest(client, destRaw);
                 const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
+
+                // Buang jadwal stuffing bulan November 2026 ke bawah
+                if (isBeforeCutoffStuffing(resolvedStuffing)) continue;
 
                 productionData.push({
                   id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
