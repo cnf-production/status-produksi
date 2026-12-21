@@ -250,10 +250,9 @@
           <div class="flex flex-wrap items-center gap-2">
             <select id="destFilter" onchange="renderActiveTab()" class="px-3 py-1.5 rounded-xl border border-zinc-300 text-xs font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800">
               <option value="ALL">Semua Tujuan Kontiner</option>
-              <option value="HOUSTON">HOUSTON</option>
-              <option value="TORONTO">TORONTO</option>
-              <option value="READY PACK">READY PACK</option>
-              <option value="EXPORT">EXPORT / LAIN</option>
+              <option value="HOUSTON">HOUSTON (SUNPAN)</option>
+              <option value="TORONTO">TORONTO (SUNPAN)</option>
+              <option value="NONE">Tanpa Tujuan / Non-SUNPAN</option>
             </select>
 
             <button id="toggleGroupBtn" onclick="toggleGroupMode()" class="px-3 py-1.5 rounded-xl border border-zinc-300 text-xs font-semibold text-zinc-800 bg-zinc-50 hover:bg-zinc-100 inline-flex items-center gap-1.5 transition cursor-pointer">
@@ -275,7 +274,7 @@
           <thead>
             <tr class="bg-zinc-950 text-white text-[11px] uppercase tracking-wider">
               <th class="py-3 px-3 font-bold border-r border-zinc-800 w-32">KLIEN</th>
-              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-28">TUJUAN KONTINER</th>
+              <th class="py-3 px-3 font-bold border-r border-zinc-800 w-28" title="Hanya diisi untuk klien SUNPAN">TUJUAN KONTINER</th>
               <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">PO / PI</th>
               <th class="py-3 px-3 font-bold border-r border-zinc-800 w-44">CODE / SKU</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-16 bg-zinc-900">QTY</th>
@@ -308,7 +307,7 @@
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-20 bg-zinc-900">TOTAL QTY</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-800">HOUSTON</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-800">TORONTO</th>
-              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-28">READY / LAIN</th>
+              <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-28">NON-SUNPAN / -</th>
               <th class="py-3 px-2 font-bold border-r border-zinc-800 text-center w-24 bg-zinc-700">PACKING</th>
               <th class="py-3 px-3 font-bold border-r border-zinc-800 w-64">DAFTAR PO / PI</th>
               <th class="py-3 px-3 font-bold min-w-[260px]">RINGKASAN PROGRES & KETERANGAN</th>
@@ -332,7 +331,7 @@
             <form id="addRowForm" onsubmit="handleAddRow(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label class="block font-semibold text-zinc-700 mb-1">Klien</label>
-                <input id="fClient" required list="clientList" placeholder="cth: SUNPAN" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
+                <input id="fClient" required list="clientList" oninput="handleFormClientChange()" placeholder="cth: SUNPAN" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
                 <datalist id="clientList">
                   <option value="SUNPAN"></option>
                   <option value="PHILLIPS SCOTT"></option>
@@ -345,8 +344,12 @@
                 </datalist>
               </div>
               <div>
-                <label class="block font-semibold text-zinc-700 mb-1">Tujuan Kontiner</label>
-                <input id="fDest" required placeholder="HOUSTON / TORONTO / READY PACK" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
+                <label class="block font-semibold text-zinc-700 mb-1">Tujuan Kontiner <span class="font-normal text-zinc-400">(khusus SUNPAN)</span></label>
+                <input id="fDest" list="destList" placeholder="Otomatis - untuk Non-SUNPAN" class="w-full px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-800" />
+                <datalist id="destList">
+                  <option value="HOUSTON"></option>
+                  <option value="TORONTO"></option>
+                </datalist>
               </div>
               <div>
                 <label class="block font-semibold text-zinc-700 mb-1">PO / PI</label>
@@ -383,7 +386,7 @@
               <h2 class="text-sm font-bold text-zinc-950">Import dari File Excel (.xlsx / .csv)</h2>
             </div>
             <p class="text-xs text-zinc-600 leading-relaxed">
-              Unggah file Excel hasil ekspor dari webtool ini (atau file dengan header kolom: <b>KLIEN, TUJUAN KONTINER, PO / PI, CODE / SKU, QTY, MANUF, S1, METAL, S2/F, MARMER, ACC, UPH, PACKING, KETERANGAN</b>).
+              Unggah file Excel hasil ekspor dari webtool ini (atau file dengan header kolom: <b>KLIEN, TUJUAN KONTINER, PO / PI, CODE / SKU, QTY, MANUF, S1, METAL, S2/F, MARMER, ACC, UPH, PACKING, KETERANGAN</b>). Hanya klien <b>SUNPAN</b> yang akan diisi tujuan kontinernya.
             </p>
             <label class="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 hover:border-zinc-700 rounded-2xl p-6 cursor-pointer bg-zinc-50 hover:bg-zinc-100 transition text-center">
               <i data-lucide="file-up" class="w-8 h-8 text-zinc-500 mb-2"></i>
@@ -404,19 +407,27 @@
   <script>
     const STORAGE_KEY = "cnf_production_status_v1";
 
-    // Data awal contoh (dapat ditambah/import lewat file Excel Anda)
+    // Data awal contoh (hanya SUNPAN yang dilengkapi negara/tujuan kontiner)
     const INITIAL_DATA = [
       { id: 1, client: "SUNPAN", dest: "HOUSTON", po: "PO-HOUS-001", sku: "109412", qty: 12, manuf: "OK", s1: "OK", metal: "-", s2f: "6", marmer: "-", acc: "", uph: "", packing: "0", notes: "Prioritas kontiner Houston" },
       { id: 2, client: "SUNPAN", dest: "TORONTO", po: "PO-TOR-002", sku: "109412", qty: 8, manuf: "OK", s1: "4", metal: "-", s2f: "", marmer: "-", acc: "", uph: "", packing: "0", notes: "" },
-      { id: 3, client: "PHILLIPS SCOTT", dest: "READY PACK", po: "PI-PS-2026", sku: "PS-CH-01", qty: 20, manuf: "OK", s1: "OK", metal: "OK", s2f: "OK", marmer: "-", acc: "OK", uph: "OK", packing: "20", notes: "Siap kirim" },
-      { id: 4, client: "LAMAISON", dest: "EXPORT", po: "LM-098", sku: "LM-TBL-88", qty: 6, manuf: "OK", s1: "OK", metal: "-", s2f: "OK", marmer: "3", acc: "", uph: "-", packing: "0", notes: "Menunggu top marmer" },
-      { id: 5, client: "2XL", dest: "EXPORT", po: "2XL-441", sku: "2XL-SOF-09", qty: 15, manuf: "10", s1: "", metal: "-", s2f: "", marmer: "-", acc: "", uph: "", packing: "0", notes: "Rangka sedang diproduksi" }
+      { id: 3, client: "PHILLIPS SCOTT", dest: "-", po: "PI-PS-2026", sku: "PS-CH-01", qty: 20, manuf: "OK", s1: "OK", metal: "OK", s2f: "OK", marmer: "-", acc: "OK", uph: "OK", packing: "20", notes: "Siap kirim" },
+      { id: 4, client: "LAMAISON", dest: "-", po: "LM-098", sku: "LM-TBL-88", qty: 6, manuf: "OK", s1: "OK", metal: "-", s2f: "OK", marmer: "3", acc: "", uph: "-", packing: "0", notes: "Menunggu top marmer" },
+      { id: 5, client: "2XL", dest: "-", po: "2XL-441", sku: "2XL-SOF-09", qty: 15, manuf: "10", s1: "", metal: "-", s2f: "", marmer: "-", acc: "", uph: "", packing: "0", notes: "Rangka sedang diproduksi" }
     ];
 
     let productionData = [];
     let clientFilter = "ALL";
     let groupByPO = true;
     let activeTab = "po";
+
+    function normalizeDest(client, dest) {
+      if ((client || "").trim().toUpperCase() === "SUNPAN") {
+        const clean = (dest || "").trim().toUpperCase();
+        return clean && clean !== "-" ? clean : "";
+      }
+      return "-";
+    }
 
     // Aman untuk HP / mode privasi / iframe yang membatasi localStorage
     function loadData() {
@@ -425,7 +436,10 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            productionData = parsed;
+            productionData = parsed.map(r => ({
+              ...r,
+              dest: normalizeDest(r.client, r.dest)
+            }));
             return;
           }
         }
@@ -461,11 +475,12 @@
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
 
       return productionData.filter(row => {
-        if (clientFilter !== "ALL" && (row.client || "").toUpperCase() !== clientFilter) return false;
+        const clientUpper = (row.client || "").toUpperCase();
+        if (clientFilter !== "ALL" && clientUpper !== clientFilter) return false;
         if (destVal !== "ALL") {
           const d = (row.dest || "").toUpperCase();
-          if (destVal === "EXPORT") {
-            if (d.includes("HOUSTON") || d.includes("TORONTO") || d.includes("READY")) return false;
+          if (destVal === "NONE") {
+            if (clientUpper === "SUNPAN" && (d.includes("HOUSTON") || d.includes("TORONTO"))) return false;
           } else if (!d.includes(destVal)) {
             return false;
           }
@@ -544,9 +559,20 @@
     function updateField(id, field, value) {
       const idx = productionData.findIndex(r => r.id === id);
       if (idx === -1) return;
-      productionData[idx][field] = field === "qty" ? (parseInt(value, 10) || 0) : value;
+      if (field === "qty") {
+        productionData[idx][field] = parseInt(value, 10) || 0;
+      } else {
+        productionData[idx][field] = value;
+      }
+      if (field === "client" || field === "dest") {
+        productionData[idx].dest = normalizeDest(productionData[idx].client, productionData[idx].dest);
+      }
       saveData();
-      updateKPIs(getFilteredData());
+      if (field === "client") {
+        renderActiveTab();
+      } else {
+        updateKPIs(getFilteredData());
+      }
       showToast("Perubahan tersimpan otomatis");
     }
 
@@ -573,13 +599,17 @@
       let lastPO = null;
 
       rows.forEach(r => {
+        const isSunpan = (r.client || "").trim().toUpperCase() === "SUNPAN";
+        const destDisplay = isSunpan ? (r.dest || "") : "-";
+
         if (groupByPO && r.po !== lastPO) {
           lastPO = r.po;
           const groupQty = rows.filter(x => x.po === r.po).reduce((s, x) => s + (Number(x.qty) || 0), 0);
+          const destBadge = isSunpan && r.dest && r.dest !== "-" ? ` • TUJUAN: ${escapeHtml(r.dest)}` : "";
           html += `
             <tr class="bg-zinc-100 border-y border-zinc-300">
               <td colspan="15" class="py-1.5 px-3 text-[11px] font-bold text-zinc-900">
-                BATCH PO: ${escapeHtml(r.po)} • KLIEN: ${escapeHtml(r.client)} • TUJUAN: ${escapeHtml(r.dest)} • SUBTOTAL: ${groupQty.toLocaleString("id-ID")} pcs
+                BATCH PO: ${escapeHtml(r.po)} • KLIEN: ${escapeHtml(r.client)}${destBadge} • SUBTOTAL: ${groupQty.toLocaleString("id-ID")} pcs
               </td>
             </tr>`;
         }
@@ -587,7 +617,12 @@
         html += `
           <tr class="hover:bg-zinc-50 transition">
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-semibold text-zinc-900" value="${escapeHtml(r.client)}" onchange="updateField(${r.id}, 'client', this.value)" /></td>
-            <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent text-zinc-700" value="${escapeHtml(r.dest)}" onchange="updateField(${r.id}, 'dest', this.value)" /></td>
+            <td class="p-1.5 border-r border-zinc-200 text-center">
+              ${isSunpan
+                ? `<input class="inline-input w-full px-1.5 py-1 bg-transparent text-zinc-800 font-medium" placeholder="HOUSTON / TORONTO" value="${escapeHtml(destDisplay)}" onchange="updateField(${r.id}, 'dest', this.value)" />`
+                : `<span class="text-zinc-400 select-none">-</span>`
+              }
+            </td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-medium text-zinc-900" value="${escapeHtml(r.po)}" onchange="updateField(${r.id}, 'po', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200"><input class="inline-input w-full px-1.5 py-1 bg-transparent font-bold text-zinc-950" value="${escapeHtml(r.sku)}" onchange="updateField(${r.id}, 'sku', this.value)" /></td>
             <td class="p-1.5 border-r border-zinc-200 bg-zinc-50"><input type="number" class="inline-input w-full px-1 py-1 bg-transparent text-center font-bold text-zinc-950" value="${Number(r.qty) || 0}" onchange="updateField(${r.id}, 'qty', this.value)" /></td>
@@ -642,10 +677,11 @@
         const entry = map.get(key);
         const qty = Number(r.qty) || 0;
         const dest = (r.dest || "").toUpperCase();
+        const isSunpan = (r.client || "").trim().toUpperCase() === "SUNPAN";
         entry.clients.add(r.client);
         entry.total += qty;
-        if (dest.includes("HOUSTON")) entry.houston += qty;
-        else if (dest.includes("TORONTO")) entry.toronto += qty;
+        if (isSunpan && dest.includes("HOUSTON")) entry.houston += qty;
+        else if (isSunpan && dest.includes("TORONTO")) entry.toronto += qty;
         else entry.other += qty;
         entry.packing += parsePackingNumber(r.packing);
         if (r.po) entry.pos.add(r.po);
@@ -702,13 +738,32 @@
       else if (activeTab === "sku") renderSKUTable(filtered);
     }
 
+    function handleFormClientChange() {
+      const clientVal = document.getElementById("fClient").value.trim().toUpperCase();
+      const destInput = document.getElementById("fDest");
+      if (clientVal === "SUNPAN") {
+        destInput.disabled = false;
+        destInput.placeholder = "HOUSTON / TORONTO";
+        if (destInput.value === "-") destInput.value = "";
+        destInput.classList.remove("bg-zinc-100", "text-zinc-400");
+      } else {
+        destInput.value = "-";
+        destInput.disabled = true;
+        destInput.placeholder = "Tidak perlu untuk Non-SUNPAN";
+        destInput.classList.add("bg-zinc-100", "text-zinc-400");
+      }
+    }
+
     function handleAddRow(e) {
       e.preventDefault();
       const maxId = productionData.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0);
+      const clientVal = document.getElementById("fClient").value.trim().toUpperCase();
+      const destVal = normalizeDest(clientVal, document.getElementById("fDest").value);
+
       productionData.unshift({
         id: maxId + 1,
-        client: document.getElementById("fClient").value.trim().toUpperCase(),
-        dest: document.getElementById("fDest").value.trim().toUpperCase(),
+        client: clientVal,
+        dest: destVal,
         po: document.getElementById("fPo").value.trim(),
         sku: document.getElementById("fSku").value.trim(),
         qty: parseInt(document.getElementById("fQty").value, 10) || 1,
@@ -724,6 +779,7 @@
       });
       saveData();
       document.getElementById("addRowForm").reset();
+      handleFormClientChange();
       switchTab("po");
       showToast("Order baru berhasil ditambahkan");
     }
@@ -735,7 +791,7 @@
       }
       const rows = getFilteredData().map(r => ({
         "KLIEN": r.client,
-        "TUJUAN KONTINER": r.dest,
+        "TUJUAN KONTINER": normalizeDest(r.client, r.dest),
         "PO / PI": r.po,
         "CODE / SKU": r.sku,
         "QTY": Number(r.qty) || 0,
@@ -768,23 +824,27 @@
           const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
           let maxId = productionData.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0);
 
-          const mapped = json.map(row => ({
-            id: ++maxId,
-            client: String(row["KLIEN"] || row["client"] || "").trim(),
-            dest: String(row["TUJUAN KONTINER"] || row["dest"] || "").trim(),
-            po: String(row["PO / PI"] || row["po"] || "").trim(),
-            sku: String(row["CODE / SKU"] || row["sku"] || "").trim(),
-            qty: Number(row["QTY"] || row["qty"] || 0),
-            manuf: String(row["MANUF"] || row["manuf"] || "").trim(),
-            s1: String(row["S1"] || row["s1"] || "").trim(),
-            metal: String(row["METAL"] || row["metal"] || "").trim(),
-            s2f: String(row["S2/F"] || row["s2f"] || "").trim(),
-            marmer: String(row["MARMER"] || row["marmer"] || "").trim(),
-            acc: String(row["ACC"] || row["acc"] || "").trim(),
-            uph: String(row["UPH"] || row["uph"] || "").trim(),
-            packing: String(row["PACKING"] || row["packing"] || "0").trim(),
-            notes: String(row["KETERANGAN"] || row["notes"] || "").trim()
-          })).filter(r => r.po || r.sku);
+          const mapped = json.map(row => {
+            const client = String(row["KLIEN"] || row["client"] || "").trim();
+            const rawDest = String(row["TUJUAN KONTINER"] || row["dest"] || "").trim();
+            return {
+              id: ++maxId,
+              client,
+              dest: normalizeDest(client, rawDest),
+              po: String(row["PO / PI"] || row["po"] || "").trim(),
+              sku: String(row["CODE / SKU"] || row["sku"] || "").trim(),
+              qty: Number(row["QTY"] || row["qty"] || 0),
+              manuf: String(row["MANUF"] || row["manuf"] || "").trim(),
+              s1: String(row["S1"] || row["s1"] || "").trim(),
+              metal: String(row["METAL"] || row["metal"] || "").trim(),
+              s2f: String(row["S2/F"] || row["s2f"] || "").trim(),
+              marmer: String(row["MARMER"] || row["marmer"] || "").trim(),
+              acc: String(row["ACC"] || row["acc"] || "").trim(),
+              uph: String(row["UPH"] || row["uph"] || "").trim(),
+              packing: String(row["PACKING"] || row["packing"] || "0").trim(),
+              notes: String(row["KETERANGAN"] || row["notes"] || "").trim()
+            };
+          }).filter(r => r.po || r.sku);
 
           if (mapped.length) {
             productionData = [...mapped, ...productionData];
@@ -826,6 +886,7 @@
     // Inisialisasi aplikasi
     window.addEventListener("DOMContentLoaded", () => {
       loadData();
+      handleFormClientChange();
       renderActiveTab();
       if (window.lucide) lucide.createIcons();
     });
