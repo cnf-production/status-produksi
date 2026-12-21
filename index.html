@@ -1,15 +1,392 @@
-function pickField(obj, keys) {
-      for (const k of Object.keys(obj)) {
-        const nk = k.toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (keys.includes(nk)) return obj[k];
-      }
-      return "";
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CNF Production — Status Produksi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+
+  <!-- HEADER -->
+  <header class="bg-slate-950 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="LogoCNF NEW.png" alt="CNF" class="w-10 h-10 rounded-xl bg-white object-contain p-1"
+             onerror="this.onerror=null; this.src='https://placehold.co/80x80/ffffff/0f172a?text=CNF';" />
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">CNF PRODUCTION</h1>
+          <p class="text-[11px] text-slate-400 font-medium tracking-wider uppercase">Status Produksi & Monitoring PO</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Status Login PIC -->
+        <button onclick="openLoginModal()" id="picBadgeBtn"
+                class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="picBadgeText">Mode Lihat Saja</span>
+        </button>
+
+        <button onclick="exportToExcel()"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-900 hover:bg-slate-200 transition">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span>Ekspor Excel</span>
+        </button>
+
+        <button onclick="window.print()"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span>Cetak</span>
+        </button>
+
+        <button onclick="openResetModal()"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- KPI CARDS -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Total Baris Order</p>
+          <p id="kpiRows" class="text-2xl font-extrabold mt-1">0 Baris</p>
+          <p id="kpiPOs" class="text-[11px] text-slate-400 mt-0.5">0 Batch PO</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Total Unit (pcs)</p>
+          <p id="kpiQty" class="text-2xl font-extrabold mt-1">0 pcs</p>
+          <p id="kpiPacked" class="text-[11px] text-emerald-600 font-medium mt-0.5">Packing: 0 pcs</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+          <i data-lucide="package-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Total SKU Unik</p>
+          <p id="kpiSkus" class="text-2xl font-extrabold mt-1">0 SKU</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Terhitung otomatis</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+          <i data-lucide="barcode" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Jumlah Klien Aktif</p>
+          <p id="kpiClients" class="text-2xl font-extrabold mt-1">0 Klien</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Dari filter saat ini</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+          <i data-lucide="users" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN CARD -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+
+      <!-- TABS -->
+      <div class="border-b border-slate-200 px-4 pt-3 flex items-center gap-2 overflow-x-auto no-print">
+        <button id="tab-po" onclick="switchTab('po')"
+                class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 transition">
+          Status Produksi Per PO
+        </button>
+        <button id="tab-sku" onclick="switchTab('sku')"
+                class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+          Rekap Per Barang (SKU)
+        </button>
+        <button id="tab-import" onclick="switchTab('import')"
+                class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+          Tambah Data / Import PO
+        </button>
+      </div>
+
+      <!-- INFO ALUR -->
+      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 font-semibold text-slate-700">
+            Alur: METAL → MARMER → MANUF → S1 → S2/F → ACC → UPH → PACKING
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-semibold text-emerald-700">
+            PACKING otomatis = QTY − sisa di proses
+          </span>
+        </div>
+        <span id="toastMsg" class="text-emerald-700 font-semibold"></span>
+      </div>
+
+      <!-- PANEL 1: STATUS PRODUKSI PER PO -->
+      <div id="panel-po" class="p-4 space-y-4">
+
+        <!-- Filter Klien -->
+        <div class="flex flex-wrap items-center gap-1.5 no-print" id="clientFilters"></div>
+
+        <!-- Filter Tujuan & Pencarian -->
+        <div class="flex flex-col sm:flex-row gap-2 no-print">
+          <select id="destFilter" onchange="renderAll()"
+                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <option value="ALL">Semua Tujuan Kontiner</option>
+            <option value="HOUSTON">HOUSTON (SUNPAN)</option>
+            <option value="TORONTO">TORONTO (SUNPAN)</option>
+            <option value="-">Tanpa Tujuan / Non-SUNPAN</option>
+          </select>
+
+          <button onclick="toggleGroupPO()" id="groupBtn"
+                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white hover:bg-slate-50 transition">
+            Grup Per PO: Aktif
+          </button>
+
+          <input type="text" id="searchInput" oninput="renderAll()"
+                 placeholder="Cari PO, PI, SKU, klien, atau keterangan..."
+                 class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+
+        <!-- Tabel PO -->
+        <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-left border-collapse min-w-[1100px]">
+            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-3 py-3 font-semibold">Klien</th>
+                <th class="px-3 py-3 font-semibold text-center">Tujuan</th>
+                <th class="px-3 py-3 font-semibold">PO / PI</th>
+                <th class="px-3 py-3 font-semibold">Code / SKU</th>
+                <th class="px-2 py-3 font-semibold text-center w-16">QTY</th>
+                <th class="px-2 py-3 font-semibold text-center w-16">METAL</th>
+                <th class="px-2 py-3 font-semibold text-center w-16">MARMER</th>
+                <th class="px-2 py-3 font-semibold text-center w-16">MANUF</th>
+                <th class="px-2 py-3 font-semibold text-center w-14">S1</th>
+                <th class="px-2 py-3 font-semibold text-center w-14">S2/F</th>
+                <th class="px-2 py-3 font-semibold text-center w-14">ACC</th>
+                <th class="px-2 py-3 font-semibold text-center w-14">UPH</th>
+                <th class="px-2 py-3 font-semibold text-center w-20 bg-emerald-900">PACKING</th>
+                <th class="px-3 py-3 font-semibold min-w-[150px]">Keterangan</th>
+                <th class="px-2 py-3 font-semibold text-center w-12 no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="poTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL 2: REKAP PER BARANG (SKU) -->
+      <div id="panel-sku" class="p-4 hidden">
+        <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-left border-collapse min-w-[700px]">
+            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-3 py-3">Code / SKU</th>
+                <th class="px-3 py-3 text-center">Total Baris</th>
+                <th class="px-3 py-3 text-center">Total QTY</th>
+                <th class="px-3 py-3 text-center">HOUSTON</th>
+                <th class="px-3 py-3 text-center">TORONTO</th>
+                <th class="px-3 py-3 text-center">NON-SUNPAN / -</th>
+                <th class="px-3 py-3 text-center bg-emerald-900">Total Packing</th>
+              </tr>
+            </thead>
+            <tbody id="skuTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL 3: TAMBAH DATA / IMPORT PO -->
+      <div id="panel-import" class="p-4 hidden space-y-5">
+
+        <!-- Import Multi Excel -->
+        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50 hover:border-slate-500 transition">
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleExcelImport(event)" />
+          <label for="excelFileInput" class="cursor-pointer flex flex-col items-center gap-2">
+            <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center">
+              <i data-lucide="upload" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-900">Klik untuk pilih file .xlsx / .csv (bisa banyak file sekaligus)</p>
+            <p class="text-xs text-slate-500 max-w-lg">
+              Mendukung file <b>CONTAINER PLANNING</b> (NOTIFY PARTY, PI NUMBER, STUFFING DATE), tabel <b>Working Order / PO / SKU</b>, dan seluruh tab/sheet sekaligus.
+            </p>
+          </label>
+        </div>
+
+        <!-- Form Tambah 1 Baris -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Tambah 1 Baris Order Manual</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Klien</label>
+              <select id="newClient" onchange="toggleNewDest()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                <option value="SUNPAN">SUNPAN</option>
+                <option value="PHILLIPS SCOTT">PHILLIPS SCOTT</option>
+                <option value="LAMAISON">LAMAISON</option>
+                <option value="2XL">2XL</option>
+                <option value="SAPSA BEDDING">SAPSA BEDDING</option>
+                <option value="PATINA">PATINA</option>
+                <option value="BARKER">BARKER</option>
+                <option value="AN STUDIO">AN STUDIO</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tujuan Kontiner (Hanya SUNPAN)</label>
+              <select id="newDest" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                <option value="HOUSTON">HOUSTON</option>
+                <option value="TORONTO">TORONTO</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">PO / PI</label>
+              <input id="newPO" type="text" placeholder="Contoh: PO-22945 / PI01261019" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Code / SKU</label>
+              <input id="newSKU" type="text" placeholder="Contoh: BLANES428" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">QTY</label>
+              <input id="newQty" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Keterangan</label>
+              <input id="newNotes" type="text" placeholder="Opsional..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+          </div>
+          <div class="pt-1">
+            <button onclick="addManualRow()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              + Simpan Baris Baru
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- MODAL LOGIN PIC -->
+  <div id="loginModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Login PIN PIC</h3>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-500">Masukkan PIN divisi Anda untuk membuka kunci kolom yang menjadi tanggung jawab Anda.</p>
+      <input id="pinInput" type="password" placeholder="Masukkan PIN..." onkeydown="if(event.key==='Enter') submitLogin()"
+             class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+      <p id="loginError" class="text-xs text-rose-600 hidden"></p>
+      <div class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl space-y-1">
+        <div><b>ADMIN:</b> admin123 (Semua akses)</div>
+        <div><b>MANUF:</b> 1111 | <b>S1:</b> 2222 | <b>S2/F:</b> 3333</div>
+        <div><b>METAL & MARBLE:</b> 4444 | <b>ACC & PACKING:</b> 5555 | <b>UPH:</b> 6666</div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="submitLogin()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Masuk</button>
+        <button onclick="logoutPIC()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Kunci Lagi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI RESET -->
+  <div id="resetModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Reset Semua Data?</h3>
+      <p class="text-xs text-slate-600">Tindakan ini akan mengembalikan tabel ke data contoh awal. Pastikan Anda sudah Ekspor Excel jika diperlukan.</p>
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "cnf_production_data_v3";
+
+    const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
+
+    const PIC_CONFIG = {
+      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "notes"] },
+      "1111": { role: "MANUF", label: "PIC: MANUF", fields: ["manuf"] },
+      "2222": { role: "S1", label: "PIC: S1", fields: ["s1"] },
+      "3333": { role: "S2F", label: "PIC: S2/F", fields: ["s2f"] },
+      "4444": { role: "METAL_MARBLE", label: "PIC: METAL & MARBLE", fields: ["metal", "marmer"] },
+      "5555": { role: "ACC_PACKING", label: "PIC: ACC & PACKING", fields: ["acc", "packing", "notes"] },
+      "6666": { role: "UPH", label: "PIC: UPH", fields: ["uph"] }
+    };
+
+    const INITIAL_DATA = [
+      { id: "init_1", client: "SUNPAN", dest: "HOUSTON", po: "PO 227072 / PI121260529", sku: "CON-001", qty: 15, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "5", uph: "0", packing: "10", notes: "Contoh rumus: 15 - 5 = 10" },
+      { id: "init_2", client: "SUNPAN", dest: "TORONTO", po: "PO 27211 / PI121260735", sku: "DIN-202", qty: 20, metal: "0", marmer: "0", manuf: "4", s1: "2", s2f: "0", acc: "0", uph: "0", packing: "14", notes: "Contoh SUNPAN Toronto" },
+      { id: "init_3", client: "2XL", dest: "-", po: "PO-22945 / PI01261019", sku: "BLANES428 / 129022", qty: 44, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "44", notes: "Non-SUNPAN tanpa tujuan" },
+      { id: "init_4", client: "LAMAISON", dest: "-", po: "PI100261003-01", sku: "LM-CH-10", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "12", notes: "" }
+    ];
+
+    let productionData = loadData();
+    let activePIC = null; // null = mode lihat saja
+    let clientFilter = "SEMUA";
+    let groupByPO = true;
+    let activeTab = "po";
+
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(INITIAL_DATA));
     }
 
-    function normalizeClientName(rawName) {
-      const n = String(rawName || "").toUpperCase().replace(/\s+/g, " ").trim();
+    function saveData(msg) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
+      } catch (e) {}
+      if (msg) showToast(msg);
+      renderAll();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastMsg");
+      if (!el) return;
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 4000);
+    }
+
+    function normalizeDest(client, dest) {
+      if (String(client || "").toUpperCase().trim() !== "SUNPAN") return "-";
+      const d = String(dest || "").toUpperCase().trim();
+      if (d.includes("HOUSTON")) return "HOUSTON";
+      if (d.includes("TORONTO")) return "TORONTO";
+      return "-";
+    }
+
+    function normalizeClientName(raw) {
+      const n = String(raw || "").toUpperCase().replace(/\s+/g, " ").trim();
       if (n.includes("SUNPAN")) return "SUNPAN";
-      if (n.includes("PHILLIPS")) return "PHILLIPS SCOTT";
+      if (n.includes("PHILLIP")) return "PHILLIPS SCOTT";
       if (n.includes("MAISON")) return "LAMAISON";
       if (n.includes("2XL")) return "2XL";
       if (n.includes("SAPSA")) return "SAPSA BEDDING";
@@ -17,6 +394,249 @@ function pickField(obj, keys) {
       if (n.includes("BARKER")) return "BARKER";
       if (n.includes("AN STUDIO") || n.includes("ANSTUDIO")) return "AN STUDIO";
       return n || "SUNPAN";
+    }
+
+    function formatExcelDate(val) {
+      if (val === "" || val === null || val === undefined) return "";
+      if (typeof val === "number" && val > 20000 && val < 80000 && typeof XLSX !== "undefined" && XLSX.SSF) {
+        const d = XLSX.SSF.parse_date_code(val);
+        if (d) {
+          const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+          return `${d.d}-${months[d.m - 1] || d.m}-${String(d.y).slice(-2)}`;
+        }
+      }
+      return String(val).trim();
+    }
+
+    function parseNum(v) {
+      const n = parseFloat(String(v ?? "").replace(/,/g, ""));
+      return isNaN(n) ? 0 : Math.max(0, n);
+    }
+
+    // Rumus: PACKING = QTY - (METAL + MARMER + MANUF + S1 + S2/F + ACC + UPH)
+    function autoCalculatePacking(row) {
+      const qty = parseNum(row.qty);
+      const inProcess =
+        parseNum(row.metal) +
+        parseNum(row.marmer) +
+        parseNum(row.manuf) +
+        parseNum(row.s1) +
+        parseNum(row.s2f) +
+        parseNum(row.acc) +
+        parseNum(row.uph);
+      return String(Math.max(0, qty - inProcess));
+    }
+
+    function canEditField(field) {
+      if (!activePIC) return false;
+      return activePIC.fields.includes(field);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ["po", "sku", "import"].forEach(t => {
+        const panel = document.getElementById("panel-" + t);
+        const btn = document.getElementById("tab-" + t);
+        if (t === tab) {
+          panel.classList.remove("hidden");
+          btn.classList.add("border-slate-900", "text-slate-900");
+          btn.classList.remove("border-transparent", "text-slate-500");
+        } else {
+          panel.classList.add("hidden");
+          btn.classList.remove("border-slate-900", "text-slate-900");
+          btn.classList.add("border-transparent", "text-slate-500");
+        }
+      });
+      renderAll();
+    }
+
+    function renderClientFilters() {
+      const container = document.getElementById("clientFilters");
+      container.innerHTML = CLIENTS.map(c => {
+        const active = clientFilter === c;
+        return `<button onclick="clientFilter='${c}'; renderAll();"
+          class="px-3 py-1.5 rounded-full text-[11px] font-bold transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          ${c}
+        </button>`;
+      }).join("");
+    }
+
+    function getFilteredData() {
+      const dest = document.getElementById("destFilter").value;
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      return productionData.filter(r => {
+        if (clientFilter !== "SEMUA" && r.client !== clientFilter) return false;
+        if (dest !== "ALL" && normalizeDest(r.client, r.dest) !== dest) return false;
+        if (q) {
+          const hay = `${r.client} ${r.dest} ${r.po} ${r.sku} ${r.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function toggleGroupPO() {
+      groupByPO = !groupByPO;
+      document.getElementById("groupBtn").textContent = "Grup Per PO: " + (groupByPO ? "Aktif" : "Nonaktif");
+      renderAll();
+    }
+
+    function updateCell(id, field, value) {
+      if (!canEditField(field)) return;
+      const row = productionData.find(r => r.id === id);
+      if (!row) return;
+      row[field] = value;
+      // Jika tahap proses berubah, hitung ulang PACKING otomatis
+      if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].includes(field)) {
+        row.packing = autoCalculatePacking(row);
+      }
+      saveData("Data diperbarui");
+    }
+
+    function deleteRow(id) {
+      if (!activePIC || activePIC.role !== "ADMIN") {
+        showToast("Hanya ADMIN yang dapat menghapus baris");
+        return;
+      }
+      productionData = productionData.filter(r => r.id !== id);
+      saveData("Baris dihapus");
+    }
+
+    function makeCellInput(row, field) {
+      const editable = canEditField(field);
+      const val = row[field] ?? "";
+      const isPack = field === "packing";
+      const cls = editable
+        ? (isPack ? "bg-emerald-50 border-emerald-300 text-emerald-900 font-bold" : "bg-emerald-50/60 border-emerald-300 text-slate-900")
+        : (isPack ? "bg-slate-50 border-transparent text-emerald-700 font-bold" : "bg-transparent border-transparent text-slate-700");
+      return `<input type="text" value="${String(val).replace(/"/g, '&quot;')}" ${editable ? "" : "readonly"}
+        onchange="updateCell('${row.id}', '${field}', this.value)"
+        class="w-full text-center px-1 py-1 rounded border ${cls} focus:outline-none focus:ring-1 focus:ring-emerald-500 text-xs" />`;
+    }
+
+    function renderAll() {
+      renderClientFilters();
+      const rows = getFilteredData();
+
+      // KPI
+      const poSet = new Set(rows.map(r => r.po));
+      const skuSet = new Set(rows.map(r => r.sku));
+      const clientSet = new Set(rows.map(r => r.client));
+      const totalQty = rows.reduce((s, r) => s + parseNum(r.qty), 0);
+      const totalPack = rows.reduce((s, r) => s + parseNum(r.packing), 0);
+
+      document.getElementById("kpiRows").textContent = `${rows.length} Baris`;
+      document.getElementById("kpiPOs").textContent = `${poSet.size} Batch PO`;
+      document.getElementById("kpiQty").textContent = `${totalQty} pcs`;
+      document.getElementById("kpiPacked").textContent = `Packing: ${totalPack} pcs`;
+      document.getElementById("kpiSkus").textContent = `${skuSet.size} SKU`;
+      document.getElementById("kpiClients").textContent = `${clientSet.size} Klien`;
+
+      // Tabel PO
+      const tbody = document.getElementById("poTableBody");
+      const sorted = groupByPO ? [...rows].sort((a, b) => a.po.localeCompare(b.po)) : rows;
+
+      if (!sorted.length) {
+        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-slate-400">Tidak ada data yang cocok dengan filter.</td></tr>`;
+      } else {
+        tbody.innerHTML = sorted.map(r => {
+          const destBadge = r.client === "SUNPAN" && r.dest !== "-"
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${r.dest}</span>`
+            : `<span class="text-slate-400">-</span>`;
+          const notesEditable = canEditField("notes");
+          return `<tr class="hover:bg-slate-50 transition">
+            <td class="px-3 py-2 font-bold text-slate-900">${r.client}</td>
+            <td class="px-3 py-2 text-center">${destBadge}</td>
+            <td class="px-3 py-2 font-medium text-slate-700">${r.po}</td>
+            <td class="px-3 py-2 font-semibold text-slate-800">${r.sku}</td>
+            <td class="px-2 py-2 text-center font-bold bg-slate-100 text-slate-700">${r.qty}</td>
+            <td class="px-1 py-1.5">${makeCellInput(r, "metal")}</td>
+            <td class="px-1 py-1.5">${makeCellInput(r, "marmer")}</td>
+            <td class="px-1 py-1.5">${makeCellInput(r, "manuf")}</td>
+            <td class="px-1 py-1.5">${makeCellInput(r, "s1")}</td>
+            <td class="px-1 py-1.5">${makeCellInput(r, "s2f")}</td>
+            <td class="px-1 py-1.5">${makeCellInput(r, "acc")}</td>
+            <td class="px-1 py-1.5">${makeCellInput(r, "uph")}</td>
+            <td class="px-1 py-1.5">${makeCellInput(r, "packing")}</td>
+            <td class="px-2 py-1.5">
+              <input type="text" value="${String(r.notes || "").replace(/"/g, '&quot;')}" ${notesEditable ? "" : "readonly"}
+                onchange="updateCell('${r.id}', 'notes', this.value)"
+                class="w-full px-2 py-1 rounded border text-xs ${notesEditable ? 'bg-emerald-50/60 border-emerald-300' : 'bg-transparent border-transparent text-slate-600'}" />
+            </td>
+            <td class="px-2 py-2 text-center no-print">
+              ${activePIC && activePIC.role === "ADMIN"
+                ? `<button onclick="deleteRow('${r.id}')" class="text-rose-500 hover:text-rose-700 font-bold" title="Hapus">✕</button>`
+                : `<span class="text-slate-300">-</span>`}
+            </td>
+          </tr>`;
+        }).join("");
+      }
+
+      // Tabel Rekap SKU
+      const skuMap = {};
+      rows.forEach(r => {
+        if (!skuMap[r.sku]) skuMap[r.sku] = { sku: r.sku, lines: 0, qty: 0, houston: 0, toronto: 0, non: 0, packing: 0 };
+        const m = skuMap[r.sku];
+        m.lines++;
+        m.qty += parseNum(r.qty);
+        m.packing += parseNum(r.packing);
+        if (r.client === "SUNPAN" && r.dest === "HOUSTON") m.houston += parseNum(r.qty);
+        else if (r.client === "SUNPAN" && r.dest === "TORONTO") m.toronto += parseNum(r.qty);
+        else m.non += parseNum(r.qty);
+      });
+
+      const skuBody = document.getElementById("skuTableBody");
+      const skuList = Object.values(skuMap);
+      skuBody.innerHTML = skuList.length
+        ? skuList.map(m => `<tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-bold">${m.sku}</td>
+            <td class="px-3 py-2 text-center">${m.lines}</td>
+            <td class="px-3 py-2 text-center font-bold">${m.qty}</td>
+            <td class="px-3 py-2 text-center">${m.houston}</td>
+            <td class="px-3 py-2 text-center">${m.toronto}</td>
+            <td class="px-3 py-2 text-center">${m.non}</td>
+            <td class="px-3 py-2 text-center font-bold text-emerald-700">${m.packing}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="7" class="text-center py-8 text-slate-400">Belum ada data SKU.</td></tr>`;
+
+      if (window.lucide && typeof lucide.createIcons === "function") lucide.createIcons();
+    }
+
+    function toggleNewDest() {
+      const c = document.getElementById("newClient").value;
+      const d = document.getElementById("newDest");
+      if (c === "SUNPAN") {
+        d.disabled = false;
+      } else {
+        d.disabled = true;
+      }
+    }
+
+    function addManualRow() {
+      const client = document.getElementById("newClient").value;
+      const dest = client === "SUNPAN" ? document.getElementById("newDest").value : "-";
+      const po = document.getElementById("newPO").value.trim() || "-";
+      const sku = document.getElementById("newSKU").value.trim() || "-";
+      const qty = Math.max(0, Number(document.getElementById("newQty").value) || 0);
+      const notes = document.getElementById("newNotes").value.trim();
+
+      const row = {
+        id: "man_" + Date.now(),
+        client, dest, po, sku, qty,
+        metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
+        packing: String(qty), notes
+      };
+      productionData.push(row);
+      saveData("1 baris order baru ditambahkan");
+      switchTab("po");
+    }
+
+    function pickField(obj, keys) {
+      for (const k of Object.keys(obj)) {
+        const nk = k.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (keys.includes(nk)) return obj[k];
+      }
+      return "";
     }
 
     async function handleExcelImport(event) {
@@ -37,145 +657,110 @@ function pickField(obj, keys) {
             const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
             if (!matrix || matrix.length === 0) continue;
 
-            // 1. Cari metadata di bagian atas sheet (seperti CUSTOMER, WORKING ORDER, PO)
-            let metaClient = "";
-            let metaPO = "";
-            let metaWO = "";
-            let headerRowIdx = -1;
-
+            // 1. Deteksi format CONTAINER PLANNING (NOTIFY PARTY & PI NUMBER)
+            let planHeaderIdx = -1;
             for (let r = 0; r < Math.min(matrix.length, 30); r++) {
-              const rowArr = matrix[r].map(c => String(c ?? "").trim());
-              const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
-
-              // Deteksi metadata CUSTOMER / WORKING ORDER / PO
-              for (let c = 0; c < rowArr.length; c++) {
-                const cellU = rowUpper[c];
-                const nextVal = rowArr[c + 1] ? rowArr[c + 1].replace(/^:\s*/, "").trim() : "";
-                if (!metaClient && cellU === "CUSTOMER" && nextVal) metaClient = nextVal;
-                if (!metaWO && cellU === "WORKINGORDER" && nextVal) metaWO = nextVal;
-                if (!metaPO && cellU === "PO" && nextVal) metaPO = nextVal;
-                // Antisipasi jika format "PO : PO-22945" dalam 1 sel
-                if (!metaClient && rowArr[c].toUpperCase().includes("CUSTOMER") && rowArr[c].includes(":")) {
-                  metaClient = rowArr[c].split(":").slice(1).join(":").trim();
-                }
-                if (!metaPO && /^PO\s*:/i.test(rowArr[c])) {
-                  metaPO = rowArr[c].split(":").slice(1).join(":").trim();
-                }
-                if (!metaWO && /^WORKING\s*ORDER\s*:/i.test(rowArr[c])) {
-                  metaWO = rowArr[c].split(":").slice(1).join(":").trim();
-                }
-              }
-
-              // Deteksi baris header tabel (punya PI/PO dan CODE/SKU atau QTY)
-              const hasPOorPI = rowUpper.some(h => ["PI", "PO", "POPI", "NOPO", "PONUMBER"].includes(h));
-              const hasCodeOrSku = rowUpper.some(h => ["CODE", "SKU", "CODESKU", "ITEMCODE", "2XLCODE"].includes(h));
-              const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY", "JUMLAH"].includes(h));
-              if (headerRowIdx === -1 && hasPOorPI && (hasCodeOrSku || hasQty)) {
-                headerRowIdx = r;
+              const rowU = matrix[r].map(c => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              if (rowU.includes("NOTIFYPARTY") && (rowU.includes("PINUMBER") || rowU.includes("PI"))) {
+                planHeaderIdx = r;
+                break;
               }
             }
 
-            const defaultClient = normalizeClientName(metaClient || sheetName);
+            if (planHeaderIdx !== -1) {
+              const headers = matrix[planHeaderIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              const iNotify = headers.indexOf("NOTIFYPARTY");
+              const iPI = headers.findIndex(h => ["PINUMBER", "PI", "PONUMBER"].includes(h));
+              const iStuff = headers.findIndex(h => ["STUFFINGDATE", "LOADINGDATE", "ETD"].includes(h));
+              const iStatus = headers.findIndex(h => ["DELIVERSTATUS", "STATUS"].includes(h));
 
-            // 2. Jika ditemukan format Container Plan (header di tengah sheet)
+              for (let r = planHeaderIdx + 1; r < matrix.length; r++) {
+                const rowArr = matrix[r];
+                const joinedU = rowArr.join(" ").toUpperCase();
+                if (joinedU.includes("GRAND TOTAL") || joinedU.trim() === "" || String(rowArr[iNotify] || "").trim() === "") continue;
+                const rawNotify = String(rowArr[iNotify] || "").trim();
+                const piText = iPI !== -1 ? String(rowArr[iPI] || "").trim() : "";
+                if (!piText && rawNotify.toUpperCase().includes("TOTAL")) continue;
+
+                const client = normalizeClientName(rawNotify);
+                const dest = normalizeDest(client, rawNotify + " " + piText);
+                const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
+                const status = iStatus !== -1 ? String(rowArr[iStatus] || "").trim() : "";
+                const notes = [stuff ? "Stuffing: " + stuff : "", status].filter(Boolean).join(" | ");
+
+                productionData.push({
+                  id: "plan_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                  client, dest,
+                  po: piText || "-",
+                  sku: "-",
+                  qty: 0,
+                  metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0",
+                  notes
+                });
+                totalImported++;
+              }
+              continue;
+            }
+
+            // 2. Deteksi format Working Order / PO / SKU (header di tengah sheet)
+            let metaClient = "", metaPO = "", metaWO = "", headerRowIdx = -1;
+            for (let r = 0; r < Math.min(matrix.length, 30); r++) {
+              const rowArr = matrix[r].map(c => String(c ?? "").trim());
+              const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              for (let c = 0; c < rowArr.length; c++) {
+                const u = rowUpper[c];
+                const nextVal = rowArr[c + 1] ? rowArr[c + 1].replace(/^:\s*/, "").trim() : "";
+                if (!metaClient && u === "CUSTOMER" && nextVal) metaClient = nextVal;
+                if (!metaWO && u === "WORKINGORDER" && nextVal) metaWO = nextVal;
+                if (!metaPO && u === "PO" && nextVal) metaPO = nextVal;
+                if (!metaClient && rowArr[c].toUpperCase().includes("CUSTOMER") && rowArr[c].includes(":")) metaClient = rowArr[c].split(":").slice(1).join(":").trim();
+                if (!metaPO && /^PO\s*:/i.test(rowArr[c])) metaPO = rowArr[c].split(":").slice(1).join(":").trim();
+                if (!metaWO && /^WORKING\s*ORDER\s*:/i.test(rowArr[c])) metaWO = rowArr[c].split(":").slice(1).join(":").trim();
+              }
+              const hasPOorPI = rowUpper.some(h => ["PI", "PO", "POPI", "NOPO", "PONUMBER"].includes(h));
+              const hasCode = rowUpper.some(h => ["CODE", "SKU", "CODESKU", "ITEMCODE", "2XLCODE"].includes(h));
+              const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY", "JUMLAH"].includes(h));
+              if (headerRowIdx === -1 && hasPOorPI && (hasCode || hasQty)) headerRowIdx = r;
+            }
+
             if (headerRowIdx !== -1) {
               const headers = matrix[headerRowIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
               const colIdx = (names) => headers.findIndex(h => names.includes(h));
-
               const iPI = colIdx(["PI", "POPI", "NOPO", "PONUMBER"]);
-              const iPO = colIdx(["PO", "PONO", "PONUMBER"]);
+              const iPO = colIdx(["PO", "PONO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
               const iClientCode = colIdx(["2XLCODE", "CLIENTCODE", "BUYERCODE"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
-              const iMetal = colIdx(["METAL"]);
-              const iMarmer = colIdx(["MARMER", "MARBLE"]);
-              const iManuf = colIdx(["MANUF", "MANUFACTURE", "MANUFACTURING"]);
-              const iS1 = colIdx(["S1", "SANDING1"]);
-              const iS2F = colIdx(["S2F", "S2", "SANDING2", "FINISHING"]);
-              const iAcc = colIdx(["ACC", "ACCESSORIES"]);
-              const iUph = colIdx(["UPH", "UPHOLSTERY"]);
-              const iPack = colIdx(["PACKING", "PACKED"]);
               const iKet1 = colIdx(["KETERANGAN1", "KETERANGAN", "NOTES", "REMARKS", "CATATAN"]);
               const iKet2 = colIdx(["KETERANGAN2"]);
 
+              const client = normalizeClientName(metaClient || sheetName);
               for (let r = headerRowIdx + 1; r < matrix.length; r++) {
                 const rowArr = matrix[r];
-                const joinedUpper = rowArr.join(" ").toUpperCase();
-                // Lewati baris total / tanda tangan / baris kosong
-                if (joinedUpper.includes("GRAND TOTAL") || joinedUpper.includes("TOTAL CBM") || joinedUpper.includes("CREATED BY")) continue;
-
+                const joinedU = rowArr.join(" ").toUpperCase();
+                if (joinedU.includes("GRAND TOTAL") || joinedU.includes("TOTAL CBM") || joinedU.includes("CREATED BY")) continue;
+                const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
+                const cCodeVal = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
+                if (!codeVal && !cCodeVal) continue;
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
-                const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
-                const clientCodeVal = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
-                const qtyRaw = iQty !== -1 ? rowArr[iQty] : "";
-                const qtyNum = parseFloat(String(qtyRaw).replace(/,/g, ""));
+                const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
+                const notes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
+                const dest = normalizeDest(client, iDest !== -1 ? rowArr[iDest] : "");
 
-                if (!codeVal && !clientCodeVal) continue;
-                if (isNaN(qtyNum) && !piVal && !poVal) continue;
-
-                const skuCombined = [codeVal, clientCodeVal].filter(Boolean).join(" / ") || "-";
-                const poDisplay = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-";
-                const ket1 = iKet1 !== -1 ? String(rowArr[iKet1] ?? "").trim() : "";
-                const ket2 = iKet2 !== -1 ? String(rowArr[iKet2] ?? "").trim() : "";
-                const notes = [ket1, ket2].filter(Boolean).join(" | ");
-                const destRaw = iDest !== -1 ? rowArr[iDest] : "";
-
-                const row = {
+                productionData.push({
                   id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-                  client: defaultClient,
-                  dest: normalizeDest(defaultClient, destRaw),
-                  po: poDisplay,
-                  sku: skuCombined,
-                  qty: Math.max(0, isNaN(qtyNum) ? 0 : qtyNum),
-                  metal: iMetal !== -1 ? String(rowArr[iMetal] || "0") : "0",
-                  marmer: iMarmer !== -1 ? String(rowArr[iMarmer] || "0") : "0",
-                  manuf: iManuf !== -1 ? String(rowArr[iManuf] || "0") : "0",
-                  s1: iS1 !== -1 ? String(rowArr[iS1] || "0") : "0",
-                  s2f: iS2F !== -1 ? String(rowArr[iS2F] || "0") : "0",
-                  acc: iAcc !== -1 ? String(rowArr[iAcc] || "0") : "0",
-                  uph: iUph !== -1 ? String(rowArr[iUph] || "0") : "0",
-                  packing: "",
+                  client, dest,
+                  po: [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-",
+                  sku: [codeVal, cCodeVal].filter(Boolean).join(" / ") || "-",
+                  qty: qtyNum,
+                  metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
+                  packing: String(qtyNum),
                   notes
-                };
-                const explicitPack = iPack !== -1 ? String(rowArr[iPack] ?? "").trim() : "";
-                row.packing = explicitPack !== "" ? explicitPack : autoCalculatePacking(row);
-                productionData.push(row);
+                });
                 totalImported++;
               }
-            } else {
-              // 3. Fallback untuk Excel tabel standar (header di baris 1)
-              const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
-              json.forEach(raw => {
-                const po = String(pickField(raw, ["PO", "PI", "POPI", "NOPO", "PONUMBER"]) || "").trim();
-                const sku = String(pickField(raw, ["SKU", "CODE", "CODESKU", "ITEM", "ITEMCODE"]) || "").trim();
-                const qtyRaw = pickField(raw, ["QTY", "QUANTITY", "JUMLAH", "TOTALQTY"]);
-                if (!po && !sku) return;
-                const client = normalizeClientName(pickField(raw, ["KLIEN", "CLIENT", "CUSTOMER", "BUYER"]) || sheetName);
-                const dest = normalizeDest(client, pickField(raw, ["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]));
-                const row = {
-                  id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-                  client,
-                  dest,
-                  po: po || "-",
-                  sku: sku || "-",
-                  qty: Math.max(0, Number(qtyRaw) || 0),
-                  metal: String(pickField(raw, ["METAL"]) || "0"),
-                  marmer: String(pickField(raw, ["MARMER", "MARBLE"]) || "0"),
-                  manuf: String(pickField(raw, ["MANUF", "MANUFACTURE", "MANUFACTURING"]) || "0"),
-                  s1: String(pickField(raw, ["S1", "SANDING1"]) || "0"),
-                  s2f: String(pickField(raw, ["S2F", "S2", "SANDING2", "FINISHING"]) || "0"),
-                  acc: String(pickField(raw, ["ACC", "ACCESSORIES"]) || "0"),
-                  uph: String(pickField(raw, ["UPH", "UPHOLSTERY"]) || "0"),
-                  packing: "",
-                  notes: String(pickField(raw, ["KETERANGAN", "NOTES", "REMARKS", "CATATAN"]) || "")
-                };
-                const explicitPack = pickField(raw, ["PACKING", "PACKED"]);
-                row.packing = explicitPack !== "" ? String(explicitPack) : autoCalculatePacking(row);
-                productionData.push(row);
-                totalImported++;
-              });
             }
           }
         } catch (err) {
@@ -188,37 +773,82 @@ function pickField(obj, keys) {
       switchTab("po");
     }
 
-    function normalizeDest(client, dest) {
-      if (String(client || "").toUpperCase().trim() !== "SUNPAN") return "-";
-      const d = String(dest || "").toUpperCase().trim();
-      if (d.includes("HOUSTON")) return "HOUSTON";
-      if (d.includes("TORONTO")) return "TORONTO";
-      return d || "-";
+    function exportToExcel() {
+      if (typeof XLSX === "undefined") return;
+      const rows = getFilteredData().map(r => ({
+        "KLIEN": r.client,
+        "TUJUAN KONTINER": r.dest,
+        "PO / PI": r.po,
+        "CODE / SKU": r.sku,
+        "QTY": parseNum(r.qty),
+        "METAL": r.metal,
+        "MARMER": r.marmer,
+        "MANUF": r.manuf,
+        "S1": r.s1,
+        "S2/F": r.s2f,
+        "ACC": r.acc,
+        "UPH": r.uph,
+        "PACKING": r.packing,
+        "KETERANGAN": r.notes
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "STATUS PRODUKSI");
+      XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
     }
 
-    function normalizeClientName(rawClient, rawDestText = "") {
-      const c = String(rawClient || "").toUpperCase().trim();
-      if (c.includes("SUNPAN")) return "SUNPAN";
-      if (c.includes("PHILLIP")) return "PHILLIPS SCOTT";
-      if (c.includes("MAISON")) return "LAMAISON";
-      if (c.includes("2XL")) return "2XL";
-      if (c.includes("SAPSA")) return "SAPSA BEDDING";
-      if (c.includes("PATINA")) return "PATINA";
-      if (c.includes("AN STUDIO") || c.includes("ANSTUDIO")) return "AN STUDIO";
-      if (c.includes("BARKER")) return "BARKER";
-      return c || "SUNPAN";
+    // Modal Login
+    function openLoginModal() {
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("loginModal").classList.remove("hidden");
+      document.getElementById("loginModal").classList.add("flex");
     }
-
-    function formatExcelDate(val) {
-      if (val === "" || val === null || val === undefined) return "";
-      if (typeof val === "number" && val > 20000 && val < 80000 && typeof XLSX !== "undefined" && XLSX.SSF) {
-        const d = XLSX.SSF.parse_date_code(val);
-        if (d) {
-          const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-          return `${d.d}-${months[d.m - 1] || d.m}-${String(d.y).slice(-2)}`;
-        }
+    function closeLoginModal() {
+      document.getElementById("loginModal").classList.add("hidden");
+      document.getElementById("loginModal").classList.remove("flex");
+    }
+    function submitLogin() {
+      const pin = document.getElementById("pinInput").value.trim();
+      if (PIC_CONFIG[pin]) {
+        activePIC = PIC_CONFIG[pin];
+        document.getElementById("picBadgeText").textContent = activePIC.label;
+        closeLoginModal();
+        showToast("Login berhasil: " + activePIC.label);
+        renderAll();
+      } else {
+        const err = document.getElementById("loginError");
+        err.textContent = "PIN tidak dikenali.";
+        err.classList.remove("hidden");
       }
-      return String(val).trim();
+    }
+    function logoutPIC() {
+      activePIC = null;
+      document.getElementById("picBadgeText").textContent = "Mode Lihat Saja";
+      closeLoginModal();
+      showToast("Semua kolom dikunci kembali");
+      renderAll();
     }
 
-    function autoCalculatePacking(row) {
+    // Modal Reset
+    function openResetModal() {
+      document.getElementById("resetModal").classList.remove("hidden");
+      document.getElementById("resetModal").classList.add("flex");
+    }
+    function closeResetModal() {
+      document.getElementById("resetModal").classList.add("hidden");
+      document.getElementById("resetModal").classList.remove("flex");
+    }
+    function confirmReset() {
+      productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
+      closeResetModal();
+      saveData("Data direset ke contoh awal");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      toggleNewDest();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
