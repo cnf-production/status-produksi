@@ -1324,6 +1324,19 @@
             const cleanStuffingText = String(row.stuffing || "").replace(/\s*\(URGENT\)/gi, "").trim();
             const urgent = !isDoneLoaded && isUrgentStuffing(cleanStuffingText);
             const stuffingEditable = canEditField("stuffing");
+            const clientLabel = getClientDisplayLabel(row);
+            const poDisplay = findFullPOFromPlan(row.po) || cleanPO(row.po) || "-";
+            const poEditable = canImportData();
+            const qcEditable = canEditField("qcStatus");
+            const qcVal = String(row.qcStatus || "").toUpperCase().trim();
+            const qcClass = qcVal === "APPROVED"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800 font-bold"
+              : qcVal === "REJECT"
+                ? "border-rose-300 bg-rose-50 text-rose-700 font-bold"
+                : qcVal === "WAIT QC"
+                  ? "border-amber-300 bg-amber-50 text-amber-800 font-bold"
+                  : "border-slate-300 bg-white text-slate-600";
+
             const stuffBadge = stuffingEditable
               ? `<button type="button" onclick="openEditDateModal('${row.id}')" title="Klik untuk edit tanggal stuffing"
                   class="w-24 text-center px-2 py-1 rounded-lg border text-[10px] font-bold transition ${
@@ -1339,6 +1352,10 @@
                       ? "bg-emerald-100 text-emerald-800"
                       : urgent
                         ? "bg-rose-100 text-rose-700"
+                        : "bg-slate-100 text-slate-700"
+                  }">${cleanStuffingText}</span>`
+                : `<span class="text-slate-400 text-[10px]">-</span>`);
+
             html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[135px] md:max-w-[135px] md:truncate" title="${clientLabel}">${clientLabel}</td>
               <td class="px-3 py-2 text-center whitespace-nowrap md:sticky md:left-[135px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[110px] md:max-w-[110px]">${stuffBadge}</td>
