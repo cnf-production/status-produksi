@@ -182,6 +182,8 @@
                 <th class="px-2 py-3 font-semibold text-center w-14">ACC</th>
                 <th class="px-2 py-3 font-semibold text-center w-14">UPH</th>
                 <th class="px-2 py-3 font-semibold text-center w-20 bg-emerald-900">PACKING</th>
+                <th class="px-2 py-3 font-semibold text-center w-20 bg-blue-900">LOADED</th>
+                <th class="px-2 py-3 font-semibold text-center w-20 bg-amber-900">PENDING</th>
                 <th class="px-3 py-3 font-semibold min-w-[150px]">Keterangan</th>
               </tr>
             </thead>
@@ -199,6 +201,8 @@
                 <th class="px-3 py-3">Code / SKU</th>
                 <th class="px-3 py-3 text-center">Total QTY</th>
                 <th class="px-3 py-3 text-center bg-emerald-900">Total Packing</th>
+                <th class="px-3 py-3 text-center bg-blue-900">Total Loaded</th>
+                <th class="px-3 py-3 text-center bg-amber-900">Total Pending</th>
               </tr>
             </thead>
             <tbody id="skuTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -381,12 +385,12 @@
     const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
 
     const PIC_CONFIG = {
-      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "notes"] },
+      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "notes"] },
       "1111": { role: "MANUF", label: "PIC: MANUF", fields: ["manuf"] },
       "2222": { role: "S1", label: "PIC: S1", fields: ["s1"] },
       "3333": { role: "S2F", label: "PIC: S2/F", fields: ["s2f"] },
       "4444": { role: "METAL_MARBLE", label: "PIC: METAL & MARBLE", fields: ["metal", "marmer"] },
-      "5555": { role: "ACC_PACKING", label: "PIC: ACC & PACKING", fields: ["acc", "packing", "notes"] },
+      "5555": { role: "ACC_PACKING", label: "PIC: ACC & PACKING", fields: ["acc", "packing", "shipped", "notes"] },
       "6666": { role: "UPH", label: "PIC: UPH", fields: ["uph"] }
     };
 
@@ -665,10 +669,10 @@
       return String(Math.max(0, qty - inProcess));
     }
 
-    function canEditField(field) {
-      if (!activePIC) return false;
-      if (activePIC.role === "ADMIN") return true;
-      return activePIC.fields.includes(field);
+    function autoCalculateRemaining(row) {
+      const qty = parseNum(row.qty);
+      const shipped = parseNum(row.shipped);
+      return String(Math.max(0, qty - shipped));
     }
 
     function switchTab(tab) {
@@ -729,6 +733,9 @@
       row[field] = value;
       if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].includes(field)) {
         row.packing = autoCalculatePacking(row);
+      }
+      if (field === "shipped" || field === "qty") {
+        row.remaining = autoCalculateRemaining(row);
       }
       saveData("Tersimpan");
     }
@@ -796,7 +803,7 @@
       const tbody = document.getElementById("poTableBody");
       if (tbody) {
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="14" class="text-center py-8 text-slate-400 text-xs">Belum ada data. Silakan unggah file Excel di tab <b>Tambah Data / Import PO</b>.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="16" class="text-center py-8 text-slate-400 text-xs">Belum ada data. Silakan unggah file Excel di tab <b>Tambah Data / Import PO</b>.</td></tr>`;
         } else {
           let html = "";
           let lastGroup = "";
@@ -807,7 +814,7 @@
               const gKey = getMonthLabel(row.stuffing);
               if (gKey !== lastGroup) {
                 lastGroup = gKey;
-                html += `<tr class="bg-slate-100"><td colspan="14" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
+                html += `<tr class="bg-slate-100"><td colspan="16" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
               }
             }
 
@@ -817,6 +824,9 @@
               : `<span class="text-slate-300">-</span>`;
 
             const clientLabel = getClientDisplayLabel(row);
+
+            const shippedEditable = canEditField("shipped");
+            const remainingVal = autoCalculateRemaining(row);
 
             html += `<tr class="hover:bg-slate-50 transition">
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${clientLabel}</td>
@@ -835,6 +845,14 @@
                 </td>`;
               }).join("")}
               <td class="px-2 py-2 text-center font-extrabold bg-emerald-50 text-emerald-800">${row.packing}</td>
+              <td class="px-1.5 py-1.5 text-center bg-blue-50/60">
+                <input type="text" value="${row.shipped ?? "0"}" ${shippedEditable ? "" : "disabled"}
+                  onchange="updateField('${row.id}', 'shipped', this.value)"
+                  class="w-14 text-center py-1 rounded-lg border text-xs font-bold ${
+                    shippedEditable ? "border-blue-300 bg-white text-blue-800 focus:ring-2 focus:ring-blue-600" : "border-transparent bg-transparent text-blue-700"
+                  }" />
+              </td>
+              <td class="px-2 py-2 text-center font-extrabold bg-amber-50 text-amber-800">${remainingVal}</td>
               <td class="px-2 py-1.5">
                 <input type="text" value="${cleanNotes(row.notes)}" ${canEditField("notes") ? "" : "disabled"}
                   onchange="updateField('${row.id}', 'notes', this.value)"
@@ -853,9 +871,11 @@
       if (skuBody) {
         const map = {};
         filtered.forEach(r => {
-          if (!map[r.sku]) map[r.sku] = { sku: r.sku, qty: 0, packing: 0 };
+          if (!map[r.sku]) map[r.sku] = { sku: r.sku, qty: 0, packing: 0, shipped: 0, remaining: 0 };
           map[r.sku].qty += parseNum(r.qty);
           map[r.sku].packing += parseNum(r.packing);
+          map[r.sku].shipped += parseNum(r.shipped);
+          map[r.sku].remaining += parseNum(autoCalculateRemaining(r));
         });
         const list = Object.values(map);
         skuBody.innerHTML = list.length
@@ -864,8 +884,10 @@
               <td class="px-3 py-2 font-bold text-slate-900">${item.sku}</td>
               <td class="px-3 py-2 text-center font-bold">${item.qty}</td>
               <td class="px-3 py-2 text-center font-bold bg-emerald-50 text-emerald-800">${item.packing}</td>
+              <td class="px-3 py-2 text-center font-bold bg-blue-50 text-blue-800">${item.shipped}</td>
+              <td class="px-3 py-2 text-center font-bold bg-amber-50 text-amber-800">${item.remaining}</td>
             </tr>`).join("")
-          : `<tr><td colspan="3" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
+          : `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
       }
 
       // Tampilkan tombol Reset hanya untuk ADMIN
@@ -1050,6 +1072,8 @@
                     qty: qtyNum,
                     metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
                     packing: String(qtyNum),
+                    shipped: "0",
+                    remaining: String(qtyNum),
                     notes
                   });
                 }
@@ -1087,6 +1111,8 @@
         "ACC": r.acc,
         "UPH": r.uph,
         "PACKING": r.packing,
+        "LOADED": parseNum(r.shipped),
+        "PENDING": parseNum(autoCalculateRemaining(r)),
         "KETERANGAN": cleanNotes(r.notes)
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
