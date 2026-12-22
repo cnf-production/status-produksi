@@ -643,6 +643,12 @@
         const digits = clean.replace(/^(PI|PO)/, "");
         if (digits.length >= 6) keys.add(digits);
       });
+      // Tangkap juga nomor PI murni tanpa awalan PI/PO (misal: 13260817 atau 121260736)
+      const numMatches = raw.match(/\b\d{6,}\b/g) || [];
+      numMatches.forEach(n => {
+        keys.add(n);
+        keys.add("PI" + n);
+      });
       return Array.from(keys);
     }
 
