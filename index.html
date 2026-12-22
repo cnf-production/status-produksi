@@ -1232,6 +1232,7 @@
 
             const clientLabel = getClientDisplayLabel(row);
             const poDisplay = cleanPO(row.po) || "-";
+            const poEditable = canEditField("stuffing");
 
             const qcEditable = canEditField("qcStatus");
             const qcVal = row.qcStatus || "";
@@ -1244,7 +1245,13 @@
             html += `<tr class="group hover:bg-slate-50 transition">
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[135px] md:max-w-[135px] md:truncate" title="${clientLabel}">${clientLabel}</td>
               <td class="px-3 py-2 text-center whitespace-nowrap md:sticky md:left-[135px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[110px] md:max-w-[110px]">${stuffBadge}</td>
-              <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[160px] md:max-w-[160px] md:truncate" title="${poDisplay}">${poDisplay}</td>
+              <td class="px-2 py-1.5 font-medium text-slate-800 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[160px] md:max-w-[160px]" title="${poDisplay}">
+                ${poEditable
+                  ? `<input type="text" value="${poDisplay}" onchange="updateField('${row.id}', 'po', cleanPO(this.value))"
+                      class="w-full px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-slate-900 bg-transparent focus:bg-white text-xs font-medium text-slate-800 focus:outline-none" />`
+                  : `<span class="block truncate px-1">${poDisplay}</span>`
+                }
+              </td>
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[405px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate" title="${row.sku}">${row.sku}</td>
               <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900 md:sticky md:left-[525px] md:z-10 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-200 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]">${row.qty}</td>
               ${stageFields.map(f => {
