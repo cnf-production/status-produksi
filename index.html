@@ -49,13 +49,6 @@
           <span id="picBadgeText">Mode Lihat Saja</span>
         </button>
 
-        <!-- Tombol Simpan Manual (Muncul saat PIC/ADMIN login) -->
-        <button id="btnManualSave" onclick="manualSaveData()"
-                class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
-          <i data-lucide="save" class="w-3.5 h-3.5"></i>
-          <span id="btnManualSaveText">Simpan Data</span>
-        </button>
-
         <button onclick="exportToExcel()"
                 class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-900 hover:bg-slate-200 transition">
           <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
@@ -141,7 +134,7 @@
             Rekap Per Barang (SKU)
           </button>
           <button id="tab-import" onclick="switchTab('import')"
-                  class="hidden whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                  class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
             Tambah Data / Import PO
           </button>
         </div>
@@ -161,6 +154,13 @@
             <option value="ALL">Semua Bulan Stuffing</option>
           </select>
 
+          <select id="statusFilter" onchange="renderAll()"
+                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <option value="ALL">Semua Status</option>
+            <option value="PENDING">Masih Pending (&gt; 0)</option>
+            <option value="LOADED">Sudah Terkirim (Pending 0)</option>
+          </select>
+
           <button onclick="toggleGroupPO()" id="groupBtn"
                   class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white hover:bg-slate-50 transition">
             Grup: Per Bulan & PO
@@ -173,7 +173,7 @@
 
         <!-- Tabel PO -->
         <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-xs text-left border-collapse min-w-[1280px]">
+          <table class="w-full text-xs text-left border-collapse min-w-[1260px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
               <tr>
                 <th class="px-3 py-3 font-semibold">Klien</th>
@@ -218,7 +218,7 @@
         </div>
       </div>
 
-      <!-- PANEL 3: TAMBAH DATA / IMPORT PO (KHUSUS ADMIN & EXIM) -->
+      <!-- PANEL 3: TAMBAH DATA / IMPORT PO -->
       <div id="panel-import" class="p-4 hidden space-y-5">
 
         <!-- Import Multi Excel -->
@@ -275,6 +275,7 @@
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    // TEMPELKAN konfigurasi proyek Firebase Anda di bawah ini untuk mengaktifkan real-time di GitHub Pages
     const MANUAL_FIREBASE_CONFIG = {
       apiKey: "AIzaSyDpxliNDqMbEaI5BlQyDng4we--O2z4m18",
       authDomain: "status-produksi.firebaseapp.com",
@@ -313,6 +314,8 @@
             try {
               await signInAnonymously(auth);
             } catch (authErr) {
+              // Fallback: jika Anonymous Auth belum aktif / propagasi belum selesai,
+              // lanjutkan koneksi Firestore dalam test mode agar tidak macet.
               if (authErr && authErr.code === "auth/configuration-not-found") {
                 console.warn("Anonymous Auth belum aktif, mencoba koneksi Firestore langsung...");
               } else {
@@ -338,7 +341,6 @@
             } catch (err) {
               console.error("Gagal menyimpan ke cloud:", err);
               setCloudStatus("Gagal Simpan", "bg-rose-500");
-              throw err;
             }
           };
 
@@ -391,19 +393,20 @@
     const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
 
     const PIC_CONFIG = {
-      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["stuffing", "metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qcStatus", "notes"] },
+      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qcStatus", "notes"] },
       "1111": { role: "MANUF", label: "PIC: MANUF", fields: ["manuf"] },
       "2222": { role: "S1", label: "PIC: S1", fields: ["s1"] },
       "3333": { role: "S2F", label: "PIC: S2/F", fields: ["s2f"] },
       "4444": { role: "METAL_MARBLE", label: "PIC: METAL & MARBLE", fields: ["metal", "marmer"] },
       "5555": { role: "ACC_PACKING", label: "PIC: ACC & PACKING", fields: ["acc", "packing", "notes"] },
       "6666": { role: "UPH", label: "PIC: UPH", fields: ["uph"] },
-      "7777": { role: "EXIM", label: "PIC: EXIM", fields: ["stuffing", "shipped", "notes"] },
+      "7777": { role: "EXIM", label: "PIC: EXIM", fields: ["shipped", "notes"] },
       "8888": { role: "QC", label: "PIC: QC", fields: ["qcStatus", "notes"] }
     };
 
     const INITIAL_DATA = [];
 
+    // Fungsi penyimpanan data utama (localStorage)
     function loadData() {
       try {
         const s = localStorage.getItem(STORAGE_KEY);
@@ -428,35 +431,6 @@
       }
       if (msg) showToast(msg);
       renderAll();
-    }
-
-    async function manualSaveData() {
-      const btn = document.getElementById("btnManualSave");
-      const textEl = document.getElementById("btnManualSaveText");
-      if (!btn || !textEl) return;
-
-      btn.disabled = true;
-      textEl.textContent = "Menyimpan...";
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
-        if (typeof window.cloudSaveState === "function") {
-          await window.cloudSaveState();
-        }
-        textEl.textContent = "Tersimpan!";
-        showToast("Semua perubahan berhasil disimpan ke server");
-        setTimeout(() => {
-          textEl.textContent = "Simpan Data";
-          btn.disabled = false;
-        }, 2000);
-      } catch (err) {
-        console.error("Gagal menyimpan manual:", err);
-        textEl.textContent = "Gagal Simpan";
-        showToast("Gagal menyimpan ke server. Cek koneksi internet Anda.");
-        setTimeout(() => {
-          textEl.textContent = "Simpan Data";
-          btn.disabled = false;
-        }, 2500);
-      }
     }
 
     function showToast(msg) {
@@ -509,12 +483,14 @@
       if (/STOCK\s*FRAME/i.test(s)) {
         s = s.replace(/STOCK\s*FRAME/gi, "").replace(/^\s*\|\s*|\s*\|\s*$/g, "").trim();
       }
+      // Hapus keterangan yang hanya berupa angka urut (misal: 1, 2, 3, ..., 23)
       if (/^\d+$/.test(s)) {
         return "";
       }
       return s;
     }
 
+    // State global aplikasi
     var productionData = loadData();
     let activePIC = null;
     let activeTab = "po";
@@ -524,10 +500,6 @@
     function canEditField(field) {
       if (!activePIC) return false;
       return activePIC.fields.includes(field);
-    }
-
-    function canImportPO() {
-      return Boolean(activePIC && (activePIC.role === "ADMIN" || activePIC.role === "EXIM"));
     }
 
     function parseNum(v) {
@@ -563,6 +535,7 @@
       return "";
     }
 
+    // Peta jadwal Stuffing & Tujuan (SUNPAN) dari file Container Planning
     const STUFFING_MAP_KEY = "cnf_stuffing_map_v1";
     const DEST_MAP_KEY = "cnf_dest_map_v1";
     var stuffingMap = loadStuffingMap();
@@ -621,6 +594,7 @@
             synced++;
           }
         }
+        // Sinkronkan tujuan HOUSTON / TORONTO / TORONTO SAMPLE untuk SUNPAN dari Container Plan
         if (row.client === "SUNPAN" && (!row.dest || row.dest === "-")) {
           const foundDest = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
           if (foundDest && foundDest !== "-") {
@@ -681,7 +655,8 @@
       return diffDays <= 14;
     }
 
-    const MIN_STUFFING_DATE = new Date(2026, 11, 1);
+    // Batas minimal jadwal stuffing: hanya tampilkan mulai Desember 2026 ke atas
+    const MIN_STUFFING_DATE = new Date(2026, 11, 1); // 1 Des 2026
 
     function isBeforeCutoffStuffing(stuffingStr) {
       const s = String(stuffingStr || "").trim();
@@ -716,10 +691,6 @@
     }
 
     function switchTab(tab) {
-      if (tab === "import" && !canImportPO()) {
-        showToast("Hanya ADMIN dan EXIM yang dapat mengakses Import PO.");
-        return;
-      }
       activeTab = tab;
       ["po", "sku", "import"].forEach(t => {
         const panel = document.getElementById("panel-" + t);
@@ -752,8 +723,10 @@
 
     function getFilteredData() {
       const monthEl = document.getElementById("monthFilter");
+      const statusEl = document.getElementById("statusFilter");
       const searchEl = document.getElementById("searchInput");
       const monthVal = monthEl ? monthEl.value : "ALL";
+      const statusVal = statusEl ? statusEl.value : "ALL";
       const q = (searchEl ? searchEl.value : "").toLowerCase().trim();
 
       return productionData.filter(row => {
@@ -763,6 +736,11 @@
         const filterClientNorm = String(clientFilter || "").toUpperCase().replace(/\s+/g, "");
         if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
         if (monthVal !== "ALL" && getMonthLabel(row.stuffing) !== monthVal) return false;
+        if (statusVal !== "ALL") {
+          const rem = parseNum(autoCalculateRemaining(row));
+          if (statusVal === "PENDING" && rem <= 0) return false;
+          if (statusVal === "LOADED" && rem > 0) return false;
+        }
         if (q) {
           const hay = [row.client, row.dest, row.stuffing, row.po, row.sku, row.qcStatus, cleanNotes(row.notes)].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
@@ -829,6 +807,7 @@
         filtered.sort((a, b) => getMonthSortValue(getMonthLabel(a.stuffing)) - getMonthSortValue(getMonthLabel(b.stuffing)));
       }
 
+      // Update KPI
       const poSet = new Set(filtered.map(r => r.po));
       const skuSet = new Set(filtered.map(r => r.sku));
       const clientSet = new Set(filtered.map(r => r.client));
@@ -842,6 +821,7 @@
       document.getElementById("kpiSkus").textContent = `${skuSet.size} SKU`;
       document.getElementById("kpiClients").textContent = `${clientSet.size} Klien`;
 
+      // Render Tabel PO
       const tbody = document.getElementById("poTableBody");
       if (tbody) {
         if (!filtered.length) {
@@ -861,21 +841,18 @@
             }
 
             const urgent = isUrgentStuffing(row.stuffing);
-            const stuffingEditable = canEditField("stuffing");
-            const stuffCell = stuffingEditable
-              ? `<input type="text" value="${row.stuffing || ""}" placeholder="dd-Mmm-yy"
-                  onchange="updateField('${row.id}', 'stuffing', this.value)"
-                  class="w-24 text-center px-1.5 py-1 rounded-lg border text-[10px] font-bold ${
-                    urgent ? "border-rose-300 bg-rose-50 text-rose-700 focus:ring-2 focus:ring-rose-500" : "border-blue-300 bg-white text-slate-800 focus:ring-2 focus:ring-blue-600"
-                  }" />`
-              : (row.stuffing
-                ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${urgent ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}">${row.stuffing}${urgent ? " (URGENT)" : ""}</span>`
-                : `<span class="text-slate-300">-</span>`);
+            const stuffBadge = row.stuffing
+              ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${urgent ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}">${row.stuffing}${urgent ? " (URGENT)" : ""}</span>`
+              : `<span class="text-slate-300">-</span>`;
 
             const clientLabel = getClientDisplayLabel(row);
 
             const shippedEditable = canEditField("shipped");
             const remainingVal = autoCalculateRemaining(row);
+            const isDoneLoaded = parseNum(remainingVal) === 0;
+            const pendingClass = isDoneLoaded
+              ? "bg-emerald-100 text-emerald-800"
+              : "bg-amber-50 text-amber-800";
             const qcEditable = canEditField("qcStatus");
             const qcVal = row.qcStatus || "";
             const qcClass =
@@ -886,7 +863,7 @@
 
             html += `<tr class="hover:bg-slate-50 transition">
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${clientLabel}</td>
-              <td class="px-2 py-1.5 text-center whitespace-nowrap">${stuffCell}</td>
+              <td class="px-3 py-2 text-center whitespace-nowrap">${stuffBadge}</td>
               <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">${row.po}</td>
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${row.sku}</td>
               <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900">${row.qty}</td>
@@ -908,7 +885,7 @@
                     shippedEditable ? "border-blue-300 bg-white text-blue-800 focus:ring-2 focus:ring-blue-600" : "border-transparent bg-transparent text-blue-700"
                   }" />
               </td>
-              <td class="px-2 py-2 text-center font-extrabold bg-amber-50 text-amber-800">${remainingVal}</td>
+              <td class="px-2 py-2 text-center font-extrabold ${pendingClass}">${remainingVal}</td>
               <td class="px-1.5 py-1.5 text-center bg-purple-50/40">
                 <select ${qcEditable ? "" : "disabled"}
                   onchange="updateField('${row.id}', 'qcStatus', this.value)"
@@ -932,6 +909,7 @@
         }
       }
 
+      // Render Rekap Per SKU
       const skuBody = document.getElementById("skuTableBody");
       if (skuBody) {
         const map = {};
@@ -955,24 +933,6 @@
           : `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
       }
 
-      // Tampilkan tombol Simpan Data untuk semua PIC/ADMIN yang login
-      const btnSave = document.getElementById("btnManualSave");
-      if (btnSave) {
-        const isLoggedIn = Boolean(activePIC);
-        btnSave.classList.toggle("hidden", !isLoggedIn);
-        btnSave.classList.toggle("flex", isLoggedIn);
-      }
-
-      // Tampilkan tab Tambah Data / Import PO hanya untuk ADMIN & EXIM
-      const tabImportBtn = document.getElementById("tab-import");
-      const allowedImport = canImportPO();
-      if (tabImportBtn) {
-        tabImportBtn.classList.toggle("hidden", !allowedImport);
-      }
-      if (!allowedImport && activeTab === "import") {
-        switchTab("po");
-      }
-
       // Tampilkan tombol Reset hanya untuk ADMIN
       const resetBtn = document.getElementById("resetBtn");
       if (resetBtn) {
@@ -985,12 +945,6 @@
     }
 
     async function handleExcelImport(event) {
-      if (!canImportPO()) {
-        showToast("Hanya ADMIN dan EXIM yang dapat mengimport PO.");
-        event.target.value = "";
-        return;
-      }
-
       const files = Array.from(event.target.files || []);
       if (!files.length || typeof XLSX === "undefined") return;
 
@@ -1008,6 +962,7 @@
             const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
             if (!matrix || matrix.length === 0) continue;
 
+            // 1. Deteksi format CONTAINER PLANNING (NOTIFY PARTY & PI NUMBER)
             let planHeaderIdx = -1;
             for (let r = 0; r < Math.min(matrix.length, 30); r++) {
               const rowU = matrix[r].map(c => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
@@ -1036,6 +991,7 @@
 
                 const piText = iPI !== -1 ? String(rowArr[iPI] || "").trim() : "";
                 if (!piText && rawNotify.toUpperCase().includes("TOTAL")) continue;
+                // Lewati pesanan lokal seperti GRANDOME, SHOWROOM, dll.
                 if (rawNotify.toUpperCase().includes("GRANDOME") || rawNotify.toUpperCase().includes("SHOWROOM") || piText.toUpperCase().includes("SHOWROOM") || rawNotify.toUpperCase().includes("VIVERE")) continue;
 
                 const client = normalizeClientName(rawNotify);
@@ -1045,6 +1001,7 @@
                   else if (lastDest && lastDest !== "-") dest = lastDest;
                 }
                 const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
+                // Simpan jadwal Stuffing & Tujuan ke peta pencocokan berdasarkan nomor PI / PO
                 if (piText) {
                   extractPIKeys(piText).forEach(k => {
                     if (stuff && !isBeforeCutoffStuffing(stuff)) stuffingMap[k] = stuff;
@@ -1054,12 +1011,14 @@
                   });
                 }
 
+                // Skip baris lokal (GRANDOME, SHOWROOM, VIVERE) dan tidak perlu buat baris kosong QTY 0
                 if (/GRANDOME|SHOWROOM|VIVERE/i.test(rawNotify + " " + piText)) continue;
                 totalImported++;
               }
               continue;
             }
 
+            // 2. Deteksi format Working Order / PO / SKU (header di tengah sheet)
             let metaClient = "", metaPO = "", metaWO = "", metaStuffing = "", headerRowIdx = -1;
             for (let r = 0; r < Math.min(matrix.length, 30); r++) {
               const rowArr = matrix[r].map(c => String(c ?? "").trim());
@@ -1100,6 +1059,7 @@
               for (let r = headerRowIdx + 1; r < matrix.length; r++) {
                 const rowArr = matrix[r];
                 const joinedU = rowArr.join(" ").toUpperCase();
+                // Berhenti total jika sudah masuk bagian GRAND TOTAL / tanda tangan di bawah tabel
                 if (
                   joinedU.includes("GRAND TOTAL") ||
                   joinedU.includes("TOTAL CBM") ||
@@ -1110,10 +1070,12 @@
                   break;
                 }
                 const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
+                // Lewati baris kosong atau nama tanda tangan dalam kurung seperti "( Totok )"
                 if (!codeVal || /^\(.*\)$/.test(codeVal)) continue;
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
+                // Lewati baris tanpa QTY (0)
                 if (qtyNum <= 0) continue;
                 const rawNotes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
                 const notes = cleanNotes(rawNotes);
@@ -1123,9 +1085,12 @@
                 const dest = normalizeDest(client, destRaw);
                 const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
 
+                // Buang jadwal stuffing bulan November 2026 ke bawah
                 if (isBeforeCutoffStuffing(resolvedStuffing)) continue;
+                // Buang pesanan lokal (GRANDOME, SHOWROOM, VIVERE)
                 if (/GRANDOME|SHOWROOM|VIVERE/i.test([metaClient, poCombined, codeVal, rawNotes].join(" "))) continue;
 
+                // Anti-duplikat: cek apakah PO/PI + SKU yang sama sudah ada
                 const dupKeyPo = String(poCombined || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                 const dupKeySku = String(codeVal || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                 const existingRow = productionData.find(x =>
@@ -1201,6 +1166,7 @@
       XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
     }
 
+    // Modal Login
     function openLoginModal() {
       document.getElementById("loginError").classList.add("hidden");
       document.getElementById("pinInput").value = "";
@@ -1233,6 +1199,7 @@
       renderAll();
     }
 
+    // Modal Reset
     function openResetModal() {
       if (!activePIC || activePIC.role !== "ADMIN") {
         showToast("Hanya ADMIN yang dapat mereset data.");
