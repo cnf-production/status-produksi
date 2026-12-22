@@ -1266,7 +1266,16 @@
           return stuffingSortMode === "ASC" ? (da - db) : (db - da);
         });
       } else if (groupByPO) {
-        filtered.sort((a, b) => getMonthSortValue(getMonthLabel(a.stuffing)) - getMonthSortValue(getMonthLabel(b.stuffing)));
+        filtered.sort((a, b) => {
+          const monthDiff = getMonthSortValue(getMonthLabel(a.stuffing)) - getMonthSortValue(getMonthLabel(b.stuffing));
+          if (monthDiff !== 0) return monthDiff;
+          const da = parseStuffingDate(a.stuffing);
+          const db = parseStuffingDate(b.stuffing);
+          if (!da && !db) return 0;
+          if (!da) return 1;
+          if (!db) return -1;
+          return da - db;
+        });
       }
 
       const poSet = new Set(filtered.map(r => r.po));
