@@ -427,6 +427,7 @@
                 if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
                 if (d.destMap) window.destMap = JSON.parse(d.destMap);
                 if (d.poMap) window.poMap = JSON.parse(d.poMap);
+                if (typeof window.syncStuffingFromPlan === "function") window.syncStuffingFromPlan();
                 if (typeof window.renderAll === "function") window.renderAll();
                 setCloudStatus("Real-Time Aktif", "bg-emerald-400");
               } catch (err) {
@@ -1292,7 +1293,9 @@
                 : `<span class="text-slate-300">-</span>`);
 
             const clientLabel = getClientDisplayLabel(row);
-            const poDisplay = cleanPO(row.po) || "-";
+            const rawPoCleaned = cleanPO(row.po);
+            const fullPoFromPlan = (!rawPoCleaned.includes("/")) ? findFullPOFromPlan(row.po) : "";
+            const poDisplay = fullPoFromPlan || rawPoCleaned || "-";
             const poEditable = canEditField("stuffing");
 
             const qcEditable = canEditField("qcStatus");
