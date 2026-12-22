@@ -406,6 +406,7 @@
                 productionData: JSON.stringify(window.productionData || []),
                 stuffingMap: JSON.stringify(window.stuffingMap || {}),
                 destMap: JSON.stringify(window.destMap || {}),
+                poMap: JSON.stringify(window.poMap || {}),
                 updatedAt: Date.now()
               });
               setCloudStatus("Real-Time Aktif", "bg-emerald-400");
@@ -425,6 +426,7 @@
                 if (d.productionData) window.productionData = JSON.parse(d.productionData);
                 if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
                 if (d.destMap) window.destMap = JSON.parse(d.destMap);
+                if (d.poMap) window.poMap = JSON.parse(d.poMap);
                 if (typeof window.renderAll === "function") window.renderAll();
                 setCloudStatus("Real-Time Aktif", "bg-emerald-400");
               } catch (err) {
@@ -661,8 +663,10 @@
 
     const STUFFING_MAP_KEY = "cnf_stuffing_map_v1";
     const DEST_MAP_KEY = "cnf_dest_map_v1";
+    const PO_MAP_KEY = "cnf_po_map_v1";
     var stuffingMap = loadStuffingMap();
     var destMap = loadDestMap();
+    var poMap = loadPoMap();
 
     function loadStuffingMap() {
       try {
@@ -692,22 +696,36 @@
       } catch (e) {}
     }
 
-    function findDestFromPlan(poText) {
+    function loadPoMap() {
+      try {
+        const s = localStorage.getItem(PO_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function savePoMap() {
+      try {
+        localStorage.setItem(PO_MAP_KEY, JSON.stringify(poMap));
+      } catch (e) {}
+    }
+
+    function findFullPOFromPlan(poText) {
       const keys = extractPIKeys(poText);
       for (const k of keys) {
-        if (destMap[k]) return destMap[k];
+        if (poMap[k]) return poMap[k];
       }
       const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
-      for (const mk of Object.keys(destMap)) {
+      for (const mk of Object.keys(poMap)) {
         const mkDigits = mk.replace(/[^0-9]/g, "");
         if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
-          return destMap[mk];
+          return poMap[mk];
         }
       }
       return "";
     }
 
-    function syncStuffingFromPlan() {
+    function findDestFromPlan(poText) {
       let synced = 0;
       productionData.forEach(row => {
         if (!row.stuffing || row.stuffing === "-") {
@@ -717,10 +735,26 @@
             synced++;
           }
         }
+        const foundPO = findPOFromPlan(row.po);
+        if (foundPO && foundPO.includes("/")) {
+          const curClean = cleanPO(row.po);
+          if (!curClean.includes("/")) {
+            row.po = foundPO;
+            synced++;
+          }
+        }
         if (row.client === "SUNPAN" && (!row.dest || row.dest === "-")) {
           const foundDest = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
           if (foundDest && foundDest !== "-") {
             row.dest = foundDest;
+          }
+        }
+        const curPO = cleanPO(row.po);
+        if (!curPO.includes("/")) {
+          const fullPO = findFullPOFromPlan(row.po);
+          if (fullPO && fullPO.includes("/")) {
+            row.po = fullPO;
+            synced++;
           }
         }
       });
@@ -1422,10 +1456,14 @@
                 }
                 const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
                 if (piText) {
+                  const fullCleaned = cleanPO(piText);
                   extractPIKeys(piText).forEach(k => {
                     if (stuff) stuffingMap[k] = stuff;
                     if ((client === "SUNPAN" || rawNotify.toUpperCase().includes("SUNPAN")) && dest && dest !== "-") {
                       destMap[k] = dest;
+                    }
+                    if (fullCleaned && fullCleaned.includes("/")) {
+                      poMap[k] = fullCleaned;
                     }
                   });
                 }
@@ -1554,9 +1592,10 @@
 
       saveStuffingMap();
       saveDestMap();
+      savePoMap();
       const syncedCount = syncStuffingFromPlan();
       event.target.value = "";
-      const syncMsg = syncedCount > 0 ? ` • ${syncedCount} jadwal stuffing tersambung otomatis` : "";
+      const syncMsg = syncedCount > 0 ? ` • ${syncedCount} jadwal/PO tersambung otomatis` : "";
       saveData(`Berhasil import ${totalImported} baris dari ${files.length} file (${totalSheets} tab)${syncMsg}`);
       switchTab("po");
     }
@@ -1642,8 +1681,10 @@
       productionData = [];
       stuffingMap = {};
       destMap = {};
+      poMap = {};
       saveStuffingMap();
       saveDestMap();
+      savePoMap();
       closeResetModal();
       saveData("Data direset");
     }
