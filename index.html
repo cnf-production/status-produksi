@@ -147,7 +147,7 @@
         <!-- Filter Klien -->
         <div class="flex flex-wrap items-center gap-1.5 no-print" id="clientFilters"></div>
 
-        <!-- Filter Rentang Tanggal, Status & Pencarian -->
+        <!-- Filter Rentang Tanggal & Pencarian -->
         <div class="flex flex-col sm:flex-row flex-wrap gap-2 no-print">
           <!-- Tombol Date dengan Popup Kalender Kustom -->
           <div class="relative">
@@ -158,21 +158,17 @@
               <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
             </button>
 
-            <!-- Hidden inputs tetap dipakai oleh getFilteredData() -->
             <input type="hidden" id="dateFrom" value="" />
             <input type="hidden" id="dateTo" value="" />
 
-            <!-- Popup Kalender Dark Mode mirip Windows -->
             <div id="datePopover" onclick="event.stopPropagation()"
                  class="hidden fixed sm:absolute left-1/2 sm:left-0 top-1/2 sm:top-auto -translate-x-1/2 sm:translate-x-0 -translate-y-1/2 sm:translate-y-0 sm:mt-2 w-72 bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4 z-50 select-none">
-              <!-- Header Hari & Tanggal Dipilih -->
               <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
                 <p id="calSelectedInfo" class="text-xs font-semibold text-slate-200">Pilih rentang tanggal</p>
                 <button type="button" onclick="toggleDatePopover()"
                         class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 text-xs">&times;</button>
               </div>
 
-              <!-- Navigasi Bulan -->
               <div class="flex items-center justify-between mb-3">
                 <span id="calMonthYear" class="text-sm font-bold text-white">December 2026</span>
                 <div class="flex items-center gap-1">
@@ -183,15 +179,12 @@
                 </div>
               </div>
 
-              <!-- Nama Hari -->
               <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-slate-400 mb-1.5">
                 <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
               </div>
 
-              <!-- Grid Tanggal -->
               <div id="calGrid" class="grid grid-cols-7 gap-y-1 text-center text-xs"></div>
 
-              <!-- Footer Aksi -->
               <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
                 <button type="button" onclick="clearDateRange()"
                         class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 transition">Reset</button>
@@ -206,10 +199,10 @@
                  class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
-        <!-- Tabel PO -->
-        <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
+        <!-- Tabel PO (Sticky Header + Scrollbar Horizontal selalu kelihatan) -->
+        <div class="table-scroll overflow-auto max-h-[68vh] rounded-xl border border-slate-200">
           <table class="w-full text-xs text-left border-collapse min-w-[1260px]">
-            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
+            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px] sticky top-0 z-10">
               <tr>
                 <th class="px-3 py-3 font-semibold">Klien</th>
                 <th id="thStuffing" onclick="toggleStuffingSort()" title="Klik untuk urutkan tanggal stuffing"
@@ -264,8 +257,6 @@
 
       <!-- PANEL 3: TAMBAH DATA / IMPORT PO -->
       <div id="panel-import" class="p-4 hidden space-y-5">
-
-        <!-- Import Multi Excel -->
         <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50 hover:border-slate-500 transition">
           <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleExcelImport(event)" />
           <label for="excelFileInput" class="cursor-pointer flex flex-col items-center gap-2">
@@ -351,6 +342,7 @@
       </div>
     </div>
   </div>
+
   <!-- Firebase SDK untuk Sinkronisasi Real-Time -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -443,13 +435,11 @@
             },
             (err) => {
               if (err && err.code === "permission-denied") {
-                console.warn("Akses Firestore ditolak: pastikan Rules sudah diubah ke allow read, write: if true; lalu klik Publish.");
                 setCloudStatus("Izin Firestore Ditolak", "bg-rose-500");
                 if (typeof showToast === "function") {
                   showToast("Buka Firebase Firestore → tab Rules → ubah ke allow read, write: if true; lalu Publish.");
                 }
               } else {
-                console.warn("Koneksi cloud terputus:", err);
                 setCloudStatus("Koneksi Terputus", "bg-rose-500");
               }
             }
@@ -483,91 +473,7 @@
       "8888": { role: "QC", label: "PIC: QC", fields: ["qcStatus", "notes"] }
     };
 
-    const INITIAL_DATA = [
-      // --- FOTO 1: PHILLIPS SCOTT #220 ---
-      { id: "pb_1", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "CMC142", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "12", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_2", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "PS13", qty: 20, metal: "0", marmer: "0", manuf: "20", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "20", qcStatus: "", notes: "" },
-      { id: "pb_3", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "PS13", qty: 10, metal: "0", marmer: "0", manuf: "10", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "10", qcStatus: "", notes: "" },
-      { id: "pb_4", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "PS30", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "12", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_5", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "CMC130", qty: 24, metal: "0", marmer: "0", manuf: "0", s1: "24", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "24", qcStatus: "", notes: "" },
-      { id: "pb_6", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "PS07", qty: 24, metal: "0", marmer: "0", manuf: "0", s1: "24", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "24", qcStatus: "", notes: "" },
-      { id: "pb_7", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "PS02", qty: 12, metal: "0", marmer: "0", manuf: "12", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_8", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "CMC135", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "2", s2f: "10", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_9", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "CMC135", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "12", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_10", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#220", sku: "CFC242", qty: 18, metal: "0", marmer: "0", manuf: "0", s1: "18", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "18", qcStatus: "", notes: "" },
-
-      // --- FOTO 1: BARKER ---
-      { id: "pb_11", client: "BARKER", dest: "-", stuffing: "", po: "-", sku: "BLANES214-150", qty: 22, metal: "0", marmer: "0", manuf: "0", s1: "22", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "22", qcStatus: "", notes: "" },
-      { id: "pb_12", client: "BARKER", dest: "-", stuffing: "", po: "-", sku: "BLANES220", qty: 22, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "22", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "22", qcStatus: "", notes: "" },
-      { id: "pb_13", client: "BARKER", dest: "-", stuffing: "", po: "-", sku: "BLANES244", qty: 22, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "22", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "22", qcStatus: "", notes: "" },
-      { id: "pb_14", client: "BARKER", dest: "-", stuffing: "", po: "-", sku: "LED120", qty: 22, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "22", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "22", qcStatus: "", notes: "" },
-
-      // --- FOTO 1: PHILLIPS SCOTT #221 ---
-      { id: "pb_15", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#221", sku: "CMC130", qty: 24, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "24", qcStatus: "", notes: "" },
-      { id: "pb_16", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#221", sku: "CMC125", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_17", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#221", sku: "CMC123", qty: 15, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "15", qcStatus: "", notes: "" },
-      { id: "pb_18", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#221", sku: "MNC01", qty: 24, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "24", qcStatus: "", notes: "" },
-      { id: "pb_19", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#221", sku: "CMC127", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_20", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#221", sku: "CMC144", qty: 18, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "18", qcStatus: "", notes: "" },
-      { id: "pb_21", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#221", sku: "PS33", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_22", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#221", sku: "PS40", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-
-      // --- FOTO 2: SUNPAN PI...533 ---
-      { id: "pb_23", client: "SUNPAN", dest: "-", stuffing: "", po: "PI...533", sku: "PROXIMA220", qty: 20, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "20", qcStatus: "", notes: "" },
-      { id: "pb_24", client: "SUNPAN", dest: "-", stuffing: "", po: "PI...533", sku: "VEL353", qty: 34, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "34", qcStatus: "", notes: "" },
-      { id: "pb_25", client: "SUNPAN", dest: "-", stuffing: "", po: "PI...533", sku: "PROXIMA245", qty: 20, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "20", qcStatus: "", notes: "" },
-      { id: "pb_26", client: "SUNPAN", dest: "-", stuffing: "", po: "PI...533", sku: "SCULPTOR424", qty: 24, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "24", qcStatus: "", notes: "" },
-
-      // --- FOTO 2: SAPSA BEDDING ---
-      { id: "pb_27", client: "SAPSA BEDDING", dest: "-", stuffing: "", po: "-", sku: "CWHP377-HL", qty: 16, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "16", packing: "0", shipped: "0", remaining: "16", qcStatus: "", notes: "" },
-      { id: "pb_28", client: "SAPSA BEDDING", dest: "-", stuffing: "", po: "-", sku: "CWHP347", qty: 20, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "20", packing: "0", shipped: "0", remaining: "20", qcStatus: "", notes: "" },
-      { id: "pb_29", client: "SAPSA BEDDING", dest: "-", stuffing: "", po: "-", sku: "CWHP378", qty: 16, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "16", packing: "0", shipped: "0", remaining: "16", qcStatus: "", notes: "" },
-
-      // --- FOTO 2: PATINA 401-02 ---
-      { id: "pb_30", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "CFC245", qty: 4, metal: "0", marmer: "0", manuf: "1", s1: "0", s2f: "3", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "4", qcStatus: "", notes: "Moslihan 22/12" },
-      { id: "pb_31", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "CFC244", qty: 4, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "4", shipped: "0", remaining: "4", qcStatus: "", notes: "" },
-      { id: "pb_32", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "CFC242", qty: 14, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "14", shipped: "0", remaining: "14", qcStatus: "", notes: "" },
-      { id: "pb_33", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "CFC165", qty: 20, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "17", acc: "0", uph: "3", packing: "0", shipped: "0", remaining: "20", qcStatus: "", notes: "" },
-      { id: "pb_34", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "CFC164", qty: 4, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "4", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "4", qcStatus: "", notes: "" },
-      { id: "pb_35", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "CWHP240-30", qty: 7, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "7", packing: "0", shipped: "0", remaining: "7", qcStatus: "", notes: "" },
-      { id: "pb_36", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "CFC248", qty: 10, metal: "0", marmer: "0", manuf: "1", s1: "0", s2f: "0", acc: "1", uph: "0", packing: "8", shipped: "0", remaining: "10", qcStatus: "", notes: "Moslihan 22/12" },
-      { id: "pb_37", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "CFC250", qty: 4, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "4", shipped: "0", remaining: "4", qcStatus: "", notes: "" },
-      { id: "pb_38", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "MR159 (721)", qty: 2, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "2", shipped: "0", remaining: "2", qcStatus: "", notes: "" },
-      { id: "pb_39", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "MR159 (722)", qty: 2, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "2", shipped: "0", remaining: "2", qcStatus: "", notes: "" },
-      { id: "pb_40", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "COM122", qty: 3, metal: "0", marmer: "0", manuf: "0", s1: "1", s2f: "2", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "3", qcStatus: "", notes: "" },
-      { id: "pb_41", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "COM131", qty: 6, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "6", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "6", qcStatus: "", notes: "" },
-      { id: "pb_42", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "TOLEDO122", qty: 7, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "7", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "7", qcStatus: "", notes: "" },
-      { id: "pb_43", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "TOLEDO131", qty: 12, metal: "0", marmer: "0", manuf: "1", s1: "0", s2f: "11", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "Moslihan 22/12" },
-      { id: "pb_44", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "FON124", qty: 5, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "5", shipped: "0", remaining: "5", qcStatus: "", notes: "" },
-      { id: "pb_45", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "FON130", qty: 8, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "8", shipped: "0", remaining: "8", qcStatus: "", notes: "" },
-      { id: "pb_46", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "PDV365", qty: 5, metal: "0", marmer: "0", manuf: "0", s1: "1", s2f: "4", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "5", qcStatus: "", notes: "" },
-      { id: "pb_47", client: "PATINA", dest: "-", stuffing: "16-Dec-26", po: "401-02", sku: "MANOI", qty: 5, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "3", acc: "0", uph: "0", packing: "2", shipped: "0", remaining: "5", qcStatus: "", notes: "" },
-
-      // --- FOTO 3: PHILLIPS SCOTT #219 ---
-      { id: "pb_48", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "CFC242", qty: 50, metal: "0", marmer: "0", manuf: "0", s1: "27", s2f: "23", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "50", qcStatus: "", notes: "S1: 22+5" },
-      { id: "pb_49", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "PS60", qty: 8, metal: "0", marmer: "0", manuf: "0", s1: "1", s2f: "3", acc: "0", uph: "0", packing: "4", shipped: "0", remaining: "8", qcStatus: "", notes: "QTY: 5+3" },
-      { id: "pb_50", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "CWHP260", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "7", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_51", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "CMC134", qty: 9, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "2", acc: "7", uph: "0", packing: "0", shipped: "0", remaining: "9", qcStatus: "", notes: "" },
-      { id: "pb_52", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "CMC134", qty: 10, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "10", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "10", qcStatus: "", notes: "" },
-      { id: "pb_53", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "PS43", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "1", s2f: "11", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-      { id: "pb_54", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "CMC130", qty: 35, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "35", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "35", qcStatus: "", notes: "" },
-      { id: "pb_55", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "PS13", qty: 24, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "20", acc: "0", uph: "0", packing: "4", shipped: "0", remaining: "24", qcStatus: "", notes: "" },
-      { id: "pb_56", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "PS13", qty: 2, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "2", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "2", qcStatus: "", notes: "" },
-      { id: "pb_57", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "PS13", qty: 14, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "10", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "14", qcStatus: "", notes: "" },
-      { id: "pb_58", client: "PHILLIPS SCOTT", dest: "-", stuffing: "", po: "#219", sku: "CMC156", qty: 12, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "12", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "12", qcStatus: "", notes: "" },
-
-      // --- FOTO 3: SUNPAN PI...529 ---
-      { id: "pb_59", client: "SUNPAN", dest: "-", stuffing: "", po: "PI...529", sku: "PROXIMA220", qty: 22, metal: "0", marmer: "0", manuf: "0", s1: "16", s2f: "0", acc: "0", uph: "0", packing: "6", shipped: "0", remaining: "22", qcStatus: "", notes: "S1: 9+7" },
-      { id: "pb_60", client: "SUNPAN", dest: "-", stuffing: "", po: "PI...529", sku: "VEL353", qty: 44, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "14", uph: "0", packing: "30", shipped: "0", remaining: "44", qcStatus: "", notes: "ACC 14M, PACK 30M" },
-      { id: "pb_61", client: "SUNPAN", dest: "-", stuffing: "", po: "PI...529", sku: "PROXIMA245", qty: 16, metal: "0", marmer: "0", manuf: "0", s1: "1", s2f: "5", acc: "0", uph: "0", packing: "10", shipped: "0", remaining: "16", qcStatus: "", notes: "" },
-      { id: "pb_62", client: "SUNPAN", dest: "-", stuffing: "", po: "PI...529", sku: "SCULPTOR424", qty: 20, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "10", shipped: "0", remaining: "20", qcStatus: "", notes: "" },
-
-      // --- FOTO 3: 2XL ---
-      { id: "pb_63", client: "2XL", dest: "-", stuffing: "", po: "-", sku: "KOMPAS367", qty: 18, metal: "0", marmer: "18", manuf: "0", s1: "0", s2f: "0", acc: "18", uph: "0", packing: "0", shipped: "0", remaining: "18", qcStatus: "", notes: "ACC 18B" },
-      { id: "pb_64", client: "2XL", dest: "-", stuffing: "", po: "-", sku: "TAURUS345", qty: 32, metal: "0", marmer: "32", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "32", qcStatus: "", notes: "" },
-      { id: "pb_65", client: "2XL", dest: "-", stuffing: "", po: "-", sku: "CWHP319", qty: 84, metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "84", packing: "0", shipped: "0", remaining: "84", qcStatus: "", notes: "" },
-      { id: "pb_66", client: "2XL", dest: "-", stuffing: "", po: "-", sku: "TAURUS426", qty: 26, metal: "0", marmer: "26", manuf: "26", s1: "0", s2f: "0", acc: "0", uph: "0", packing: "0", shipped: "0", remaining: "26", qcStatus: "", notes: "" }
-    ];
+    const INITIAL_DATA = [];
 
     function loadData() {
       try {
@@ -649,6 +555,15 @@
         return "";
       }
       return s;
+    }
+
+    function cleanPO(raw) {
+      return String(raw ?? "")
+        .replace(/\b20\d{2}\s*[-_/\s]*WEEK\b\s*\/?\s*/gi, "")
+        .replace(/\bWEEK\s*\d*\b\s*\/?\s*/gi, "")
+        .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
     var productionData = loadData();
@@ -842,11 +757,10 @@
       renderAll();
     }
 
-    // --- KUSTOM POPUP KALENDER (DATE PICKER) ---
     let calViewYear = 2026;
-    let calViewMonth = 11; // Desember (0-indexed)
-    let calStart = null;   // Date object
-    let calEnd = null;     // Date object
+    let calViewMonth = 11;
+    let calStart = null;
+    let calEnd = null;
 
     function toggleDatePopover() {
       const pop = document.getElementById("datePopover");
@@ -933,12 +847,10 @@
       const daysInPrev = new Date(calViewYear, calViewMonth, 0).getDate();
 
       let html = "";
-      // Tanggal bulan sebelumnya (redup)
       for (let i = firstDay - 1; i >= 0; i--) {
         html += `<span class="py-1.5 text-slate-600">${daysInPrev - i}</span>`;
       }
 
-      // Tanggal bulan aktif
       for (let d = 1; d <= daysInMonth; d++) {
         const cur = new Date(calViewYear, calViewMonth, d);
         cur.setHours(0, 0, 0, 0);
@@ -957,7 +869,6 @@
           class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${cls}">${d}</button>`;
       }
 
-      // Tanggal bulan berikutnya (redup) untuk melengkapi baris
       const totalCells = firstDay + daysInMonth;
       const rem = (7 - (totalCells % 7)) % 7;
       for (let i = 1; i <= rem; i++) {
@@ -967,7 +878,6 @@
       grid.innerHTML = html;
     }
 
-    // Tutup popup kalender jika klik di luar
     document.addEventListener("click", (e) => {
       const pop = document.getElementById("datePopover");
       const btn = document.getElementById("datePickerBtn");
@@ -976,7 +886,6 @@
       }
     });
 
-    // --- POPUP KALENDER EDIT TANGGAL STUFFING PER BARIS ---
     let editRowId = null;
     let editCalYear = 2026;
     let editCalMonth = 11;
@@ -1116,13 +1025,7 @@
       today.setHours(0, 0, 0, 0);
       d.setHours(0, 0, 0, 0);
       const diffDays = (d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
-      // Hanya tandai URGENT jika hari ini s/d 14 hari ke depan (bukan tanggal yang sudah lewat)
       return diffDays >= 0 && diffDays <= 14;
-    }
-
-    // Dinonaktifkan agar semua bulan stuffing (termasuk sebelum Desember 2026) tetap tampil dan tidak hilang
-    function isBeforeCutoffStuffing() {
-      return false;
     }
 
     function isLocalOrder(row) {
@@ -1173,13 +1076,6 @@
       renderAll();
     }
 
-    function toggleGroupPO() {
-      groupByPO = !groupByPO;
-      const btn = document.getElementById("groupBtn");
-      if (btn) btn.textContent = groupByPO ? "Grup: Per Bulan & PO" : "Grup: Nonaktif";
-      renderAll();
-    }
-
     function getFilteredData() {
       const fromEl = document.getElementById("dateFrom");
       const toEl = document.getElementById("dateTo");
@@ -1209,7 +1105,7 @@
           if (statusVal === "LOADED" && rem > 0) return false;
         }
         if (q) {
-          const hay = [row.client, row.dest, row.stuffing, row.po, row.sku, row.qcStatus, cleanNotes(row.notes)].join(" ").toLowerCase();
+          const hay = [row.client, row.dest, row.stuffing, cleanPO(row.po), row.sku, row.qcStatus, cleanNotes(row.notes)].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1227,15 +1123,6 @@
         row.remaining = autoCalculateRemaining(row);
       }
       saveData("Tersimpan");
-    }
-
-    function deleteRow(id) {
-      if (!activePIC || activePIC.role !== "ADMIN") {
-        showToast("Hanya ADMIN yang dapat menghapus baris.");
-        return;
-      }
-      productionData = productionData.filter(r => r.id !== id);
-      saveData("Baris dihapus");
     }
 
     function renderClientFilters() {
@@ -1278,7 +1165,7 @@
         });
       }
 
-      const poSet = new Set(filtered.map(r => r.po));
+      const poSet = new Set(filtered.map(r => cleanPO(r.po)));
       const skuSet = new Set(filtered.map(r => r.sku));
       const clientSet = new Set(filtered.map(r => r.client));
       const totalQty = filtered.reduce((s, r) => s + parseNum(r.qty), 0);
@@ -1339,6 +1226,7 @@
                 : `<span class="text-slate-300">-</span>`);
 
             const clientLabel = getClientDisplayLabel(row);
+            const poDisplay = cleanPO(row.po) || "-";
 
             const qcEditable = canEditField("qcStatus");
             const qcVal = row.qcStatus || "";
@@ -1351,7 +1239,7 @@
             html += `<tr class="hover:bg-slate-50 transition">
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${clientLabel}</td>
               <td class="px-3 py-2 text-center whitespace-nowrap">${stuffBadge}</td>
-              <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">${row.po}</td>
+              <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">${poDisplay}</td>
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${row.sku}</td>
               <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900">${row.qty}</td>
               ${stageFields.map(f => {
@@ -1556,7 +1444,7 @@
                 if (qtyNum <= 0) continue;
                 const rawNotes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
                 const notes = cleanNotes(rawNotes);
-                const poCombined = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || filePI || "-";
+                const poCombined = cleanPO([poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ")) || filePI || "-";
                 const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "LAINNYA";
                 const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined + " " + file.name + " " + sheetName + " " + rawNotes;
                 const dest = normalizeDest(client, destRaw);
@@ -1617,7 +1505,7 @@
       const rows = getFilteredData().map(r => ({
         "KLIEN": (r.client === "SUNPAN" && r.dest && r.dest !== "-") ? `${r.client} ${r.dest}` : r.client,
         "STUFFING": r.stuffing || "-",
-        "PO / PI": r.po,
+        "PO / PI": cleanPO(r.po) || "-",
         "CODE / SKU": r.sku,
         "QTY": parseNum(r.qty),
         "METAL": r.metal,
@@ -1689,13 +1577,13 @@
         closeResetModal();
         return;
       }
-      productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
+      productionData = [];
       stuffingMap = {};
       destMap = {};
       saveStuffingMap();
       saveDestMap();
       closeResetModal();
-      saveData("Data direset ke data papan tulis");
+      saveData("Data direset");
     }
 
     window.addEventListener("DOMContentLoaded", () => {
