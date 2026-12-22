@@ -49,6 +49,13 @@
           <span id="picBadgeText">Mode Lihat Saja</span>
         </button>
 
+        <!-- Tombol Simpan Data (Hanya muncul saat PIC / ADMIN login) -->
+        <button id="saveDataBtn" onclick="manualSaveData()"
+                class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i>
+          <span>Simpan Data</span>
+        </button>
+
         <button onclick="exportToExcel()"
                 class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-900 hover:bg-slate-200 transition">
           <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
@@ -230,6 +237,7 @@
                 </th>
                 <th class="px-2 py-3 font-semibold text-center w-28 bg-purple-900">QC STATUS</th>
                 <th class="px-3 py-3 font-semibold min-w-[150px]">Keterangan</th>
+                <th id="thSaveCol" class="hidden px-2 py-3 font-semibold text-center w-20 bg-emerald-800 sticky right-0 z-30">Aksi</th>
               </tr>
             </thead>
             <tbody id="poTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -502,6 +510,14 @@
       }
       if (msg) showToast(msg);
       renderAll();
+    }
+
+    function manualSaveData() {
+      if (!activePIC) {
+        showToast("Silakan login PIN PIC terlebih dahulu.");
+        return;
+      }
+      saveData("Semua perubahan berhasil disimpan!");
     }
 
     function showToast(msg) {
@@ -1191,6 +1207,36 @@
       saveData("Tersimpan");
     }
 
+    function saveRowNow(id) {
+      const tr = document.querySelector(`tr[data-row-id="${id}"]`);
+      if (tr) {
+        tr.querySelectorAll("input[data-field], select[data-field]").forEach(el => {
+          const field = el.getAttribute("data-field");
+          if (!field || el.disabled) return;
+          const row = productionData.find(r => r.id === id);
+          if (!row) return;
+          if (field === "po") {
+            row[field] = cleanPO(el.value);
+          } else if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"].includes(field)) {
+            const cleaned = String(el.value ?? "").replace(/[^0-9]/g, "");
+            row[field] = cleaned === "" ? "0" : cleaned;
+          } else {
+            row[field] = el.value;
+          }
+        });
+        const row = productionData.find(r => r.id === id);
+        if (row) {
+          if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].some(f => canEditField(f))) {
+            row.packing = autoCalculatePacking(row);
+          }
+          if (canEditField("shipped")) {
+            row.remaining = autoCalculateRemaining(row);
+          }
+        }
+      }
+      saveData("Baris tersimpan!");
+    }
+
     function renderClientFilters() {
       const wrap = document.getElementById("clientFilters");
       if (!wrap) return;
@@ -1245,9 +1291,14 @@
       document.getElementById("kpiClients").textContent = `${clientSet.size} Klien`;
 
       const tbody = document.getElementById("poTableBody");
+      const thSaveCol = document.getElementById("thSaveCol");
+      const showSaveCol = !!activePIC;
+      if (thSaveCol) thSaveCol.classList.toggle("hidden", !showSaveCol);
+
       if (tbody) {
+        const totalCols = showSaveCol ? 18 : 17;
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="17" class="text-center py-8 text-slate-400 text-xs">Tidak ada data yang cocok dengan filter.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center py-8 text-slate-400 text-xs">Tidak ada data yang cocok dengan filter.</td></tr>`;
         } else {
           let html = "";
           let lastGroup = "";
@@ -1258,7 +1309,7 @@
               const gKey = getMonthLabel(row.stuffing);
               if (gKey !== lastGroup) {
                 lastGroup = gKey;
-                html += `<tr class="bg-slate-100"><td colspan="17" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
+                html += `<tr class="bg-slate-100"><td colspan="${totalCols}" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
               }
             }
 
@@ -1288,30 +1339,12 @@
                       ? "bg-emerald-100 text-emerald-800"
                       : urgent
                         ? "bg-rose-100 text-rose-700"
-                        : "bg-slate-100 text-slate-700"
-                  }">${cleanStuffingText}${urgent ? " (URGENT)" : ""}</span>`
-                : `<span class="text-slate-300">-</span>`);
-
-            const clientLabel = getClientDisplayLabel(row);
-            const rawPoCleaned = cleanPO(row.po);
-            const fullPoFromPlan = (!rawPoCleaned.includes("/")) ? findFullPOFromPlan(row.po) : "";
-            const poDisplay = fullPoFromPlan || rawPoCleaned || "-";
-            const poEditable = canEditField("stuffing");
-
-            const qcEditable = canEditField("qcStatus");
-            const qcVal = row.qcStatus || "";
-            const qcClass =
-              qcVal === "APPROVED" ? "bg-emerald-100 text-emerald-800 border-emerald-300 font-extrabold" :
-              qcVal === "WAIT QC" ? "bg-amber-100 text-amber-800 border-amber-300 font-bold" :
-              qcVal === "REJECT" ? "bg-rose-100 text-rose-800 border-rose-300 font-bold" :
-              "bg-white text-slate-500 border-slate-200";
-
-            html += `<tr class="group hover:bg-slate-50 transition">
+            html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[135px] md:max-w-[135px] md:truncate" title="${clientLabel}">${clientLabel}</td>
               <td class="px-3 py-2 text-center whitespace-nowrap md:sticky md:left-[135px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[110px] md:max-w-[110px]">${stuffBadge}</td>
               <td class="px-2 py-1.5 font-medium text-slate-800 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[160px] md:max-w-[160px]" title="${poDisplay}">
                 ${poEditable
-                  ? `<input type="text" value="${poDisplay}" onchange="updateField('${row.id}', 'po', cleanPO(this.value))"
+                  ? `<input type="text" data-field="po" value="${poDisplay}" onchange="updateField('${row.id}', 'po', cleanPO(this.value))"
                       class="w-full px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-slate-900 bg-transparent focus:bg-white text-xs font-medium text-slate-800 focus:outline-none" />`
                   : `<span class="block truncate px-1">${poDisplay}</span>`
                 }
@@ -1321,33 +1354,45 @@
               ${stageFields.map(f => {
                 const editable = canEditField(f);
                 return `<td class="px-1.5 py-1.5 text-center">
-                  <input type="text" inputmode="numeric" pattern="[0-9]*" value="${row[f] ?? "0"}" ${editable ? "" : "disabled"}
-                    oninput="this.value=this.value.replace(/[^0-9]/g,'')"
-                    onchange="updateField('${row.id}', '${f}', this.value)"
-                    class="w-12 text-center py-1 rounded-lg border text-xs ${
-                      editable ? "border-slate-300 bg-white focus:ring-2 focus:ring-slate-900" : "border-transparent bg-transparent text-slate-600"
-                    }" />
+                  <div class="inline-flex items-center gap-1">
+                    <input type="text" data-field="${f}" inputmode="numeric" pattern="[0-9]*" value="${row[f] ?? "0"}" ${editable ? "" : "disabled"}
+                      oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+                      onchange="updateField('${row.id}', '${f}', this.value)"
+                      class="w-12 text-center py-1 rounded-lg border text-xs ${
+                        editable ? "border-slate-300 bg-white focus:ring-2 focus:ring-slate-900" : "border-transparent bg-transparent text-slate-600"
+                      }" />
+                    ${editable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan"
+                      class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                  </div>
                 </td>`;
               }).join("")}
               <td class="px-2 py-2 text-center font-extrabold bg-emerald-50 text-emerald-800">
-                <input type="text" inputmode="numeric" pattern="[0-9]*" value="${row.packing ?? "0"}" ${packingEditable ? "" : "disabled"}
-                  oninput="this.value=this.value.replace(/[^0-9]/g,'')"
-                  onchange="updateField('${row.id}', 'packing', this.value)"
-                  class="w-14 text-center py-1 rounded-lg border text-xs font-extrabold ${
-                    packingEditable ? "border-emerald-300 bg-white text-emerald-800 focus:ring-2 focus:ring-emerald-600" : "border-transparent bg-transparent text-emerald-800"
-                  }" />
+                <div class="inline-flex items-center gap-1">
+                  <input type="text" data-field="packing" inputmode="numeric" pattern="[0-9]*" value="${row.packing ?? "0"}" ${packingEditable ? "" : "disabled"}
+                    oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+                    onchange="updateField('${row.id}', 'packing', this.value)"
+                    class="w-14 text-center py-1 rounded-lg border text-xs font-extrabold ${
+                      packingEditable ? "border-emerald-300 bg-white text-emerald-800 focus:ring-2 focus:ring-emerald-600" : "border-transparent bg-transparent text-emerald-800"
+                    }" />
+                  ${packingEditable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan Packing"
+                    class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                </div>
               </td>
               <td class="px-1.5 py-1.5 text-center bg-blue-50/60">
-                <input type="text" inputmode="numeric" pattern="[0-9]*" value="${row.shipped ?? "0"}" ${shippedEditable ? "" : "disabled"}
-                  oninput="this.value=this.value.replace(/[^0-9]/g,'')"
-                  onchange="updateField('${row.id}', 'shipped', this.value)"
-                  class="w-14 text-center py-1 rounded-lg border text-xs font-bold ${
-                    shippedEditable ? "border-blue-300 bg-white text-blue-800 focus:ring-2 focus:ring-blue-600" : "border-transparent bg-transparent text-blue-700"
-                  }" />
+                <div class="inline-flex items-center gap-1">
+                  <input type="text" data-field="shipped" inputmode="numeric" pattern="[0-9]*" value="${row.shipped ?? "0"}" ${shippedEditable ? "" : "disabled"}
+                    oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+                    onchange="updateField('${row.id}', 'shipped', this.value)"
+                    class="w-14 text-center py-1 rounded-lg border text-xs font-bold ${
+                      shippedEditable ? "border-blue-300 bg-white text-blue-800 focus:ring-2 focus:ring-blue-600" : "border-transparent bg-transparent text-blue-700"
+                    }" />
+                  ${shippedEditable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan Loaded"
+                    class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                </div>
               </td>
               <td class="px-2 py-2 text-center font-extrabold ${pendingClass}">${remainingVal}</td>
               <td class="px-1.5 py-1.5 text-center bg-purple-50/40">
-                <select ${qcEditable ? "" : "disabled"}
+                <select data-field="qcStatus" ${qcEditable ? "" : "disabled"}
                   onchange="updateField('${row.id}', 'qcStatus', this.value)"
                   class="px-2 py-1 rounded-lg border text-[10px] focus:outline-none focus:ring-2 focus:ring-purple-600 ${qcClass}">
                   <option value="" ${qcVal === "" ? "selected" : ""}>-</option>
@@ -1357,12 +1402,18 @@
                 </select>
               </td>
               <td class="px-2 py-1.5">
-                <input type="text" value="${cleanNotes(row.notes)}" ${canEditField("notes") ? "" : "disabled"}
+                <input type="text" data-field="notes" value="${cleanNotes(row.notes)}" ${canEditField("notes") ? "" : "disabled"}
                   onchange="updateField('${row.id}', 'notes', this.value)"
                   class="w-full px-2 py-1 rounded-lg border text-xs ${
                     canEditField("notes") ? "border-slate-300 bg-white" : "border-transparent bg-transparent text-slate-500"
                   }" />
               </td>
+              ${showSaveCol ? `<td class="px-2 py-1.5 text-center sticky right-0 z-10 bg-white group-hover:bg-slate-50 border-l border-slate-200">
+                <button type="button" onclick="saveRowNow('${row.id}')"
+                  class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shadow-sm transition whitespace-nowrap">
+                  Save
+                </button>
+              </td>` : ""}
             </tr>`;
           });
           tbody.innerHTML = html;
@@ -1397,6 +1448,13 @@
         const isAdmin = activePIC && activePIC.role === "ADMIN";
         resetBtn.classList.toggle("hidden", !isAdmin);
         resetBtn.classList.toggle("flex", isAdmin);
+      }
+
+      const saveDataBtn = document.getElementById("saveDataBtn");
+      if (saveDataBtn) {
+        const isLoggedIn = !!activePIC;
+        saveDataBtn.classList.toggle("hidden", !isLoggedIn);
+        saveDataBtn.classList.toggle("flex", isLoggedIn);
       }
 
       const importTabBtn = document.getElementById("tab-import");
