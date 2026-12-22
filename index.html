@@ -61,8 +61,8 @@
           <span>Cetak</span>
         </button>
 
-        <button onclick="openResetModal()"
-                class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">
+        <button id="resetBtn" onclick="openResetModal()"
+                class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
           <span>Reset</span>
         </button>
@@ -868,6 +868,14 @@
           : `<tr><td colspan="3" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
       }
 
+      // Tampilkan tombol Reset hanya untuk ADMIN
+      const resetBtn = document.getElementById("resetBtn");
+      if (resetBtn) {
+        const isAdmin = activePIC && activePIC.role === "ADMIN";
+        resetBtn.classList.toggle("hidden", !isAdmin);
+        resetBtn.classList.toggle("flex", isAdmin);
+      }
+
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
@@ -1122,6 +1130,10 @@
 
     // Modal Reset
     function openResetModal() {
+      if (!activePIC || activePIC.role !== "ADMIN") {
+        showToast("Hanya ADMIN yang dapat mereset data.");
+        return;
+      }
       document.getElementById("resetModal").classList.remove("hidden");
       document.getElementById("resetModal").classList.add("flex");
     }
@@ -1130,6 +1142,11 @@
       document.getElementById("resetModal").classList.remove("flex");
     }
     function confirmReset() {
+      if (!activePIC || activePIC.role !== "ADMIN") {
+        showToast("Hanya ADMIN yang dapat mereset data.");
+        closeResetModal();
+        return;
+      }
       productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
       stuffingMap = {};
       destMap = {};
