@@ -496,6 +496,13 @@
       return synced;
     }
 
+    function getClientDisplayLabel(row) {
+      if (row.client !== "SUNPAN") return row.client;
+      let d = (row.dest && row.dest !== "-") ? row.dest : "";
+      if (!d) d = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
+      return (d && d !== "-") ? `SUNPAN ${d}` : "SUNPAN";
+    }
+
     function formatExcelDate(val) {
       if (val === null || val === undefined || val === "") return "";
       if (typeof val === "number" && val > 20000 && val < 80000) {
@@ -761,9 +768,7 @@
               ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${urgent ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}">${row.stuffing}${urgent ? " (URGENT)" : ""}</span>`
               : `<span class="text-slate-300">-</span>`;
 
-            const clientLabel = (row.client === "SUNPAN" && row.dest && row.dest !== "-")
-              ? `${row.client} ${row.dest}`
-              : row.client;
+            const clientLabel = getClientDisplayLabel(row);
 
             html += `<tr class="hover:bg-slate-50 transition">
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${clientLabel}</td>
@@ -864,13 +869,15 @@
                 if (rawNotify.toUpperCase().includes("GRANDOME") || rawNotify.toUpperCase().includes("SHOWROOM") || piText.toUpperCase().includes("SHOWROOM") || rawNotify.toUpperCase().includes("VIVERE")) continue;
 
                 const client = normalizeClientName(rawNotify);
-                const dest = normalizeDest(client, rawNotify + " " + piText);
+                const dest = normalizeDest(client, joinedU);
                 const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
                 // Simpan jadwal Stuffing & Tujuan ke peta pencocokan berdasarkan nomor PI / PO
                 if (piText && !isBeforeCutoffStuffing(stuff)) {
                   extractPIKeys(piText).forEach(k => {
                     if (stuff) stuffingMap[k] = stuff;
-                    if (client === "SUNPAN" && dest && dest !== "-") destMap[k] = dest;
+                    if ((client === "SUNPAN" || rawNotify.toUpperCase().includes("SUNPAN")) && dest && dest !== "-") {
+                      destMap[k] = dest;
+                    }
                   });
                 }
 
