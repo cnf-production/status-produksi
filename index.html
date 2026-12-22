@@ -147,12 +147,19 @@
         <!-- Filter Klien -->
         <div class="flex flex-wrap items-center gap-1.5 no-print" id="clientFilters"></div>
 
-        <!-- Filter Bulan & Pencarian -->
-        <div class="flex flex-col sm:flex-row gap-2 no-print">
-          <select id="monthFilter" onchange="renderAll()"
-                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
-            <option value="ALL">Semua Bulan Stuffing</option>
-          </select>
+        <!-- Filter Rentang Tanggal, Status & Pencarian -->
+        <div class="flex flex-col sm:flex-row flex-wrap gap-2 no-print">
+          <!-- Rentang Tanggal Stuffing (Kalender) -->
+          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+            <input type="date" id="dateFrom" onchange="renderAll()" title="Dari Tanggal Stuffing"
+                   class="text-xs font-medium text-slate-700 focus:outline-none bg-transparent" />
+            <span class="text-slate-400 text-xs">–</span>
+            <input type="date" id="dateTo" onchange="renderAll()" title="Sampai Tanggal Stuffing"
+                   class="text-xs font-medium text-slate-700 focus:outline-none bg-transparent" />
+            <button type="button" onclick="clearDateRange()" title="Reset rentang tanggal"
+                    class="ml-1 text-slate-400 hover:text-rose-600 text-xs font-bold px-1">&times;</button>
+          </div>
 
           <select id="statusFilter" onchange="renderAll()"
                   class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
@@ -168,7 +175,7 @@
 
           <input type="text" id="searchInput" oninput="renderAll()"
                  placeholder="Cari PO, PI, SKU, klien, stuffing, atau keterangan..."
-                 class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                 class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
         <!-- Tabel PO -->
@@ -698,6 +705,23 @@
       return String(val).trim();
     }
 
+    function parseStuffingDate(stuffingStr) {
+      const s = String(stuffingStr || "").replace(/\s*\(URGENT\)/gi, "").trim();
+      if (!s || s === "-") return null;
+      const d = new Date(s.replace(/-/g, " "));
+      if (isNaN(d.getTime())) return null;
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function clearDateRange() {
+      const f = document.getElementById("dateFrom");
+      const t = document.getElementById("dateTo");
+      if (f) f.value = "";
+      if (t) t.value = "";
+      renderAll();
+    }
+
     function getMonthLabel(stuffingStr) {
       const s = String(stuffingStr || "").trim();
       if (!s || s === "-") return "Belum Ada Jadwal Stuffing";
@@ -792,10 +816,13 @@
     }
 
     function getFilteredData() {
-      const monthEl = document.getElementById("monthFilter");
+      const fromEl = document.getElementById("dateFrom");
+      const toEl = document.getElementById("dateTo");
       const statusEl = document.getElementById("statusFilter");
       const searchEl = document.getElementById("searchInput");
-      const monthVal = monthEl ? monthEl.value : "ALL";
+
+      const fromDate = (fromEl && fromEl.value) ? new Date(fromEl.value + "T00:00:00") : null;
+      const toDate = (toEl && toEl.value) ? new Date(toEl.value + "T23:59:59") : null;
       const statusVal = statusEl ? statusEl.value : "ALL";
       const q = (searchEl ? searchEl.value : "").toLowerCase().trim();
 
@@ -804,7 +831,14 @@
         const rowClientNorm = String(row.client || "").toUpperCase().replace(/\s+/g, "");
         const filterClientNorm = String(clientFilter || "").toUpperCase().replace(/\s+/g, "");
         if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
-        if (monthVal !== "ALL" && getMonthLabel(row.stuffing) !== monthVal) return false;
+
+        if (fromDate || toDate) {
+          const rowDate = parseStuffingDate(row.stuffing);
+          if (!rowDate) return false;
+          if (fromDate && rowDate < fromDate) return false;
+          if (toDate && rowDate > toDate) return false;
+        }
+
         if (statusVal !== "ALL") {
           const rem = parseNum(autoCalculateRemaining(row));
           if (statusVal === "PENDING" && rem <= 0) return false;
@@ -854,22 +888,8 @@
       }).join("");
     }
 
-    function renderMonthFilter() {
-      const sel = document.getElementById("monthFilter");
-      if (!sel) return;
-      const current = sel.value || "ALL";
-      const months = Array.from(new Set(
-        productionData
-          .filter(r => !isLocalOrder(r))
-          .map(r => getMonthLabel(r.stuffing))
-      )).sort((a, b) => getMonthSortValue(a) - getMonthSortValue(b));
-      sel.innerHTML = `<option value="ALL">Semua Bulan Stuffing</option>` +
-        months.map(m => `<option value="${m}" ${m === current ? "selected" : ""}>${m}</option>`).join("");
-    }
-
     function renderAll() {
       renderClientFilters();
-      renderMonthFilter();
 
       const filtered = getFilteredData();
       if (groupByPO) {
@@ -892,7 +912,7 @@
       const tbody = document.getElementById("poTableBody");
       if (tbody) {
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="17" class="text-center py-8 text-slate-400 text-xs">Belum ada data. Silakan unggah file Excel di tab <b>Tambah Data / Import PO</b>.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="17" class="text-center py-8 text-slate-400 text-xs">Tidak ada data yang cocok dengan filter.</td></tr>`;
         } else {
           let html = "";
           let lastGroup = "";
