@@ -408,8 +408,8 @@
     function normalizeDest(client, rawDest) {
       if (client !== "SUNPAN") return "-";
       const u = String(rawDest || "").toUpperCase();
-      if (u.includes("HOUSTON")) return "HOUSTON";
-      if (u.includes("TORONTO")) return "TORONTO";
+      if (u.includes("HOUSTON") || /\bHOU\b|\bHST\b|\bTEXAS\b|\bTX\b/.test(u)) return "HOUSTON";
+      if (u.includes("TORONTO") || /\bTOR\b|\bYYZ\b|\bCANADA\b/.test(u)) return "TORONTO";
       return "-";
     }
 
@@ -443,9 +443,10 @@
       for (const k of keys) {
         if (stuffingMap[k]) return stuffingMap[k];
       }
-      const norm = String(poText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
       for (const mk of Object.keys(stuffingMap)) {
-        if (mk.length >= 6 && norm.length >= 6 && (norm.includes(mk) || mk.includes(norm))) {
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
           return stuffingMap[mk];
         }
       }
@@ -491,10 +492,11 @@
       for (const k of keys) {
         if (destMap[k]) return destMap[k];
       }
-      const norm = String(poText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
       for (const mk of Object.keys(destMap)) {
-        if (mk.length >= 6 && (norm.includes(mk) || mk.includes(norm))) {
-          if (norm.length >= 6) return destMap[mk];
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
+          return destMap[mk];
         }
       }
       return "";
