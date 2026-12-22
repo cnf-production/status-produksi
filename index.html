@@ -298,13 +298,85 @@
   <div id="resetModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <h3 class="text-base font-bold text-slate-900">Reset Semua Data?</h3>
-      <p class="text-xs text-slate-600">Tindakan ini akan mengembalikan tabel ke data contoh awal. Pastikan Anda sudah Ekspor Excel jika diperlukan.</p>
+      <p class="text-xs text-slate-600">Tindakan ini akan mengosongkan seluruh data di tabel (termasuk data tersimpan di cloud). Pastikan Anda sudah Ekspor Excel jika diperlukan.</p>
       <div class="flex gap-2 justify-end">
         <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
         <button onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">Ya, Reset</button>
       </div>
     </div>
   </div>
+
+  <!-- Firebase SDK untuk Sinkronisasi Real-Time -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "cnf-status-produksi";
+    const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+
+    if (firebaseConfig) {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      const stateDocRef = doc(db, "artifacts", appId, "public", "data", "cnf_production", "main_state");
+
+      let cloudReady = false;
+      let isRemoteUpdate = false;
+
+      async function initCloudSync() {
+        try {
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          if (!auth.currentUser) return;
+
+          cloudReady = true;
+          window.cloudSaveState = async () => {
+            if (!cloudReady || isRemoteUpdate || !auth.currentUser) return;
+            try {
+              await setDoc(stateDocRef, {
+                productionData: JSON.stringify(window.productionData || []),
+                stuffingMap: JSON.stringify(window.stuffingMap || {}),
+                destMap: JSON.stringify(window.destMap || {}),
+                updatedAt: Date.now()
+              });
+            } catch (err) {
+              console.error("Gagal menyimpan ke cloud:", err);
+            }
+          };
+
+          onSnapshot(
+            stateDocRef,
+            (snap) => {
+              if (!snap.exists()) return;
+              const d = snap.data();
+              isRemoteUpdate = true;
+              try {
+                if (d.productionData) window.productionData = JSON.parse(d.productionData);
+                if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
+                if (d.destMap) window.destMap = JSON.parse(d.destMap);
+                if (typeof window.renderAll === "function") window.renderAll();
+              } catch (err) {
+                console.error("Gagal sinkronisasi data cloud:", err);
+              } finally {
+                isRemoteUpdate = false;
+              }
+            },
+            (err) => {
+              console.error("Error listener cloud:", err);
+            }
+          );
+        } catch (err) {
+          console.error("Gagal inisialisasi cloud:", err);
+        }
+      }
+
+      initCloudSync();
+    }
+  </script>
 
   <script>
     const STORAGE_KEY = "cnf_production_data_v3";
@@ -342,6 +414,9 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
       } catch (e) {
         console.error("Gagal menyimpan data:", e);
+      }
+      if (typeof window.cloudSaveState === "function") {
+        window.cloudSaveState();
       }
       if (msg) showToast(msg);
       renderAll();
@@ -390,7 +465,7 @@
     }
 
     // State global aplikasi
-    let productionData = loadData();
+    var productionData = loadData();
     let activePIC = null;
     let activeTab = "po";
     let clientFilter = "SEMUA";
@@ -431,8 +506,8 @@
     // Peta jadwal Stuffing & Tujuan (SUNPAN) dari file Container Planning
     const STUFFING_MAP_KEY = "cnf_stuffing_map_v1";
     const DEST_MAP_KEY = "cnf_dest_map_v1";
-    let stuffingMap = loadStuffingMap();
-    let destMap = loadDestMap();
+    var stuffingMap = loadStuffingMap();
+    var destMap = loadDestMap();
 
     function loadStuffingMap() {
       try {
