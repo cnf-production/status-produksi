@@ -35,6 +35,13 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <!-- Indikator Status Sinkronisasi Cloud -->
+        <span id="cloudStatusBadge"
+              class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold bg-slate-800 border border-slate-700 text-slate-300">
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="cloudStatusText">Lokal</span>
+        </span>
+
         <!-- Status Login PIC -->
         <button onclick="openLoginModal()" id="picBadgeBtn"
                 class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
@@ -261,8 +268,29 @@
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    // TEMPELKAN konfigurasi proyek Firebase Anda di bawah ini untuk mengaktifkan real-time di GitHub Pages
+    const MANUAL_FIREBASE_CONFIG = null;
+    /*
+    Contoh setelah diisi:
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSy...",
+      authDomain: "nama-proyek.firebaseapp.com",
+      projectId: "nama-proyek",
+      storageBucket: "nama-proyek.appspot.com",
+      messagingSenderId: "1234567890",
+      appId: "1:1234567890:web:abcdef..."
+    };
+    */
+
     const appId = typeof __app_id !== "undefined" ? __app_id : "cnf-status-produksi";
-    const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+    const firebaseConfig = MANUAL_FIREBASE_CONFIG || (typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null);
+
+    function setCloudStatus(text, colorClass) {
+      const textEl = document.getElementById("cloudStatusText");
+      const dotEl = document.getElementById("cloudStatusDot");
+      if (textEl) textEl.textContent = text;
+      if (dotEl) dotEl.className = `w-2 h-2 rounded-full ${colorClass}`;
+    }
 
     if (firebaseConfig) {
       const app = initializeApp(firebaseConfig);
@@ -274,6 +302,7 @@
       let isRemoteUpdate = false;
 
       async function initCloudSync() {
+        setCloudStatus("Menghubungkan...", "bg-amber-400 animate-pulse");
         try {
           if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
@@ -283,17 +312,22 @@
           if (!auth.currentUser) return;
 
           cloudReady = true;
+          setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+
           window.cloudSaveState = async () => {
             if (!cloudReady || isRemoteUpdate || !auth.currentUser) return;
             try {
+              setCloudStatus("Menyimpan...", "bg-blue-400 animate-pulse");
               await setDoc(stateDocRef, {
                 productionData: JSON.stringify(window.productionData || []),
                 stuffingMap: JSON.stringify(window.stuffingMap || {}),
                 destMap: JSON.stringify(window.destMap || {}),
                 updatedAt: Date.now()
               });
+              setCloudStatus("Real-Time Aktif", "bg-emerald-400");
             } catch (err) {
               console.error("Gagal menyimpan ke cloud:", err);
+              setCloudStatus("Gagal Simpan", "bg-rose-500");
             }
           };
 
@@ -308,6 +342,7 @@
                 if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
                 if (d.destMap) window.destMap = JSON.parse(d.destMap);
                 if (typeof window.renderAll === "function") window.renderAll();
+                setCloudStatus("Real-Time Aktif", "bg-emerald-400");
               } catch (err) {
                 console.error("Gagal sinkronisasi data cloud:", err);
               } finally {
@@ -316,14 +351,18 @@
             },
             (err) => {
               console.error("Error listener cloud:", err);
+              setCloudStatus("Koneksi Terputus", "bg-rose-500");
             }
           );
         } catch (err) {
           console.error("Gagal inisialisasi cloud:", err);
+          setCloudStatus("Mode Lokal", "bg-amber-400");
         }
       }
 
       initCloudSync();
+    } else {
+      setCloudStatus("Mode Lokal", "bg-amber-400");
     }
   </script>
 
