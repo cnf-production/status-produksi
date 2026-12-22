@@ -840,13 +840,6 @@
               }
             }
 
-            const urgent = isUrgentStuffing(row.stuffing);
-            const stuffBadge = row.stuffing
-              ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${urgent ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}">${row.stuffing}${urgent ? " (URGENT)" : ""}</span>`
-              : `<span class="text-slate-300">-</span>`;
-
-            const clientLabel = getClientDisplayLabel(row);
-
             const shippedEditable = canEditField("shipped");
             const remainingVal = autoCalculateRemaining(row);
             const isDoneLoaded = parseNum(remainingVal) === 0;
