@@ -330,7 +330,7 @@
   <script>
     const STORAGE_KEY = "cnf_production_data_v3";
 
-    const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER"];
+    const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
 
     const PIC_CONFIG = {
       "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "notes"] },
@@ -390,12 +390,14 @@
       if (n.includes("SAPSA")) return "SAPSA BEDDING";
       if (n.includes("PATINA")) return "PATINA";
       if (n.includes("BARKER")) return "BARKER";
+      if (n.includes("AN STUDIO") || compact.includes("ANSTUDIO")) return "AN STUDIO";
       return "";
     }
 
     function detectClientFromPI(piText) {
       const s = String(piText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (s.includes("12126")) return "SUNPAN";
+      if (s.includes("12226")) return "AN STUDIO";
       if (s.includes("1326")) return "PHILLIPS SCOTT";
       if (s.includes("10026")) return "LAMAISON";
       if (s.includes("0126")) return "2XL";
@@ -957,7 +959,7 @@
                 const rawNotes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
                 const notes = cleanNotes(rawNotes);
                 const poCombined = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || filePI || "-";
-                const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "SUNPAN";
+                const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "LAINNYA";
                 const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined + " " + file.name + " " + sheetName + " " + rawNotes;
                 const dest = normalizeDest(client, destRaw);
                 const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
