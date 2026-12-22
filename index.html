@@ -488,6 +488,11 @@
     let clientFilter = "SEMUA";
     let groupByPO = true;
 
+    function canEditField(field) {
+      if (!activePIC) return false;
+      return activePIC.fields.includes(field);
+    }
+
     function parseNum(v) {
       const n = parseFloat(String(v ?? "").replace(/,/g, ""));
       return isNaN(n) ? 0 : n;
