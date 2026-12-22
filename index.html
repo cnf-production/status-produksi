@@ -564,6 +564,7 @@
         .replace(/\b(TORONTO\s*SAMPLE|HOUSTON|TORONTO)\b/gi, "")
         .replace(/\b(?:PI|PO)\s*#?\s*[:\-]?\s*/gi, "")
         .replace(/\s*\/\s*/g, " / ")
+        .replace(/(\d+)\s+(#\w+|\d+)\b/g, "$1 / $2")
         .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
         .replace(/\s+/g, " ")
         .trim();
