@@ -393,14 +393,14 @@
     const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
 
     const PIC_CONFIG = {
-      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qcStatus", "notes"] },
+      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["stuffing", "metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qcStatus", "notes"] },
       "1111": { role: "MANUF", label: "PIC: MANUF", fields: ["manuf"] },
       "2222": { role: "S1", label: "PIC: S1", fields: ["s1"] },
       "3333": { role: "S2F", label: "PIC: S2/F", fields: ["s2f"] },
       "4444": { role: "METAL_MARBLE", label: "PIC: METAL & MARBLE", fields: ["metal", "marmer"] },
       "5555": { role: "ACC_PACKING", label: "PIC: ACC & PACKING", fields: ["acc", "packing", "notes"] },
       "6666": { role: "UPH", label: "PIC: UPH", fields: ["uph"] },
-      "7777": { role: "EXIM", label: "PIC: EXIM", fields: ["shipped", "notes"] },
+      "7777": { role: "EXIM", label: "PIC: EXIM", fields: ["stuffing", "shipped", "notes"] },
       "8888": { role: "QC", label: "PIC: QC", fields: ["qcStatus", "notes"] }
     };
 
@@ -853,6 +853,31 @@
             const pendingClass = isDoneLoaded
               ? "bg-emerald-100 text-emerald-800"
               : "bg-amber-50 text-amber-800";
+
+            const urgent = !isDoneLoaded && isUrgentStuffing(row.stuffing);
+            const stuffingEditable = canEditField("stuffing");
+            const stuffBadge = stuffingEditable
+              ? `<input type="text" value="${row.stuffing || ""}" placeholder="dd-Mmm-yy"
+                  onchange="updateField('${row.id}', 'stuffing', this.value)"
+                  class="w-24 text-center px-1.5 py-1 rounded-lg border text-[10px] font-bold ${
+                    isDoneLoaded
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800 focus:ring-2 focus:ring-emerald-500"
+                      : urgent
+                        ? "border-rose-300 bg-rose-50 text-rose-700 focus:ring-2 focus:ring-rose-500"
+                        : "border-blue-300 bg-white text-slate-800 focus:ring-2 focus:ring-blue-600"
+                  }" />`
+              : (row.stuffing
+                ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                    isDoneLoaded
+                      ? "bg-emerald-100 text-emerald-800"
+                      : urgent
+                        ? "bg-rose-100 text-rose-700"
+                        : "bg-slate-100 text-slate-700"
+                  }">${row.stuffing}${urgent ? " (URGENT)" : ""}</span>`
+                : `<span class="text-slate-300">-</span>`);
+
+            const clientLabel = getClientDisplayLabel(row);
+
             const qcEditable = canEditField("qcStatus");
             const qcVal = row.qcStatus || "";
             const qcClass =
