@@ -315,6 +315,44 @@
     </div>
   </div>
 
+  <!-- MODAL EDIT TANGGAL STUFFING (POPUP KALENDER) -->
+  <div id="editDateModal" onclick="if(event.target===this) closeEditDateModal()"
+       class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div onclick="event.stopPropagation()"
+         class="w-72 bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4 select-none">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+        <div>
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Edit Tanggal Stuffing</p>
+          <p id="editCalSelectedInfo" class="text-xs font-bold text-amber-400 mt-0.5">-</p>
+        </div>
+        <button type="button" onclick="closeEditDateModal()"
+                class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 text-xs">&times;</button>
+      </div>
+
+      <div class="flex items-center justify-between mb-3">
+        <span id="editCalMonthYear" class="text-sm font-bold text-white">December 2026</span>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="changeEditCalMonth(-1)"
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs">▲</button>
+          <button type="button" onclick="changeEditCalMonth(1)"
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs">▼</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-slate-400 mb-1.5">
+        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+      </div>
+
+      <div id="editCalGrid" class="grid grid-cols-7 gap-y-1 text-center text-xs"></div>
+
+      <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
+        <button type="button" onclick="clearEditStuffingDate()"
+                class="text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition">Hapus Tgl</button>
+        <button type="button" onclick="saveEditStuffingDate()"
+                class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold transition">Terapkan</button>
+      </div>
+    </div>
+  </div>
   <!-- Firebase SDK untuk Sinkronisasi Real-Time -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -920,6 +958,113 @@
       }
     });
 
+    // --- POPUP KALENDER EDIT TANGGAL STUFFING PER BARIS ---
+    let editRowId = null;
+    let editCalYear = 2026;
+    let editCalMonth = 11;
+    let editSelectedDate = null;
+
+    function formatStuffingValue(d) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${d.getDate()}-${months[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+    }
+
+    function openEditDateModal(rowId) {
+      if (!canEditField("stuffing")) return;
+      const row = productionData.find(r => r.id === rowId);
+      if (!row) return;
+      editRowId = rowId;
+      const parsed = parseStuffingDate(row.stuffing);
+      if (parsed) {
+        editSelectedDate = new Date(parsed.getTime());
+        editCalYear = parsed.getFullYear();
+        editCalMonth = parsed.getMonth();
+      } else {
+        const now = new Date();
+        editSelectedDate = null;
+        editCalYear = now.getFullYear();
+        editCalMonth = now.getMonth();
+      }
+      renderEditCalendar();
+      const modal = document.getElementById("editDateModal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeEditDateModal() {
+      editRowId = null;
+      const modal = document.getElementById("editDateModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function changeEditCalMonth(delta) {
+      editCalMonth += delta;
+      if (editCalMonth < 0) { editCalMonth = 11; editCalYear--; }
+      if (editCalMonth > 11) { editCalMonth = 0; editCalYear++; }
+      renderEditCalendar();
+    }
+
+    function onEditCalDayClick(y, m, day) {
+      const d = new Date(y, m, day);
+      d.setHours(0, 0, 0, 0);
+      editSelectedDate = d;
+      renderEditCalendar();
+    }
+
+    function saveEditStuffingDate() {
+      if (!editRowId) return;
+      const val = editSelectedDate ? formatStuffingValue(editSelectedDate) : "";
+      updateField(editRowId, "stuffing", val);
+      closeEditDateModal();
+    }
+
+    function clearEditStuffingDate() {
+      if (!editRowId) return;
+      updateField(editRowId, "stuffing", "");
+      closeEditDateModal();
+    }
+
+    function renderEditCalendar() {
+      const grid = document.getElementById("editCalGrid");
+      const title = document.getElementById("editCalMonthYear");
+      const info = document.getElementById("editCalSelectedInfo");
+      if (!grid || !title) return;
+
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      title.textContent = `${monthNames[editCalMonth]} ${editCalYear}`;
+      if (info) info.textContent = editSelectedDate ? formatStuffingValue(editSelectedDate) : "Belum ada tanggal";
+
+      const firstDay = new Date(editCalYear, editCalMonth, 1).getDay();
+      const daysInMonth = new Date(editCalYear, editCalMonth + 1, 0).getDate();
+      const daysInPrev = new Date(editCalYear, editCalMonth, 0).getDate();
+
+      let html = "";
+      for (let i = firstDay - 1; i >= 0; i--) {
+        html += `<span class="py-1.5 text-slate-600">${daysInPrev - i}</span>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cur = new Date(editCalYear, editCalMonth, d);
+        cur.setHours(0, 0, 0, 0);
+        const isSel = editSelectedDate && cur.getTime() === editSelectedDate.getTime();
+        const cls = isSel
+          ? "bg-amber-400 text-slate-950 font-extrabold rounded-full shadow"
+          : "text-slate-200 hover:bg-slate-800 rounded-full";
+        html += `<button type="button" onclick="onEditCalDayClick(${editCalYear}, ${editCalMonth}, ${d})"
+          class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${cls}">${d}</button>`;
+      }
+      const totalCells = firstDay + daysInMonth;
+      const rem = (7 - (totalCells % 7)) % 7;
+      for (let i = 1; i <= rem; i++) {
+        html += `<span class="py-1.5 text-slate-600">${i}</span>`;
+      }
+      grid.innerHTML = html;
+    }
+
     function getMonthLabel(stuffingStr) {
       const s = String(stuffingStr || "").trim();
       if (!s || s === "-") return "Belum Ada Jadwal Stuffing";
@@ -1135,15 +1280,14 @@
             const urgent = !isDoneLoaded && isUrgentStuffing(cleanStuffingText);
             const stuffingEditable = canEditField("stuffing");
             const stuffBadge = stuffingEditable
-              ? `<input type="text" value="${cleanStuffingText}" placeholder="dd-Mmm-yy"
-                  onchange="updateField('${row.id}', 'stuffing', this.value)"
-                  class="w-24 text-center px-1.5 py-1 rounded-lg border text-[10px] font-bold ${
+              ? `<button type="button" onclick="openEditDateModal('${row.id}')" title="Klik untuk edit tanggal stuffing"
+                  class="w-24 text-center px-2 py-1 rounded-lg border text-[10px] font-bold transition ${
                     isDoneLoaded
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-800 focus:ring-2 focus:ring-emerald-500"
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                       : urgent
-                        ? "border-rose-300 bg-rose-50 text-rose-700 focus:ring-2 focus:ring-rose-500"
-                        : "border-blue-300 bg-white text-slate-800 focus:ring-2 focus:ring-blue-600"
-                  }" />`
+                        ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                        : "border-blue-300 bg-white text-slate-800 hover:bg-blue-50"
+                  }">${cleanStuffingText || "Isi Tanggal"}</button>`
               : (cleanStuffingText
                 ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${
                     isDoneLoaded
