@@ -502,6 +502,11 @@
       return d < MIN_STUFFING_DATE;
     }
 
+    function isLocalOrder(row) {
+      const hay = [row.client, row.po, row.sku, row.notes].join(" ").toUpperCase();
+      return /GRANDOME|SHOWROOM|VIVERE/.test(hay);
+    }
+
     function autoCalculatePacking(row) {
       const qty = parseNum(row.qty);
       const inProcess =
@@ -572,6 +577,7 @@
 
       return productionData.filter(row => {
         if (isBeforeCutoffStuffing(row.stuffing)) return false;
+        if (isLocalOrder(row)) return false;
         const rowClientNorm = String(row.client || "").toUpperCase().replace(/\s+/g, "");
         const filterClientNorm = String(clientFilter || "").toUpperCase().replace(/\s+/g, "");
         if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
@@ -656,7 +662,7 @@
       const current = sel.value || "ALL";
       const months = Array.from(new Set(
         productionData
-          .filter(r => !isBeforeCutoffStuffing(r.stuffing))
+          .filter(r => !isBeforeCutoffStuffing(r.stuffing) && !isLocalOrder(r))
           .map(r => getMonthLabel(r.stuffing))
       ));
       sel.innerHTML = `<option value="ALL">Semua Bulan Stuffing</option>` +
@@ -893,6 +899,8 @@
 
                 // Buang jadwal stuffing bulan November 2026 ke bawah
                 if (isBeforeCutoffStuffing(resolvedStuffing)) continue;
+                // Buang pesanan lokal (GRANDOME, SHOWROOM, VIVERE)
+                if (/GRANDOME|SHOWROOM|VIVERE/i.test([metaClient, poCombined, codeVal, notes].join(" "))) continue;
 
                 productionData.push({
                   id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
