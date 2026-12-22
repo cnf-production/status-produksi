@@ -1127,7 +1127,13 @@
     function updateField(id, field, value) {
       const row = productionData.find(r => r.id === id);
       if (!row) return;
-      row[field] = value;
+      const numericFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"];
+      if (numericFields.includes(field)) {
+        const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
+        row[field] = cleaned === "" ? "0" : cleaned;
+      } else {
+        row[field] = value;
+      }
       if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].includes(field)) {
         row.packing = autoCalculatePacking(row);
       }
@@ -1265,7 +1271,8 @@
               ${stageFields.map(f => {
                 const editable = canEditField(f);
                 return `<td class="px-1.5 py-1.5 text-center">
-                  <input type="text" value="${row[f] ?? "0"}" ${editable ? "" : "disabled"}
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" value="${row[f] ?? "0"}" ${editable ? "" : "disabled"}
+                    oninput="this.value=this.value.replace(/[^0-9]/g,'')"
                     onchange="updateField('${row.id}', '${f}', this.value)"
                     class="w-12 text-center py-1 rounded-lg border text-xs ${
                       editable ? "border-slate-300 bg-white focus:ring-2 focus:ring-slate-900" : "border-transparent bg-transparent text-slate-600"
@@ -1273,14 +1280,16 @@
                 </td>`;
               }).join("")}
               <td class="px-2 py-2 text-center font-extrabold bg-emerald-50 text-emerald-800">
-                <input type="text" value="${row.packing ?? "0"}" ${packingEditable ? "" : "disabled"}
+                <input type="text" inputmode="numeric" pattern="[0-9]*" value="${row.packing ?? "0"}" ${packingEditable ? "" : "disabled"}
+                  oninput="this.value=this.value.replace(/[^0-9]/g,'')"
                   onchange="updateField('${row.id}', 'packing', this.value)"
                   class="w-14 text-center py-1 rounded-lg border text-xs font-extrabold ${
                     packingEditable ? "border-emerald-300 bg-white text-emerald-800 focus:ring-2 focus:ring-emerald-600" : "border-transparent bg-transparent text-emerald-800"
                   }" />
               </td>
               <td class="px-1.5 py-1.5 text-center bg-blue-50/60">
-                <input type="text" value="${row.shipped ?? "0"}" ${shippedEditable ? "" : "disabled"}
+                <input type="text" inputmode="numeric" pattern="[0-9]*" value="${row.shipped ?? "0"}" ${shippedEditable ? "" : "disabled"}
+                  oninput="this.value=this.value.replace(/[^0-9]/g,'')"
                   onchange="updateField('${row.id}', 'shipped', this.value)"
                   class="w-14 text-center py-1 rounded-lg border text-xs font-bold ${
                     shippedEditable ? "border-blue-300 bg-white text-blue-800 focus:ring-2 focus:ring-blue-600" : "border-transparent bg-transparent text-blue-700"
