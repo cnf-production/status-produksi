@@ -408,9 +408,18 @@
     function normalizeDest(client, rawDest) {
       if (client !== "SUNPAN") return "-";
       const u = String(rawDest || "").toUpperCase();
+      if (u.includes("SAMPLE")) return "TORONTO SAMPLE";
       if (u.includes("HOUSTON") || /\bHOU\b|\bHST\b|\bTEXAS\b|\bTX\b/.test(u)) return "HOUSTON";
       if (u.includes("TORONTO") || /\bTOR\b|\bYYZ\b|\bCANADA\b/.test(u)) return "TORONTO";
       return "-";
+    }
+
+    function cleanNotes(raw) {
+      const s = String(raw ?? "").trim();
+      if (/STOCK\s*FRAME/i.test(s)) {
+        return s.replace(/STOCK\s*FRAME/gi, "").replace(/^\s*\|\s*|\s*\|\s*$/g, "").trim();
+      }
+      return s;
     }
 
     // State global aplikasi
@@ -501,6 +510,7 @@
       }
       return "";
     }
+
     function syncStuffingFromPlan() {
       let synced = 0;
       productionData.forEach(row => {
@@ -511,7 +521,7 @@
             synced++;
           }
         }
-        // Sinkronkan tujuan HOUSTON / TORONTO untuk SUNPAN dari Container Plan
+        // Sinkronkan tujuan HOUSTON / TORONTO / TORONTO SAMPLE untuk SUNPAN dari Container Plan
         if (row.client === "SUNPAN" && (!row.dest || row.dest === "-")) {
           const foundDest = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
           if (foundDest && foundDest !== "-") {
@@ -652,7 +662,7 @@
         if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
         if (monthVal !== "ALL" && getMonthLabel(row.stuffing) !== monthVal) return false;
         if (q) {
-          const hay = [row.client, row.dest, row.stuffing, row.po, row.sku, row.notes].join(" ").toLowerCase();
+          const hay = [row.client, row.dest, row.stuffing, row.po, row.sku, cleanNotes(row.notes)].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -772,7 +782,7 @@
               }).join("")}
               <td class="px-2 py-2 text-center font-extrabold bg-emerald-50 text-emerald-800">${row.packing}</td>
               <td class="px-2 py-1.5">
-                <input type="text" value="${row.notes ?? ""}" ${canEditField("notes") ? "" : "disabled"}
+                <input type="text" value="${cleanNotes(row.notes)}" ${canEditField("notes") ? "" : "disabled"}
                   onchange="updateField('${row.id}', 'notes', this.value)"
                   class="w-full px-2 py-1 rounded-lg border text-xs ${
                     canEditField("notes") ? "border-slate-300 bg-white" : "border-transparent bg-transparent text-slate-500"
@@ -840,7 +850,6 @@
               const iNotify = headers.indexOf("NOTIFYPARTY");
               const iPI = headers.findIndex(h => ["PINUMBER", "PI", "PONUMBER"].includes(h));
               const iStuff = headers.findIndex(h => ["STUFFINGDATE", "LOADINGDATE", "ETD"].includes(h));
-              const iStatus = headers.findIndex(h => ["DELIVERSTATUS", "STATUS"].includes(h));
 
               let lastNotify = "";
               let lastDest = "-";
@@ -910,7 +919,6 @@
               const iPI = colIdx(["PI", "POPI", "NOPO", "PONUMBER"]);
               const iPO = colIdx(["PO", "PONO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
-              const iClientCode = colIdx(["2XLCODE", "CLIENTCODE", "BUYERCODE"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
               const iKet1 = colIdx(["KETERANGAN1", "KETERANGAN", "NOTES", "REMARKS", "CATATAN"]);
@@ -935,7 +943,6 @@
                   break;
                 }
                 const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
-                const cCodeVal = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
                 // Lewati baris kosong atau nama tanda tangan dalam kurung seperti "( Totok )"
                 if (!codeVal || /^\(.*\)$/.test(codeVal)) continue;
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
@@ -943,17 +950,18 @@
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
                 // Lewati baris tanpa QTY (0)
                 if (qtyNum <= 0) continue;
-                const notes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
+                const rawNotes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
+                const notes = cleanNotes(rawNotes);
                 const poCombined = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || filePI || "-";
                 const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "SUNPAN";
-                const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined + " " + file.name + " " + sheetName + " " + notes;
+                const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined + " " + file.name + " " + sheetName + " " + rawNotes;
                 const dest = normalizeDest(client, destRaw);
                 const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
 
                 // Buang jadwal stuffing bulan November 2026 ke bawah
                 if (isBeforeCutoffStuffing(resolvedStuffing)) continue;
                 // Buang pesanan lokal (GRANDOME, SHOWROOM, VIVERE)
-                if (/GRANDOME|SHOWROOM|VIVERE/i.test([metaClient, poCombined, codeVal, notes].join(" "))) continue;
+                if (/GRANDOME|SHOWROOM|VIVERE/i.test([metaClient, poCombined, codeVal, rawNotes].join(" "))) continue;
 
                 // Anti-duplikat: cek apakah PO/PI + SKU yang sama sudah ada
                 const dupKeyPo = String(poCombined || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -1017,7 +1025,7 @@
         "ACC": r.acc,
         "UPH": r.uph,
         "PACKING": r.packing,
-        "KETERANGAN": r.notes
+        "KETERANGAN": cleanNotes(r.notes)
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
