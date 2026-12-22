@@ -907,6 +907,8 @@
               const fileClient = normalizeClientName(file.name);
               const metaClientNorm = normalizeClientName(metaClient);
               const sheetClientNorm = normalizeClientName(sheetName);
+              const filePIMatch = String(file.name || "").toUpperCase().match(/(?:PI|PO)[#:\-\s]*(\d{6,})/);
+              const filePI = filePIMatch ? ("PI" + filePIMatch[1]) : "";
               for (let r = headerRowIdx + 1; r < matrix.length; r++) {
                 const rowArr = matrix[r];
                 const joinedU = rowArr.join(" ").toUpperCase();
@@ -927,8 +929,10 @@
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
+                // Lewati baris tanpa QTY (0)
+                if (qtyNum <= 0) continue;
                 const notes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
-                const poCombined = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || "-";
+                const poCombined = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || filePI || "-";
                 const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "SUNPAN";
                 const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined;
                 const dest = normalizeDest(client, destRaw);
