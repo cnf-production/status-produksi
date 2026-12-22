@@ -202,16 +202,16 @@
         <!-- Tabel PO (Sticky Header + Scrollbar Horizontal selalu kelihatan) -->
         <div class="table-scroll overflow-auto max-h-[68vh] rounded-xl border border-slate-200">
           <table class="w-full text-xs text-left border-collapse min-w-[1260px]">
-            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px] sticky top-0 z-10">
+            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px] sticky top-0 z-20">
               <tr>
-                <th class="px-3 py-3 font-semibold">Klien</th>
+                <th class="px-3 py-3 font-semibold md:sticky md:left-0 md:z-30 md:bg-slate-950 md:min-w-[135px] md:max-w-[135px]">Klien</th>
                 <th id="thStuffing" onclick="toggleStuffingSort()" title="Klik untuk urutkan tanggal stuffing"
-                    class="px-3 py-3 font-semibold text-center whitespace-nowrap hover:bg-slate-800 cursor-pointer select-none transition">
+                    class="px-3 py-3 font-semibold text-center whitespace-nowrap hover:bg-slate-800 cursor-pointer select-none transition md:sticky md:left-[135px] md:z-30 md:bg-slate-950 md:min-w-[110px] md:max-w-[110px]">
                   Stuffing <span id="iconStuffing" class="text-[9px] opacity-70">↕</span>
                 </th>
-                <th class="px-3 py-3 font-semibold">PO / PI</th>
-                <th class="px-3 py-3 font-semibold">Code / SKU</th>
-                <th class="px-2 py-3 font-semibold text-center w-16">QTY</th>
+                <th class="px-3 py-3 font-semibold md:sticky md:left-[245px] md:z-30 md:bg-slate-950 md:min-w-[160px] md:max-w-[160px]">PO / PI</th>
+                <th class="px-3 py-3 font-semibold md:sticky md:left-[405px] md:z-30 md:bg-slate-950 md:min-w-[120px] md:max-w-[120px]">Code / SKU</th>
+                <th class="px-2 py-3 font-semibold text-center w-16 md:sticky md:left-[525px] md:z-30 md:bg-slate-950 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-700 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">QTY</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">METAL</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">MARMER</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">MANUF</th>
@@ -1236,12 +1236,12 @@
               qcVal === "REJECT" ? "bg-rose-100 text-rose-800 border-rose-300 font-bold" :
               "bg-white text-slate-500 border-slate-200";
 
-            html += `<tr class="hover:bg-slate-50 transition">
-              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${clientLabel}</td>
-              <td class="px-3 py-2 text-center whitespace-nowrap">${stuffBadge}</td>
-              <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">${poDisplay}</td>
-              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${row.sku}</td>
-              <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900">${row.qty}</td>
+            html += `<tr class="group hover:bg-slate-50 transition">
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[135px] md:max-w-[135px] md:truncate" title="${clientLabel}">${clientLabel}</td>
+              <td class="px-3 py-2 text-center whitespace-nowrap md:sticky md:left-[135px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[110px] md:max-w-[110px]">${stuffBadge}</td>
+              <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[160px] md:max-w-[160px] md:truncate" title="${poDisplay}">${poDisplay}</td>
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[405px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate" title="${row.sku}">${row.sku}</td>
+              <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900 md:sticky md:left-[525px] md:z-10 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-200 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]">${row.qty}</td>
               ${stageFields.map(f => {
                 const editable = canEditField(f);
                 return `<td class="px-1.5 py-1.5 text-center">
