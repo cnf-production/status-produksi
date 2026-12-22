@@ -49,13 +49,6 @@
           <span id="picBadgeText">Mode Lihat Saja</span>
         </button>
 
-        <!-- Tombol Simpan Data (Hanya muncul saat PIC / ADMIN login) -->
-        <button id="saveDataBtn" onclick="manualSaveData()"
-                class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
-          <i data-lucide="save" class="w-3.5 h-3.5"></i>
-          <span>Simpan Data</span>
-        </button>
-
         <button onclick="exportToExcel()"
                 class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-900 hover:bg-slate-200 transition">
           <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
@@ -237,7 +230,6 @@
                 </th>
                 <th class="px-2 py-3 font-semibold text-center w-28 bg-purple-900">QC STATUS</th>
                 <th class="px-3 py-3 font-semibold min-w-[150px]">Keterangan</th>
-                <th id="thSaveCol" class="hidden px-2 py-3 font-semibold text-center w-20 bg-emerald-800 sticky right-0 z-30">Aksi</th>
               </tr>
             </thead>
             <tbody id="poTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -1291,12 +1283,9 @@
       document.getElementById("kpiClients").textContent = `${clientSet.size} Klien`;
 
       const tbody = document.getElementById("poTableBody");
-      const thSaveCol = document.getElementById("thSaveCol");
-      const showSaveCol = !!activePIC;
-      if (thSaveCol) thSaveCol.classList.toggle("hidden", !showSaveCol);
 
       if (tbody) {
-        const totalCols = showSaveCol ? 18 : 17;
+        const totalCols = 17;
         if (!filtered.length) {
           tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center py-8 text-slate-400 text-xs">Tidak ada data yang cocok dengan filter.</td></tr>`;
         } else {
@@ -1425,12 +1414,6 @@
                     canEditField("notes") ? "border-slate-300 bg-white" : "border-transparent bg-transparent text-slate-500"
                   }" />
               </td>
-              ${showSaveCol ? `<td class="px-2 py-1.5 text-center sticky right-0 z-10 bg-white group-hover:bg-slate-50 border-l border-slate-200">
-                <button type="button" onclick="saveRowNow('${row.id}')"
-                  class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shadow-sm transition whitespace-nowrap">
-                  Save
-                </button>
-              </td>` : ""}
             </tr>`;
           });
           tbody.innerHTML = html;
@@ -1465,13 +1448,6 @@
         const isAdmin = activePIC && activePIC.role === "ADMIN";
         resetBtn.classList.toggle("hidden", !isAdmin);
         resetBtn.classList.toggle("flex", isAdmin);
-      }
-
-      const saveDataBtn = document.getElementById("saveDataBtn");
-      if (saveDataBtn) {
-        const isLoggedIn = !!activePIC;
-        saveDataBtn.classList.toggle("hidden", !isLoggedIn);
-        saveDataBtn.classList.toggle("flex", isLoggedIn);
       }
 
       const importTabBtn = document.getElementById("tab-import");
