@@ -148,8 +148,8 @@
             <option value="HOUSTON">HOUSTON (SUNPAN)</option>
             <option value="TORONTO">TORONTO (SUNPAN)</option>
             <option value="-">Tanpa Tujuan / Non-SUNPAN</option>
-          </select>
-
+        <!-- Filter Bulan & Pencarian -->
+        <div class="flex flex-col sm:flex-row gap-2 no-print">
           <select id="monthFilter" onchange="renderAll()"
                   class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
             <option value="ALL">Semua Bulan Stuffing</option>
@@ -482,6 +482,19 @@
       return s;
     }
 
+    function getMonthSortValue(label) {
+      if (!label || label === "Belum Ada Jadwal Stuffing") return Number.MAX_SAFE_INTEGER;
+      const monthMap = {
+        "Jan": 0, "Feb": 1, "Mar": 2, "Apr": 3, "Mei": 4, "Jun": 5,
+        "Jul": 6, "Agu": 7, "Sep": 8, "Okt": 9, "Nov": 10, "Des": 11
+      };
+      const parts = String(label).trim().split(/\s+/);
+      if (parts.length === 2 && monthMap[parts[0]] !== undefined && !isNaN(parseInt(parts[1], 10))) {
+        return parseInt(parts[1], 10) * 12 + monthMap[parts[0]];
+      }
+      return Number.MAX_SAFE_INTEGER - 1;
+    }
+
     function isUrgentStuffing(stuffingStr) {
       const s = String(stuffingStr || "").trim();
       if (!s || s === "-") return false;
@@ -568,10 +581,8 @@
     }
 
     function getFilteredData() {
-      const destEl = document.getElementById("destFilter");
       const monthEl = document.getElementById("monthFilter");
       const searchEl = document.getElementById("searchInput");
-      const destVal = destEl ? destEl.value : "ALL";
       const monthVal = monthEl ? monthEl.value : "ALL";
       const q = (searchEl ? searchEl.value : "").toLowerCase().trim();
 
@@ -581,7 +592,6 @@
         const rowClientNorm = String(row.client || "").toUpperCase().replace(/\s+/g, "");
         const filterClientNorm = String(clientFilter || "").toUpperCase().replace(/\s+/g, "");
         if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
-        if (destVal !== "ALL" && (row.dest || "-") !== destVal) return false;
         if (monthVal !== "ALL" && getMonthLabel(row.stuffing) !== monthVal) return false;
         if (q) {
           const hay = [row.client, row.dest, row.stuffing, row.po, row.sku, row.notes].join(" ").toLowerCase();
@@ -664,7 +674,7 @@
         productionData
           .filter(r => !isBeforeCutoffStuffing(r.stuffing) && !isLocalOrder(r))
           .map(r => getMonthLabel(r.stuffing))
-      ));
+      )).sort((a, b) => getMonthSortValue(a) - getMonthSortValue(b));
       sel.innerHTML = `<option value="ALL">Semua Bulan Stuffing</option>` +
         months.map(m => `<option value="${m}" ${m === current ? "selected" : ""}>${m}</option>`).join("");
     }
@@ -674,6 +684,9 @@
       renderMonthFilter();
 
       const filtered = getFilteredData();
+      if (groupByPO) {
+        filtered.sort((a, b) => getMonthSortValue(getMonthLabel(a.stuffing)) - getMonthSortValue(getMonthLabel(b.stuffing)));
+      }
 
       // Update KPI
       const poSet = new Set(filtered.map(r => r.po));
