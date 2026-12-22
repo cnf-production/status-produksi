@@ -166,7 +166,7 @@
 
         <!-- Tabel PO -->
         <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-xs text-left border-collapse min-w-[1140px]">
+          <table class="w-full text-xs text-left border-collapse min-w-[1260px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
               <tr>
                 <th class="px-3 py-3 font-semibold">Klien</th>
@@ -184,6 +184,7 @@
                 <th class="px-2 py-3 font-semibold text-center w-20 bg-emerald-900">PACKING</th>
                 <th class="px-2 py-3 font-semibold text-center w-20 bg-blue-900">LOADED</th>
                 <th class="px-2 py-3 font-semibold text-center w-20 bg-amber-900">PENDING</th>
+                <th class="px-2 py-3 font-semibold text-center w-28 bg-purple-900">QC STATUS</th>
                 <th class="px-3 py-3 font-semibold min-w-[150px]">Keterangan</th>
               </tr>
             </thead>
@@ -385,14 +386,15 @@
     const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
 
     const PIC_CONFIG = {
-      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "notes"] },
+      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qcStatus", "notes"] },
       "1111": { role: "MANUF", label: "PIC: MANUF", fields: ["manuf"] },
       "2222": { role: "S1", label: "PIC: S1", fields: ["s1"] },
       "3333": { role: "S2F", label: "PIC: S2/F", fields: ["s2f"] },
       "4444": { role: "METAL_MARBLE", label: "PIC: METAL & MARBLE", fields: ["metal", "marmer"] },
       "5555": { role: "ACC_PACKING", label: "PIC: ACC & PACKING", fields: ["acc", "packing", "notes"] },
       "6666": { role: "UPH", label: "PIC: UPH", fields: ["uph"] },
-      "7777": { role: "EXIM", label: "PIC: EXIM", fields: ["shipped", "notes"] }
+      "7777": { role: "EXIM", label: "PIC: EXIM", fields: ["shipped", "notes"] },
+      "8888": { role: "QC", label: "PIC: QC", fields: ["qcStatus", "notes"] }
     };
 
     const INITIAL_DATA = [];
@@ -726,7 +728,7 @@
         if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
         if (monthVal !== "ALL" && getMonthLabel(row.stuffing) !== monthVal) return false;
         if (q) {
-          const hay = [row.client, row.dest, row.stuffing, row.po, row.sku, cleanNotes(row.notes)].join(" ").toLowerCase();
+          const hay = [row.client, row.dest, row.stuffing, row.po, row.sku, row.qcStatus, cleanNotes(row.notes)].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -809,7 +811,7 @@
       const tbody = document.getElementById("poTableBody");
       if (tbody) {
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="16" class="text-center py-8 text-slate-400 text-xs">Belum ada data. Silakan unggah file Excel di tab <b>Tambah Data / Import PO</b>.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="17" class="text-center py-8 text-slate-400 text-xs">Belum ada data. Silakan unggah file Excel di tab <b>Tambah Data / Import PO</b>.</td></tr>`;
         } else {
           let html = "";
           let lastGroup = "";
@@ -820,7 +822,7 @@
               const gKey = getMonthLabel(row.stuffing);
               if (gKey !== lastGroup) {
                 lastGroup = gKey;
-                html += `<tr class="bg-slate-100"><td colspan="16" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
+                html += `<tr class="bg-slate-100"><td colspan="17" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
               }
             }
 
@@ -833,6 +835,13 @@
 
             const shippedEditable = canEditField("shipped");
             const remainingVal = autoCalculateRemaining(row);
+            const qcEditable = canEditField("qcStatus");
+            const qcVal = row.qcStatus || "";
+            const qcClass =
+              qcVal === "APPROVED" ? "bg-emerald-100 text-emerald-800 border-emerald-300 font-extrabold" :
+              qcVal === "WAIT QC" ? "bg-amber-100 text-amber-800 border-amber-300 font-bold" :
+              qcVal === "REJECT" ? "bg-rose-100 text-rose-800 border-rose-300 font-bold" :
+              "bg-white text-slate-500 border-slate-200";
 
             html += `<tr class="hover:bg-slate-50 transition">
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${clientLabel}</td>
@@ -859,6 +868,16 @@
                   }" />
               </td>
               <td class="px-2 py-2 text-center font-extrabold bg-amber-50 text-amber-800">${remainingVal}</td>
+              <td class="px-1.5 py-1.5 text-center bg-purple-50/40">
+                <select ${qcEditable ? "" : "disabled"}
+                  onchange="updateField('${row.id}', 'qcStatus', this.value)"
+                  class="px-2 py-1 rounded-lg border text-[10px] focus:outline-none focus:ring-2 focus:ring-purple-600 ${qcClass}">
+                  <option value="" ${qcVal === "" ? "selected" : ""}>-</option>
+                  <option value="WAIT QC" ${qcVal === "WAIT QC" ? "selected" : ""}>WAIT QC</option>
+                  <option value="APPROVED" ${qcVal === "APPROVED" ? "selected" : ""}>APPROVED</option>
+                  <option value="REJECT" ${qcVal === "REJECT" ? "selected" : ""}>REJECT</option>
+                </select>
+              </td>
               <td class="px-2 py-1.5">
                 <input type="text" value="${cleanNotes(row.notes)}" ${canEditField("notes") ? "" : "disabled"}
                   onchange="updateField('${row.id}', 'notes', this.value)"
@@ -1080,6 +1099,7 @@
                     packing: String(qtyNum),
                     shipped: "0",
                     remaining: String(qtyNum),
+                    qcStatus: "",
                     notes
                   });
                 }
@@ -1119,6 +1139,7 @@
         "PACKING": r.packing,
         "LOADED": parseNum(r.shipped),
         "PENDING": parseNum(autoCalculateRemaining(r)),
+        "QC STATUS": r.qcStatus || "-",
         "KETERANGAN": cleanNotes(r.notes)
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
