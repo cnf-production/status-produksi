@@ -389,29 +389,50 @@
       return "-";
     }
 
-    function syncStuffingFromPlan() {
-      let synced = 0;
-      productionData.forEach(row => {
-        if (!row.stuffing || row.stuffing === "-") {
-          const found = findStuffingFromPlan(row.po);
-          if (found) {
-            row.stuffing = found;
-            synced++;
-          }
-        }
-      });
-      return synced;
-    }
-
+    // State global aplikasi
     let productionData = loadData();
-    let activePIC = null; // null = mode lihat saja
+    let activePIC = null;
+    let activeTab = "po";
     let clientFilter = "SEMUA";
     let groupByPO = true;
-    let activeTab = "po";
 
-    // Peta jadwal Stuffing dari file Container Planning (key: PI/PO -> stuffing date)
+    function parseNum(v) {
+      const n = parseFloat(String(v ?? "").replace(/,/g, ""));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function extractPIKeys(text) {
+      const raw = String(text || "").toUpperCase();
+      const matches = raw.match(/(?:PI|PO)[#:\-\s]*[A-Z0-9\-]+/g) || [];
+      const keys = new Set();
+      matches.forEach(m => {
+        const clean = m.replace(/[^A-Z0-9]/g, "");
+        if (clean.length >= 6) keys.add(clean);
+        const digits = clean.replace(/^(PI|PO)/, "");
+        if (digits.length >= 6) keys.add(digits);
+      });
+      return Array.from(keys);
+    }
+
+    function findStuffingFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (stuffingMap[k]) return stuffingMap[k];
+      }
+      const norm = String(poText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      for (const mk of Object.keys(stuffingMap)) {
+        if (mk.length >= 6 && norm.length >= 6 && (norm.includes(mk) || mk.includes(norm))) {
+          return stuffingMap[mk];
+        }
+      }
+      return "";
+    }
+
+    // Peta jadwal Stuffing & Tujuan (SUNPAN) dari file Container Planning
     const STUFFING_MAP_KEY = "cnf_stuffing_map_v1";
+    const DEST_MAP_KEY = "cnf_dest_map_v1";
     let stuffingMap = loadStuffingMap();
+    let destMap = loadDestMap();
 
     function loadStuffingMap() {
       try {
@@ -427,30 +448,52 @@
       } catch (e) {}
     }
 
-    function extractPIKeys(text) {
-      const upper = String(text || "").toUpperCase();
-      const matches = upper.match(/(?:PI\s*[0-9\-]+|PO[\s\-]*[0-9]+)/g) || [];
-      return matches.map(m => m.replace(/[^A-Z0-9]/g, "")).filter(m => m.length >= 4);
+    function loadDestMap() {
+      try {
+        const s = localStorage.getItem(DEST_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
     }
 
-    function findStuffingFromPlan(poText) {
+    function saveDestMap() {
+      try {
+        localStorage.setItem(DEST_MAP_KEY, JSON.stringify(destMap));
+      } catch (e) {}
+    }
+
+    function findDestFromPlan(poText) {
       const keys = extractPIKeys(poText);
       for (const k of keys) {
-        if (stuffingMap[k]) return stuffingMap[k];
+        if (destMap[k]) return destMap[k];
       }
-      // Fallback: cek pencocokan sebagian (misal PI121260529 di dalam teks lebih panjang)
       const norm = String(poText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-      for (const mk of Object.keys(stuffingMap)) {
+      for (const mk of Object.keys(destMap)) {
         if (mk.length >= 6 && (norm.includes(mk) || mk.includes(norm))) {
-          if (norm.length >= 6) return stuffingMap[mk];
+          if (norm.length >= 6) return destMap[mk];
         }
       }
       return "";
     }
-
-    function parseNum(v) {
-      const n = parseFloat(String(v ?? "").replace(/,/g, "").trim());
-      return isNaN(n) ? 0 : n;
+    function syncStuffingFromPlan() {
+      let synced = 0;
+      productionData.forEach(row => {
+        if (!row.stuffing || row.stuffing === "-") {
+          const found = findStuffingFromPlan(row.po);
+          if (found) {
+            row.stuffing = found;
+            synced++;
+          }
+        }
+        // Sinkronkan tujuan HOUSTON / TORONTO untuk SUNPAN dari Container Plan
+        if (row.client === "SUNPAN" && (!row.dest || row.dest === "-")) {
+          const foundDest = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
+          if (foundDest && foundDest !== "-") {
+            row.dest = foundDest;
+          }
+        }
+      });
+      return synced;
     }
 
     function formatExcelDate(val) {
@@ -823,12 +866,12 @@
                 const client = normalizeClientName(rawNotify);
                 const dest = normalizeDest(client, rawNotify + " " + piText);
                 const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
-                const status = iStatus !== -1 ? String(rowArr[iStatus] || "").trim() : "";
-                const notes = [stuff ? "Stuffing: " + stuff : "", status].filter(Boolean).join(" | ");
-
-                // Simpan jadwal Stuffing ke peta pencocokan berdasarkan nomor PI / PO
-                if (stuff && piText && !isBeforeCutoffStuffing(stuff)) {
-                  extractPIKeys(piText).forEach(k => { stuffingMap[k] = stuff; });
+                // Simpan jadwal Stuffing & Tujuan ke peta pencocokan berdasarkan nomor PI / PO
+                if (piText && !isBeforeCutoffStuffing(stuff)) {
+                  extractPIKeys(piText).forEach(k => {
+                    if (stuff) stuffingMap[k] = stuff;
+                    if (client === "SUNPAN" && dest && dest !== "-") destMap[k] = dest;
+                  });
                 }
 
                 // Skip baris lokal (GRANDOME, SHOWROOM, VIVERE) dan tidak perlu buat baris kosong QTY 0
@@ -928,6 +971,7 @@
       }
 
       saveStuffingMap();
+      saveDestMap();
       const syncedCount = syncStuffingFromPlan();
       event.target.value = "";
       const syncMsg = syncedCount > 0 ? ` • ${syncedCount} jadwal stuffing tersambung otomatis` : "";
@@ -1004,7 +1048,9 @@
     function confirmReset() {
       productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
       stuffingMap = {};
+      destMap = {};
       saveStuffingMap();
+      saveDestMap();
       closeResetModal();
       saveData("Data direset ke contoh awal");
     }
