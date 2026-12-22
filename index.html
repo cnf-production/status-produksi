@@ -562,7 +562,8 @@
         .replace(/\b20\d{2}\s*[-_/\s]*WEEK\b\s*\/?\s*/gi, "")
         .replace(/\bWEEK\s*\d*\b\s*\/?\s*/gi, "")
         .replace(/\b(TORONTO\s*SAMPLE|HOUSTON|TORONTO)\b/gi, "")
-        .replace(/\bPI\s*#\s*/gi, "PI")
+        .replace(/\b(?:PI|PO)\s*#?\s*[:\-]?\s*/gi, "")
+        .replace(/\s*\/\s*/g, " / ")
         .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
         .replace(/\s+/g, " ")
         .trim();
@@ -1446,7 +1447,12 @@
                 if (qtyNum <= 0) continue;
                 const rawNotes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
                 const notes = cleanNotes(rawNotes);
-                const poCombined = cleanPO([poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ")) || filePI || "-";
+                const partPI = cleanPO(piVal || metaWO || filePI);
+                const partPO = cleanPO(poVal || metaPO);
+                const poParts = [];
+                if (partPI) poParts.push(partPI);
+                if (partPO && partPO !== partPI) poParts.push(partPO);
+                const poCombined = poParts.join(" / ") || "-";
                 const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "LAINNYA";
                 const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined + " " + file.name + " " + sheetName + " " + rawNotes;
                 const dest = normalizeDest(client, destRaw);
