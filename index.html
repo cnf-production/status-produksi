@@ -1451,8 +1451,8 @@
             if (headerRowIdx !== -1) {
               const headers = matrix[headerRowIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
               const colIdx = (names) => headers.findIndex(h => names.includes(h));
-              const iPI = colIdx(["PI", "POPI", "NOPO", "PONUMBER"]);
-              const iPO = colIdx(["PO", "PONO"]);
+              const iPI = colIdx(["PI", "PINUMBER", "PINO", "POPI", "NOPO", "PONUMBER"]);
+              const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
@@ -1498,11 +1498,17 @@
                 if (/GRANDOME|SHOWROOM|VIVERE/i.test([metaClient, poCombined, codeVal, rawNotes].join(" "))) continue;
 
                 const dupKeyPo = String(poCombined || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const dupKeyPIOnly = String(partPI || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                 const dupKeySku = String(codeVal || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-                const existingRow = productionData.find(x =>
-                  String(x.po || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === dupKeyPo &&
-                  String(x.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === dupKeySku
-                );
+                const existingRow = productionData.find(x => {
+                  if (String(x.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "") !== dupKeySku) return false;
+                  const existingPoClean = String(x.po || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  const existingPIPart = String(x.po || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  return (
+                    existingPoClean === dupKeyPo ||
+                    (dupKeyPIOnly.length >= 6 && existingPIPart === dupKeyPIOnly)
+                  );
+                });
 
                 if (existingRow) {
                   existingRow.client = client;
