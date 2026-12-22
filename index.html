@@ -854,9 +854,9 @@
                 const dest = normalizeDest(client, joinedU);
                 const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
                 // Simpan jadwal Stuffing & Tujuan ke peta pencocokan berdasarkan nomor PI / PO
-                if (piText && !isBeforeCutoffStuffing(stuff)) {
+                if (piText) {
                   extractPIKeys(piText).forEach(k => {
-                    if (stuff) stuffingMap[k] = stuff;
+                    if (stuff && !isBeforeCutoffStuffing(stuff)) stuffingMap[k] = stuff;
                     if ((client === "SUNPAN" || rawNotify.toUpperCase().includes("SUNPAN")) && dest && dest !== "-") {
                       destMap[k] = dest;
                     }
