@@ -212,7 +212,10 @@
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
               <tr>
                 <th class="px-3 py-3 font-semibold">Klien</th>
-                <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">Stuffing</th>
+                <th id="thStuffing" onclick="toggleStuffingSort()" title="Klik untuk urutkan tanggal stuffing"
+                    class="px-3 py-3 font-semibold text-center whitespace-nowrap hover:bg-slate-800 cursor-pointer select-none transition">
+                  Stuffing <span id="iconStuffing" class="text-[9px] opacity-70">↕</span>
+                </th>
                 <th class="px-3 py-3 font-semibold">PO / PI</th>
                 <th class="px-3 py-3 font-semibold">Code / SKU</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">QTY</th>
@@ -653,7 +656,27 @@
     let activeTab = "po";
     let clientFilter = "SEMUA";
     let statusFilterMode = "ALL"; // "ALL" | "LOADED" | "PENDING"
+    let stuffingSortMode = "DEFAULT"; // "DEFAULT" | "ASC" | "DESC"
     let groupByPO = true;
+
+    function toggleStuffingSort() {
+      if (stuffingSortMode === "DEFAULT") stuffingSortMode = "ASC";
+      else if (stuffingSortMode === "ASC") stuffingSortMode = "DESC";
+      else stuffingSortMode = "DEFAULT";
+      updateStuffingSortIcon();
+      renderAll();
+    }
+
+    function updateStuffingSortIcon() {
+      const icon = document.getElementById("iconStuffing");
+      const th = document.getElementById("thStuffing");
+      if (icon) {
+        icon.textContent = stuffingSortMode === "ASC" ? "↑" : (stuffingSortMode === "DESC" ? "↓" : "↕");
+      }
+      if (th) {
+        th.classList.toggle("bg-slate-800", stuffingSortMode !== "DEFAULT");
+      }
+    }
 
     function toggleColumnStatusFilter(mode) {
       statusFilterMode = (statusFilterMode === mode) ? "ALL" : mode;
@@ -1233,7 +1256,16 @@
       renderClientFilters();
 
       const filtered = getFilteredData();
-      if (groupByPO) {
+      if (stuffingSortMode !== "DEFAULT") {
+        filtered.sort((a, b) => {
+          const da = parseStuffingDate(a.stuffing);
+          const db = parseStuffingDate(b.stuffing);
+          if (!da && !db) return 0;
+          if (!da) return 1;
+          if (!db) return -1;
+          return stuffingSortMode === "ASC" ? (da - db) : (db - da);
+        });
+      } else if (groupByPO) {
         filtered.sort((a, b) => getMonthSortValue(getMonthLabel(a.stuffing)) - getMonthSortValue(getMonthLabel(b.stuffing)));
       }
 
