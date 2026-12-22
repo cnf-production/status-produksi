@@ -415,9 +415,13 @@
     }
 
     function cleanNotes(raw) {
-      const s = String(raw ?? "").trim();
+      let s = String(raw ?? "").trim();
       if (/STOCK\s*FRAME/i.test(s)) {
-        return s.replace(/STOCK\s*FRAME/gi, "").replace(/^\s*\|\s*|\s*\|\s*$/g, "").trim();
+        s = s.replace(/STOCK\s*FRAME/gi, "").replace(/^\s*\|\s*|\s*\|\s*$/g, "").trim();
+      }
+      // Hapus keterangan yang hanya berupa angka urut (misal: 1, 2, 3, ..., 23)
+      if (/^\d+$/.test(s)) {
+        return "";
       }
       return s;
     }
