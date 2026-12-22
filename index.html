@@ -269,18 +269,15 @@
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // TEMPELKAN konfigurasi proyek Firebase Anda di bawah ini untuk mengaktifkan real-time di GitHub Pages
-    const MANUAL_FIREBASE_CONFIG = null;
-    /*
-    Contoh setelah diisi:
     const MANUAL_FIREBASE_CONFIG = {
-      apiKey: "AIzaSy...",
-      authDomain: "nama-proyek.firebaseapp.com",
-      projectId: "nama-proyek",
-      storageBucket: "nama-proyek.appspot.com",
-      messagingSenderId: "1234567890",
-      appId: "1:1234567890:web:abcdef..."
+      apiKey: "AIzaSyDpxliNDqMbEaI5BlQyDng4we--O2z4m18",
+      authDomain: "status-produksi.firebaseapp.com",
+      projectId: "status-produksi",
+      storageBucket: "status-produksi.firebasestorage.app",
+      messagingSenderId: "244299614847",
+      appId: "1:244299614847:web:6926841031609f84740d4a",
+      measurementId: "G-70970R328W"
     };
-    */
 
     const appId = typeof __app_id !== "undefined" ? __app_id : "cnf-status-produksi";
     const firebaseConfig = MANUAL_FIREBASE_CONFIG || (typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null);
@@ -304,18 +301,27 @@
       async function initCloudSync() {
         setCloudStatus("Menghubungkan...", "bg-amber-400 animate-pulse");
         try {
-          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          if (!MANUAL_FIREBASE_CONFIG && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
           } else {
-            await signInAnonymously(auth);
+            try {
+              await signInAnonymously(auth);
+            } catch (authErr) {
+              // Fallback: jika Anonymous Auth belum aktif / propagasi belum selesai,
+              // lanjutkan koneksi Firestore dalam test mode agar tidak macet.
+              if (authErr && authErr.code === "auth/configuration-not-found") {
+                console.warn("Anonymous Auth belum aktif, mencoba koneksi Firestore langsung...");
+              } else {
+                throw authErr;
+              }
+            }
           }
-          if (!auth.currentUser) return;
 
           cloudReady = true;
           setCloudStatus("Real-Time Aktif", "bg-emerald-400");
 
           window.cloudSaveState = async () => {
-            if (!cloudReady || isRemoteUpdate || !auth.currentUser) return;
+            if (!cloudReady || isRemoteUpdate) return;
             try {
               setCloudStatus("Menyimpan...", "bg-blue-400 animate-pulse");
               await setDoc(stateDocRef, {
@@ -350,8 +356,16 @@
               }
             },
             (err) => {
-              console.error("Error listener cloud:", err);
-              setCloudStatus("Koneksi Terputus", "bg-rose-500");
+              if (err && err.code === "permission-denied") {
+                console.warn("Akses Firestore ditolak: pastikan Rules sudah diubah ke allow read, write: if true; lalu klik Publish.");
+                setCloudStatus("Izin Firestore Ditolak", "bg-rose-500");
+                if (typeof showToast === "function") {
+                  showToast("Buka Firebase Firestore → tab Rules → ubah ke allow read, write: if true; lalu Publish.");
+                }
+              } else {
+                console.warn("Koneksi cloud terputus:", err);
+                setCloudStatus("Koneksi Terputus", "bg-rose-500");
+              }
             }
           );
         } catch (err) {
