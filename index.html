@@ -207,7 +207,7 @@
                 <th class="px-3 py-3 font-semibold md:sticky md:left-0 md:z-30 md:bg-slate-950 md:min-w-[135px] md:max-w-[135px]">Klien</th>
                 <th id="thStuffing" onclick="toggleStuffingSort()" title="Klik untuk urutkan tanggal stuffing"
                     class="px-3 py-3 font-semibold text-center whitespace-nowrap hover:bg-slate-800 cursor-pointer select-none transition md:sticky md:left-[135px] md:z-30 md:bg-slate-950 md:min-w-[110px] md:max-w-[110px]">
-                  Stuffing <span id="iconStuffing" class="text-[9px] opacity-70">↕</span>
+                  <span class="inline-flex items-center justify-center gap-1">Stuffing <span id="iconStuffing" class="text-xs font-extrabold opacity-90">↕</span></span>
                 </th>
                 <th class="px-3 py-3 font-semibold md:sticky md:left-[245px] md:z-30 md:bg-slate-950 md:min-w-[160px] md:max-w-[160px]">PI / PO</th>
                 <th class="px-3 py-3 font-semibold md:sticky md:left-[405px] md:z-30 md:bg-slate-950 md:min-w-[120px] md:max-w-[120px]">Code / SKU</th>
@@ -221,8 +221,12 @@
                 <th class="px-2 py-3 font-semibold text-center w-14">UPH</th>
                 <th class="px-2 py-3 font-semibold text-center w-20 bg-emerald-900">PACKING</th>
                 <th id="thLoaded" onclick="toggleColumnStatusFilter('LOADED')" title="Klik untuk filter Sudah Terkirim (Pending 0)"
-                    class="px-2 py-3 font-semibold text-center w-20 bg-blue-900 hover:bg-blue-800 cursor-pointer select-none transition">
-                  LOADED <span id="iconLoaded" class="text-[9px] opacity-70">↕</span>
+                    class="px-2.5 py-3 font-semibold text-center whitespace-nowrap min-w-[88px] bg-blue-900 hover:bg-blue-800 cursor-pointer select-none transition">
+                  <span class="inline-flex items-center justify-center gap-1">LOADED <span id="iconLoaded" class="text-xs font-extrabold opacity-90">↕</span></span>
+                </th>
+                <th id="thPending" onclick="toggleColumnStatusFilter('PENDING')" title="Klik untuk filter Masih Pending (> 0)"
+                    class="px-2.5 py-3 font-semibold text-center whitespace-nowrap min-w-[92px] bg-amber-900 hover:bg-amber-800 cursor-pointer select-none transition">
+                  <span class="inline-flex items-center justify-center gap-1">PENDING <span id="iconPending" class="text-xs font-extrabold opacity-90">↕</span></span>
                 </th>
                 <th id="thPending" onclick="toggleColumnStatusFilter('PENDING')" title="Klik untuk filter Masih Pending (> 0)"
                     class="px-2 py-3 font-semibold text-center w-20 bg-amber-900 hover:bg-amber-800 cursor-pointer select-none transition">
