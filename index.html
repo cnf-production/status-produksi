@@ -134,7 +134,7 @@
             Rekap Per Barang (SKU)
           </button>
           <button id="tab-import" onclick="switchTab('import')"
-                  class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                  class="hidden whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
             Tambah Data / Import PO
           </button>
         </div>
@@ -622,6 +622,10 @@
       return activePIC.fields.includes(field);
     }
 
+    function canImportData() {
+      return !!(activePIC && (activePIC.role === "ADMIN" || activePIC.role === "EXIM"));
+    }
+
     function parseNum(v) {
       const n = parseFloat(String(v ?? "").replace(/,/g, ""));
       return isNaN(n) ? 0 : n;
@@ -1057,6 +1061,10 @@
     }
 
     function switchTab(tab) {
+      if (tab === "import" && !canImportData()) {
+        showToast("Hanya ADMIN & EXIM yang dapat menambah / import data.");
+        return;
+      }
       activeTab = tab;
       ["po", "sku", "import"].forEach(t => {
         const panel = document.getElementById("panel-" + t);
@@ -1332,10 +1340,24 @@
         resetBtn.classList.toggle("flex", isAdmin);
       }
 
+      const importTabBtn = document.getElementById("tab-import");
+      if (importTabBtn) {
+        const allowed = canImportData();
+        importTabBtn.classList.toggle("hidden", !allowed);
+        if (!allowed && activeTab === "import") {
+          switchTab("po");
+        }
+      }
+
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
     async function handleExcelImport(event) {
+      if (!canImportData()) {
+        if (event && event.target) event.target.value = "";
+        showToast("Akses ditolak! Hanya ADMIN & EXIM yang bisa import Excel.");
+        return;
+      }
       const files = Array.from(event.target.files || []);
       if (!files.length || typeof XLSX === "undefined") return;
 
@@ -1580,6 +1602,7 @@
       document.getElementById("picBadgeText").textContent = "Mode Lihat Saja";
       closeLoginModal();
       showToast("Semua kolom dikunci kembali");
+      if (activeTab === "import") switchTab("po");
       renderAll();
     }
 
