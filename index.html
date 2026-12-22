@@ -840,18 +840,28 @@
               const iStuff = headers.findIndex(h => ["STUFFINGDATE", "LOADINGDATE", "ETD"].includes(h));
               const iStatus = headers.findIndex(h => ["DELIVERSTATUS", "STATUS"].includes(h));
 
+              let lastNotify = "";
+              let lastDest = "-";
               for (let r = planHeaderIdx + 1; r < matrix.length; r++) {
                 const rowArr = matrix[r];
                 const joinedU = rowArr.join(" ").toUpperCase();
-                if (joinedU.includes("GRAND TOTAL") || joinedU.trim() === "" || String(rowArr[iNotify] || "").trim() === "") continue;
-                const rawNotify = String(rowArr[iNotify] || "").trim();
+                if (joinedU.includes("GRAND TOTAL") || joinedU.trim() === "") continue;
+                const rawNotifyCell = String(rowArr[iNotify] || "").trim();
+                const rawNotify = rawNotifyCell || lastNotify;
+                if (!rawNotify) continue;
+                if (rawNotifyCell) lastNotify = rawNotifyCell;
+
                 const piText = iPI !== -1 ? String(rowArr[iPI] || "").trim() : "";
                 if (!piText && rawNotify.toUpperCase().includes("TOTAL")) continue;
                 // Lewati pesanan lokal seperti GRANDOME, SHOWROOM, dll.
                 if (rawNotify.toUpperCase().includes("GRANDOME") || rawNotify.toUpperCase().includes("SHOWROOM") || piText.toUpperCase().includes("SHOWROOM") || rawNotify.toUpperCase().includes("VIVERE")) continue;
 
                 const client = normalizeClientName(rawNotify);
-                const dest = normalizeDest(client, joinedU);
+                let dest = normalizeDest(client, joinedU + " " + rawNotify);
+                if (client === "SUNPAN") {
+                  if (dest && dest !== "-") lastDest = dest;
+                  else if (lastDest && lastDest !== "-") dest = lastDest;
+                }
                 const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
                 // Simpan jadwal Stuffing & Tujuan ke peta pencocokan berdasarkan nomor PI / PO
                 if (piText) {
@@ -934,7 +944,7 @@
                 const notes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
                 const poCombined = [poVal || metaPO, piVal || metaWO].filter(Boolean).join(" / ") || filePI || "-";
                 const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "SUNPAN";
-                const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined;
+                const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined + " " + file.name + " " + sheetName + " " + notes;
                 const dest = normalizeDest(client, destRaw);
                 const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
 
