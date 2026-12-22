@@ -562,6 +562,7 @@
         .replace(/\b20\d{2}\s*[-_/\s]*WEEK\b\s*\/?\s*/gi, "")
         .replace(/\bWEEK\s*\d*\b\s*\/?\s*/gi, "")
         .replace(/\b(TORONTO\s*SAMPLE|HOUSTON|TORONTO)\b/gi, "")
+        .replace(/\bPI\s*#\s*/gi, "PI")
         .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
         .replace(/\s+/g, " ")
         .trim();
