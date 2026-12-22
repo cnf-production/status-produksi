@@ -209,7 +209,7 @@
                     class="px-3 py-3 font-semibold text-center whitespace-nowrap hover:bg-slate-800 cursor-pointer select-none transition md:sticky md:left-[135px] md:z-30 md:bg-slate-950 md:min-w-[110px] md:max-w-[110px]">
                   Stuffing <span id="iconStuffing" class="text-[9px] opacity-70">↕</span>
                 </th>
-                <th class="px-3 py-3 font-semibold md:sticky md:left-[245px] md:z-30 md:bg-slate-950 md:min-w-[160px] md:max-w-[160px]">PO / PI</th>
+                <th class="px-3 py-3 font-semibold md:sticky md:left-[245px] md:z-30 md:bg-slate-950 md:min-w-[160px] md:max-w-[160px]">PI / PO</th>
                 <th class="px-3 py-3 font-semibold md:sticky md:left-[405px] md:z-30 md:bg-slate-950 md:min-w-[120px] md:max-w-[120px]">Code / SKU</th>
                 <th class="px-2 py-3 font-semibold text-center w-16 md:sticky md:left-[525px] md:z-30 md:bg-slate-950 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-700 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">QTY</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">METAL</th>
@@ -726,20 +726,27 @@
     }
 
     function findDestFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (destMap[k]) return destMap[k];
+      }
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
+      for (const mk of Object.keys(destMap)) {
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
+          return destMap[mk];
+        }
+      }
+      return "";
+    }
+
+    function syncStuffingFromPlan() {
       let synced = 0;
       productionData.forEach(row => {
         if (!row.stuffing || row.stuffing === "-") {
           const found = findStuffingFromPlan(row.po);
           if (found) {
             row.stuffing = found;
-            synced++;
-          }
-        }
-        const foundPO = findPOFromPlan(row.po);
-        if (foundPO && foundPO.includes("/")) {
-          const curClean = cleanPO(row.po);
-          if (!curClean.includes("/")) {
-            row.po = foundPO;
             synced++;
           }
         }
@@ -1605,7 +1612,7 @@
       const rows = getFilteredData().map(r => ({
         "KLIEN": (r.client === "SUNPAN" && r.dest && r.dest !== "-") ? `${r.client} ${r.dest}` : r.client,
         "STUFFING": r.stuffing || "-",
-        "PO / PI": cleanPO(r.po) || "-",
+        "PI / PO": cleanPO(r.po) || "-",
         "CODE / SKU": r.sku,
         "QTY": parseNum(r.qty),
         "METAL": r.metal,
