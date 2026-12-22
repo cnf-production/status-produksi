@@ -149,24 +149,57 @@
 
         <!-- Filter Rentang Tanggal, Status & Pencarian -->
         <div class="flex flex-col sm:flex-row flex-wrap gap-2 no-print">
-          <!-- Rentang Tanggal Stuffing (Kalender) -->
-          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white">
-            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
-            <input type="date" id="dateFrom" onchange="renderAll()" title="Dari Tanggal Stuffing"
-                   class="text-xs font-medium text-slate-700 focus:outline-none bg-transparent" />
-            <span class="text-slate-400 text-xs">–</span>
-            <input type="date" id="dateTo" onchange="renderAll()" title="Sampai Tanggal Stuffing"
-                   class="text-xs font-medium text-slate-700 focus:outline-none bg-transparent" />
-            <button type="button" onclick="clearDateRange()" title="Reset rentang tanggal"
-                    class="ml-1 text-slate-400 hover:text-rose-600 text-xs font-bold px-1">&times;</button>
-          </div>
+          <!-- Tombol Date dengan Popup Kalender Kustom -->
+          <div class="relative">
+            <button type="button" id="datePickerBtn" onclick="toggleDatePopover()"
+                    class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-600"></i>
+              <span id="datePickerLabel">Date (Semua Tanggal)</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+            </button>
 
-          <select id="statusFilter" onchange="renderAll()"
-                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
-            <option value="ALL">Semua Status</option>
-            <option value="PENDING">Masih Pending (&gt; 0)</option>
-            <option value="LOADED">Sudah Terkirim (Pending 0)</option>
-          </select>
+            <!-- Hidden inputs tetap dipakai oleh getFilteredData() -->
+            <input type="hidden" id="dateFrom" value="" />
+            <input type="hidden" id="dateTo" value="" />
+
+            <!-- Popup Kalender Dark Mode mirip Windows -->
+            <div id="datePopover"
+                 class="hidden absolute left-0 mt-2 w-72 bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4 z-50 select-none">
+              <!-- Header Hari & Tanggal Dipilih -->
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+                <p id="calSelectedInfo" class="text-xs font-semibold text-slate-200">Pilih rentang tanggal</p>
+                <button type="button" onclick="toggleDatePopover()"
+                        class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 text-xs">&times;</button>
+              </div>
+
+              <!-- Navigasi Bulan -->
+              <div class="flex items-center justify-between mb-3">
+                <span id="calMonthYear" class="text-sm font-bold text-white">December 2026</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="changeCalMonth(-1)"
+                          class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan sebelumnya">▲</button>
+                  <button type="button" onclick="changeCalMonth(1)"
+                          class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan berikutnya">▼</button>
+                </div>
+              </div>
+
+              <!-- Nama Hari -->
+              <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-slate-400 mb-1.5">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+              </div>
+
+              <!-- Grid Tanggal -->
+              <div id="calGrid" class="grid grid-cols-7 gap-y-1 text-center text-xs"></div>
+
+              <!-- Footer Aksi -->
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
+                <button type="button" onclick="clearDateRange()"
+                        class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 transition">Reset</button>
+                <button type="button" onclick="applyDateRange()"
+                        class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold transition">Terapkan</button>
+              </div>
+            </div>
+          </div>
 
           <button onclick="toggleGroupPO()" id="groupBtn"
                   class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white hover:bg-slate-50 transition">
@@ -196,8 +229,14 @@
                 <th class="px-2 py-3 font-semibold text-center w-14">ACC</th>
                 <th class="px-2 py-3 font-semibold text-center w-14">UPH</th>
                 <th class="px-2 py-3 font-semibold text-center w-20 bg-emerald-900">PACKING</th>
-                <th class="px-2 py-3 font-semibold text-center w-20 bg-blue-900">LOADED</th>
-                <th class="px-2 py-3 font-semibold text-center w-20 bg-amber-900">PENDING</th>
+                <th id="thLoaded" onclick="toggleColumnStatusFilter('LOADED')" title="Klik untuk filter Sudah Terkirim (Pending 0)"
+                    class="px-2 py-3 font-semibold text-center w-20 bg-blue-900 hover:bg-blue-800 cursor-pointer select-none transition">
+                  LOADED <span id="iconLoaded" class="text-[9px] opacity-70">↕</span>
+                </th>
+                <th id="thPending" onclick="toggleColumnStatusFilter('PENDING')" title="Klik untuk filter Masih Pending (> 0)"
+                    class="px-2 py-3 font-semibold text-center w-20 bg-amber-900 hover:bg-amber-800 cursor-pointer select-none transition">
+                  PENDING <span id="iconPending" class="text-[9px] opacity-70">↕</span>
+                </th>
                 <th class="px-2 py-3 font-semibold text-center w-28 bg-purple-900">QC STATUS</th>
                 <th class="px-3 py-3 font-semibold min-w-[150px]">Keterangan</th>
               </tr>
@@ -580,7 +619,28 @@
     let activePIC = null;
     let activeTab = "po";
     let clientFilter = "SEMUA";
+    let statusFilterMode = "ALL"; // "ALL" | "LOADED" | "PENDING"
     let groupByPO = true;
+
+    function toggleColumnStatusFilter(mode) {
+      statusFilterMode = (statusFilterMode === mode) ? "ALL" : mode;
+      updateColumnFilterIcons();
+      renderAll();
+    }
+
+    function updateColumnFilterIcons() {
+      const iconLoaded = document.getElementById("iconLoaded");
+      const iconPending = document.getElementById("iconPending");
+      const thLoaded = document.getElementById("thLoaded");
+      const thPending = document.getElementById("thPending");
+
+      if (iconLoaded) iconLoaded.textContent = statusFilterMode === "LOADED" ? "✓" : "↕";
+      if (iconPending) iconPending.textContent = statusFilterMode === "PENDING" ? "✓" : "↕";
+      if (thLoaded) thLoaded.classList.toggle("ring-2", statusFilterMode === "LOADED");
+      if (thLoaded) thLoaded.classList.toggle("ring-white", statusFilterMode === "LOADED");
+      if (thPending) thPending.classList.toggle("ring-2", statusFilterMode === "PENDING");
+      if (thPending) thPending.classList.toggle("ring-white", statusFilterMode === "PENDING");
+    }
 
     function canEditField(field) {
       if (!activePIC) return false;
@@ -719,8 +779,146 @@
       const t = document.getElementById("dateTo");
       if (f) f.value = "";
       if (t) t.value = "";
+      calStart = null;
+      calEnd = null;
+      updateDatePickerLabel();
+      renderCalendar();
       renderAll();
     }
+
+    // --- KUSTOM POPUP KALENDER (DATE PICKER) ---
+    let calViewYear = 2026;
+    let calViewMonth = 11; // Desember (0-indexed)
+    let calStart = null;   // Date object
+    let calEnd = null;     // Date object
+
+    function toggleDatePopover() {
+      const pop = document.getElementById("datePopover");
+      if (!pop) return;
+      pop.classList.toggle("hidden");
+      if (!pop.classList.contains("hidden")) {
+        renderCalendar();
+      }
+    }
+
+    function changeCalMonth(delta) {
+      calViewMonth += delta;
+      if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+      if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+      renderCalendar();
+    }
+
+    function toYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatShortID(d) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function onCalDayClick(y, m, day) {
+      const clicked = new Date(y, m, day);
+      clicked.setHours(0, 0, 0, 0);
+
+      if (!calStart || (calStart && calEnd)) {
+        calStart = clicked;
+        calEnd = null;
+      } else if (clicked < calStart) {
+        calEnd = calStart;
+        calStart = clicked;
+      } else {
+        calEnd = clicked;
+      }
+      updateDatePickerLabel();
+      renderCalendar();
+    }
+
+    function updateDatePickerLabel() {
+      const label = document.getElementById("datePickerLabel");
+      const info = document.getElementById("calSelectedInfo");
+      if (calStart && calEnd) {
+        const txt = `${formatShortID(calStart)} – ${formatShortID(calEnd)}`;
+        if (label) label.textContent = txt;
+        if (info) info.textContent = txt;
+      } else if (calStart) {
+        const txt = formatShortID(calStart);
+        if (label) label.textContent = txt;
+        if (info) info.textContent = `${txt} (pilih tgl akhir)`;
+      } else {
+        if (label) label.textContent = "Date (Semua Tanggal)";
+        if (info) info.textContent = "Pilih rentang tanggal";
+      }
+    }
+
+    function applyDateRange() {
+      const f = document.getElementById("dateFrom");
+      const t = document.getElementById("dateTo");
+      if (f) f.value = calStart ? toYMD(calStart) : "";
+      if (t) t.value = calEnd ? toYMD(calEnd) : (calStart ? toYMD(calStart) : "");
+      const pop = document.getElementById("datePopover");
+      if (pop) pop.classList.add("hidden");
+      renderAll();
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById("calGrid");
+      const title = document.getElementById("calMonthYear");
+      if (!grid || !title) return;
+
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      title.textContent = `${monthNames[calViewMonth]} ${calViewYear}`;
+
+      const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const daysInPrev = new Date(calViewYear, calViewMonth, 0).getDate();
+
+      let html = "";
+      // Tanggal bulan sebelumnya (redup)
+      for (let i = firstDay - 1; i >= 0; i--) {
+        html += `<span class="py-1.5 text-slate-600">${daysInPrev - i}</span>`;
+      }
+
+      // Tanggal bulan aktif
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cur = new Date(calViewYear, calViewMonth, d);
+        cur.setHours(0, 0, 0, 0);
+        const isStart = calStart && cur.getTime() === calStart.getTime();
+        const isEnd = calEnd && cur.getTime() === calEnd.getTime();
+        const inRange = calStart && calEnd && cur > calStart && cur < calEnd;
+
+        let cls = "text-slate-200 hover:bg-slate-800 rounded-full";
+        if (isStart || isEnd) {
+          cls = "bg-amber-400 text-slate-950 font-extrabold rounded-full shadow";
+        } else if (inRange) {
+          cls = "bg-amber-500/20 text-amber-200 rounded-md";
+        }
+
+        html += `<button type="button" onclick="onCalDayClick(${calViewYear}, ${calViewMonth}, ${d})"
+          class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${cls}">${d}</button>`;
+      }
+
+      // Tanggal bulan berikutnya (redup) untuk melengkapi baris
+      const totalCells = firstDay + daysInMonth;
+      const rem = (7 - (totalCells % 7)) % 7;
+      for (let i = 1; i <= rem; i++) {
+        html += `<span class="py-1.5 text-slate-600">${i}</span>`;
+      }
+
+      grid.innerHTML = html;
+    }
+
+    // Tutup popup kalender jika klik di luar
+    document.addEventListener("click", (e) => {
+      const pop = document.getElementById("datePopover");
+      const btn = document.getElementById("datePickerBtn");
+      if (pop && btn && !pop.contains(e.target) && !btn.contains(e.target)) {
+        pop.classList.add("hidden");
+      }
+    });
 
     function getMonthLabel(stuffingStr) {
       const s = String(stuffingStr || "").trim();
@@ -818,12 +1016,11 @@
     function getFilteredData() {
       const fromEl = document.getElementById("dateFrom");
       const toEl = document.getElementById("dateTo");
-      const statusEl = document.getElementById("statusFilter");
       const searchEl = document.getElementById("searchInput");
 
       const fromDate = (fromEl && fromEl.value) ? new Date(fromEl.value + "T00:00:00") : null;
       const toDate = (toEl && toEl.value) ? new Date(toEl.value + "T23:59:59") : null;
-      const statusVal = statusEl ? statusEl.value : "ALL";
+      const statusVal = statusFilterMode;
       const q = (searchEl ? searchEl.value : "").toLowerCase().trim();
 
       return productionData.filter(row => {
