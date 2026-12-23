@@ -1320,16 +1320,20 @@
     };
     const TRACKED_STAGES = Object.keys(STAGE_LABELS);
 
-    function recordStageTimestamp(row, field, newVal) {
-      if (!TRACKED_STAGES.includes(field)) return;
-      if (!row.stageLog || typeof row.stageLog !== "object") row.stageLog = {};
-      const now = Date.now();
-      const prev = row.stageLog[field];
-      if (!prev) {
-        row.stageLog[field] = { firstAt: now, lastAt: now, val: String(newVal) };
-      } else if (String(prev.val) !== String(newVal)) {
-        prev.lastAt = now;
-        prev.val = String(newVal);
+   // Kurangi angka divisi sebelumnya sebesar selisih penambahan (estafet antar divisi)
+    function deductFromPreviousStages(row, field, delta) {
+      if (delta <= 0) return;
+      const idx = TRACKED_STAGES.indexOf(field);
+      if (idx <= 0) return;
+      let remainingToDeduct = delta;
+      for (let i = idx - 1; i >= 0 && remainingToDeduct > 0; i--) {
+        const prevField = TRACKED_STAGES[i];
+        const prevVal = parseNum(row[prevField]);
+        if (prevVal <= 0) continue;
+        const take = Math.min(prevVal, remainingToDeduct);
+        row[prevField] = String(prevVal - take);
+        remainingToDeduct -= take;
+        recordStageTimestamp(row, prevField, row[prevField]);
       }
     }
 
@@ -1421,11 +1425,16 @@
       const row = productionData.find(r => r.id === id);
       if (!row) return;
       const numericFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"];
+      const prevNumericVal = numericFields.includes(field) ? parseNum(row[field]) : 0;
       if (numericFields.includes(field)) {
         const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
         row[field] = cleaned === "" ? "0" : cleaned;
       } else {
         row[field] = value;
+      }
+      if (TRACKED_STAGES.includes(field)) {
+        const delta = parseNum(row[field]) - prevNumericVal;
+        if (delta > 0) deductFromPreviousStages(row, field, delta);
       }
       if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].includes(field)) {
         row.packing = autoCalculatePacking(row);
@@ -1440,11 +1449,11 @@
     function saveRowNow(id) {
       const tr = document.querySelector(`tr[data-row-id="${id}"]`);
       if (tr) {
+        const row = productionData.find(r => r.id === id);
         tr.querySelectorAll("input[data-field], select[data-field]").forEach(el => {
           const field = el.getAttribute("data-field");
-          if (!field || el.disabled) return;
-          const row = productionData.find(r => r.id === id);
-          if (!row) return;
+          if (!field || el.disabled || !row) return;
+          const prevNumericVal = TRACKED_STAGES.includes(field) ? parseNum(row[field]) : 0;
           if (field === "po") {
             row[field] = cleanPO(el.value);
           } else if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"].includes(field)) {
@@ -1453,9 +1462,12 @@
           } else {
             row[field] = el.value;
           }
+          if (TRACKED_STAGES.includes(field)) {
+            const delta = parseNum(row[field]) - prevNumericVal;
+            if (delta > 0) deductFromPreviousStages(row, field, delta);
+          }
           recordStageTimestamp(row, field, row[field]);
         });
-        const row = productionData.find(r => r.id === id);
         if (row) {
           if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].some(f => canEditField(f))) {
             row.packing = autoCalculatePacking(row);
