@@ -529,6 +529,7 @@
 
   <script>
     const STORAGE_KEY = "cnf_production_data_v4";
+    const PIC_STORAGE_KEY = "cnf_active_pic_v1";
 
     const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
 
@@ -2062,6 +2063,9 @@
       const pin = document.getElementById("pinInput").value.trim();
       if (PIC_CONFIG[pin]) {
         activePIC = PIC_CONFIG[pin];
+        try {
+          localStorage.setItem(PIC_STORAGE_KEY, pin);
+        } catch (e) {}
         document.getElementById("picBadgeText").textContent = activePIC.label;
         closeLoginModal();
         showToast("Login berhasil: " + activePIC.label);
@@ -2074,6 +2078,9 @@
     }
     function logoutPIC() {
       activePIC = null;
+      try {
+        localStorage.removeItem(PIC_STORAGE_KEY);
+      } catch (e) {}
       document.getElementById("picBadgeText").textContent = "Mode Lihat Saja";
       closeLoginModal();
       showToast("Semua kolom dikunci kembali");
@@ -2111,6 +2118,14 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      try {
+        const savedPin = localStorage.getItem(PIC_STORAGE_KEY);
+        if (savedPin && PIC_CONFIG[savedPin]) {
+          activePIC = PIC_CONFIG[savedPin];
+          const badgeEl = document.getElementById("picBadgeText");
+          if (badgeEl) badgeEl.textContent = activePIC.label;
+        }
+      } catch (e) {}
       deduplicateProductionData();
       renderAll();
     });
