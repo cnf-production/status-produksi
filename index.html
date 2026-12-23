@@ -917,7 +917,6 @@
         const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "")
           .toUpperCase()
           .replace(/[^A-Z0-9]/g, "");
-        // Hapus awalan PI/PO agar 01260203 dan PI01260203 dianggap sama
         const piPart = String(cleanPO(row.po) || "")
           .split("/")[0]
           .toUpperCase()
