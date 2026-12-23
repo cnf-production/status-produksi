@@ -1883,23 +1883,52 @@
             }
 
             if (headerRowIdx !== -1) {
+              const range = XLSX.utils.decode_range(ws["!ref"] || "A1");
+              const rowOffset = range.s.r || 0;
+              const colOffset = range.s.c || 0;
+
               const headers = matrix[headerRowIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
               const colIdx = (names) => headers.findIndex(h => names.includes(h));
               const iPI = colIdx(["PI", "PINUMBER", "PINO", "POPI", "NOPO", "PONUMBER"]);
               const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
-              // Cari kolom DESCRIPTION langsung dari teks sel header (aman dari merge/geser)
-              let iDesc = headers.findIndex(h => h === "DESCRIPTION" || h === "DESKRIPSI" || h === "DESC");
-              if (iDesc === -1) {
-                iDesc = headers.findIndex(h => h.includes("DESCRIPTION") || h.includes("DESKRIPSI"));
-              }
-              if (iDesc === -1) {
-                iDesc = colIdx(["SPESIFICATION", "SPECIFICATION", "SPEC"]);
-              }
+
+              // Helper baca teks langsung dari alamat sel Excel yang presisi (mengatasi baris/kolom awal kosong)
+              const getCellTextExact = (matR, matC) => {
+                if (matC < 0 || matR < 0) return "";
+                const addr = XLSX.utils.encode_cell({ r: matR + rowOffset, c: matC + colOffset });
+                const cell = ws[addr];
+                const raw = cell ? (cell.w || cell.v || "") : (matrix[matR]?.[matC] ?? "");
+                return String(raw).replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim();
+              };
+
+              // Cari kolom PRODUCT NAME untuk dihindari sebagai deskripsi
               const iProdName = headers.findIndex(h => h.includes("PRODUCTNAME") || h === "PRODUCT" || h === "NAME");
+
+              // Cari kolom DESCRIPTION dari baris header, 1 baris di atas, atau 1 baris di bawah (untuk sel merge)
+              let iDesc = -1;
+              for (const rr of [headerRowIdx, headerRowIdx - 1, headerRowIdx + 1]) {
+                if (rr < 0 || rr >= matrix.length) continue;
+                const rowH = matrix[rr].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+                const foundExact = rowH.findIndex(h => h === "DESCRIPTION" || h === "DESKRIPSI" || h === "DESC");
+                if (foundExact !== -1 && foundExact !== iProdName) {
+                  iDesc = foundExact;
+                  break;
+                }
+                const foundLike = rowH.findIndex(h => h.includes("DESCRIPTION") || h.includes("DESKRIPSI"));
+                if (foundLike !== -1 && foundLike !== iProdName) {
+                  iDesc = foundLike;
+                  break;
+                }
+              }
+              if (iDesc === -1) {
+                const foundSpec = colIdx(["SPESIFICATION", "SPECIFICATION", "SPEC"]);
+                if (foundSpec !== -1 && foundSpec !== iProdName) iDesc = foundSpec;
+              }
               if (iDesc === -1 || (iProdName !== -1 && iDesc === iProdName)) {
                 iDesc = (iCode !== -1) ? (iCode + 3) : 6;
               }
+
               const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
@@ -1928,24 +1957,16 @@
                 const parsedCode = splitSkuAndFinishing(codeVal);
                 const finColVal = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
                 const finVal = finColVal || parsedCode.finishing || "";
-                const prodNameVal = iProdName !== -1 ? String(rowArr[iProdName] ?? "").replace(/\r?\n/g, " ").replace(/\s+/g, " ").trim().toUpperCase() : "";
-                // Helper baca langsung dari worksheet cell (menghindari pergeseran array SheetJS)
-                const getCellText = (colIndex) => {
-                  if (colIndex < 0) return "";
-                  const addr = XLSX.utils.encode_cell({ r: r, c: colIndex });
-                  const cell = ws[addr];
-                  const raw = cell ? (cell.w || cell.v || "") : (rowArr[colIndex] ?? "");
-                  return String(raw).replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim();
-                };
-                // Kumpulkan kandidat deskripsi dari iDesc, kolom G (index 6), dan sekitarnya, lalu pilih yang paling lengkap
+                const prodNameVal = iProdName !== -1 ? getCellTextExact(r, iProdName).toUpperCase() : "";
+
+                // Kumpulkan kandidat deskripsi yang sudah presisi dari ws & tolak jika sama dengan PRODUCT NAME
                 const candidates = [
-                  getCellText(iDesc),
-                  getCellText(6),
-                  getCellText(7),
-                  getCellText(iCode !== -1 ? iCode + 3 : -1)
+                  getCellTextExact(r, iDesc),
+                  getCellTextExact(r, iCode !== -1 ? iCode + 3 : -1),
+                  getCellTextExact(r, iDesc + 1)
                 ].filter(t => t && (!prodNameVal || t.toUpperCase() !== prodNameVal));
-                // Prioritaskan teks yang panjang (> 15 karakter) atau mengandung kata material/finishing
-                let descColVal = candidates.find(t => /SOLID|MAHOGANY|OAK|TEAK|VENEER|MARBLE|FABRIC|FINISHING|TOP\s+MARBLE/i.test(t))
+
+                let descColVal = candidates.find(t => /SOLID|MAHOGANY|OAK|TEAK|VENEER|MARBLE|FABRIC|FINISHING|TOP\s+MARBLE|WOOD|FOAM|LEATHER/i.test(t))
                   || candidates.sort((a, b) => b.length - a.length)[0]
                   || "";
                 const descVal = descColVal || finVal || "";
