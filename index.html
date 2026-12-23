@@ -929,7 +929,7 @@
           seen.set(key, row);
         } else {
           const keep = seen.get(key);
-          const isShortProdName = (s) => /^(BED|BEDSIDE|MIRROR|STOOL|TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE|SIDEBOARD.*|BOOKCASE.*|WARDROBE.*|SHELF.*|TV\s*STAND.*|BUFFET.*|VANITY.*)$/i.test(String(s || "").trim());
+          const isShortProdName = (s) => /^(BED|BEDSIDE|MIRROR|STOOL|TABLE|SIDE\s*TABLE|COFFEE\s*TABLE|DINING\s*TABLE|END\s*TABLE|CONSOLE\s*TABLE|ACCENT\s*TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE|SIDEBOARD.*|BOOKCASE.*|WARDROBE.*|SHELF.*|TV\s*STAND.*|BUFFET.*|VANITY.*)$/i.test(String(s || "").trim());
           if (row.description && (!keep.description || isShortProdName(keep.description) || (row.description.length > keep.description.length && !isShortProdName(row.description)))) {
             keep.description = row.description;
           }
@@ -1986,7 +1986,7 @@
                   if (!t) return false;
                   const u = t.toUpperCase();
                   if (prodNameVal && u === prodNameVal) return false;
-                  if (/^(BED|BEDSIDE|MIRROR|STOOL|TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE|SIDEBOARD.*|BOOKCASE.*|WARDROBE.*|SHELF.*|TV\s*STAND.*|BUFFET.*|VANITY.*)$/i.test(u)) return false;
+                  if (/^(BED|BEDSIDE|MIRROR|STOOL|TABLE|SIDE\s*TABLE|COFFEE\s*TABLE|DINING\s*TABLE|END\s*TABLE|CONSOLE\s*TABLE|ACCENT\s*TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE|SIDEBOARD.*|BOOKCASE.*|WARDROBE.*|SHELF.*|TV\s*STAND.*|BUFFET.*|VANITY.*)$/i.test(u)) return false;
                   return true;
                 });
 
@@ -2035,7 +2035,7 @@
                   if (resolvedStuffing) existingRow.stuffing = resolvedStuffing;
                   if (finVal) existingRow.finishing = finVal;
                   if (descVal) {
-                    const isShort = /^(BED|BEDSIDE|MIRROR|STOOL|TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE|SIDEBOARD.*|BOOKCASE.*|WARDROBE.*|SHELF.*|TV\s*STAND.*|BUFFET.*|VANITY.*)$/i;
+                    const isShort = /^(BED|BEDSIDE|MIRROR|STOOL|TABLE|SIDE\s*TABLE|COFFEE\s*TABLE|DINING\s*TABLE|END\s*TABLE|CONSOLE\s*TABLE|ACCENT\s*TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE|SIDEBOARD.*|BOOKCASE.*|WARDROBE.*|SHELF.*|TV\s*STAND.*|BUFFET.*|VANITY.*)$/i;
                     if (!existingRow.description || isShort.test(String(existingRow.description).trim()) || descVal.length >= String(existingRow.description).length) {
                       existingRow.description = descVal;
                     }
