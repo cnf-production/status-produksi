@@ -390,7 +390,7 @@
          class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
         <div>
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Riwayat Waktu Per Divisi</p>
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Detail Barang &amp; Riwayat Divisi</p>
           <h3 id="historyModalTitle" class="text-base font-extrabold text-slate-900 mt-0.5">-</h3>
           <p id="historyModalSub" class="text-xs text-slate-500 mt-0.5">-</p>
         </div>
@@ -398,7 +398,12 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div id="historyModalBody" class="space-y-2 max-h-72 overflow-y-auto pr-1 text-xs"></div>
+      <!-- Keterangan Finishing -->
+      <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Finishing</p>
+        <p id="historyModalFinishing" class="text-sm font-extrabold text-slate-900">-</p>
+      </div>
+      <div id="historyModalBody" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
       <div class="flex justify-end pt-2 border-t border-slate-200">
         <button type="button" onclick="closeHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Tutup</button>
       </div>
@@ -641,6 +646,17 @@
         .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
         .replace(/\s+/g, " ")
         .trim();
+    }
+
+    function splitSkuAndFinishing(rawSku) {
+      const s = String(rawSku ?? "").trim();
+      if (!s) return { code: "", finishing: "" };
+      // Pisahkan jika formatnya "FON124 MW04", "FON124 - MW04", atau "FON124 / MW04"
+      const parts = s.split(/\s*(?:[-–/]\s*|\s+)\s*/).filter(Boolean);
+      if (parts.length >= 2) {
+        return { code: parts[0], finishing: parts.slice(1).join(" ") };
+      }
+      return { code: s, finishing: "" };
     }
 
     var productionData = loadData();
@@ -1293,10 +1309,16 @@
       const title = document.getElementById("historyModalTitle");
       const sub = document.getElementById("historyModalSub");
       const body = document.getElementById("historyModalBody");
+      const finEl = document.getElementById("historyModalFinishing");
       if (!modal || !body) return;
 
-      if (title) title.textContent = `${row.sku} (${row.qty} pcs)`;
+      const parsedSku = splitSkuAndFinishing(row.sku);
+      const skuCode = parsedSku.code || row.sku;
+      const finishingText = row.finishing || parsedSku.finishing || "-";
+
+      if (title) title.textContent = `${skuCode} (${row.qty} pcs)`;
       if (sub) sub.textContent = `${getClientDisplayLabel(row)} • ${findFullPOFromPlan(row.po) || cleanPO(row.po) || "-"}`;
+      if (finEl) finEl.textContent = finishingText;
 
       const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
       const entries = TRACKED_STAGES
@@ -1480,6 +1502,7 @@
             const stuffingEditable = canEditField("stuffing");
             const clientLabel = getClientDisplayLabel(row);
             const poDisplay = findFullPOFromPlan(row.po) || cleanPO(row.po) || "-";
+            const skuDisplay = splitSkuAndFinishing(row.sku).code || row.sku;
             const poEditable = canImportData();
             const qcEditable = canEditField("qcStatus");
             const qcVal = String(row.qcStatus || "").toUpperCase().trim();
@@ -1520,7 +1543,7 @@
                   : `<span class="block truncate px-1.5">${poDisplay}</span>`}
               </td>
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[405px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate" title="${row.sku}">
-                <button type="button" onclick="openHistoryModal('${row.id}')" class="text-left hover:text-blue-700 hover:underline transition" title="Klik untuk lihat riwayat waktu per divisi">${row.sku}</button>
+                <button type="button" onclick="openHistoryModal('${row.id}')" class="text-left hover:text-blue-700 hover:underline transition" title="Klik untuk lihat finishing &amp; riwayat waktu">${skuDisplay}</button>
               </td>
               <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900 md:sticky md:left-[525px] md:z-10 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-200 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]">${row.qty}</td>
               ${stageFields.map(f => {
