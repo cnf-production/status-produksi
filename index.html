@@ -1990,6 +1990,9 @@
                   || candidates.sort((a, b) => b.length - a.length)[0]
                   || "";
                 const descVal = descColVal || finVal || "";
+                if (/OREXA/i.test(codeVal)) {
+                  console.log("[DEBUG DESC]", { codeVal, iCode, iProdName, iDesc, rowOffset, colOffset, candidates, descVal, rawRow: rowArr });
+                }
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
@@ -2030,7 +2033,7 @@
                   if (dest && dest !== "-") existingRow.dest = dest;
                   if (resolvedStuffing) existingRow.stuffing = resolvedStuffing;
                   if (finVal) existingRow.finishing = finVal;
-                  if (descVal && (!existingRow.description || descVal.length > existingRow.description.length || /^(BED|BEDSIDE|MIRROR|STOOL|TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK)$/i.test(String(existingRow.description).trim()))) {
+                  if (descVal) {
                     existingRow.description = descVal;
                   }
                   existingRow.qty = qtyNum;
