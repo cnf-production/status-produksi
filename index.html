@@ -1895,6 +1895,11 @@
               if (iDesc === -1) {
                 iDesc = colIdx(["SPESIFICATION", "SPECIFICATION", "SPEC"]);
               }
+              // Jika masih belum ketemu atau berada di kolom PRODUCT NAME, paksa cek kolom G (indeks 6)
+              const iProdName = headers.findIndex(h => h.includes("PRODUCTNAME") || h === "PRODUCT" || h === "NAME");
+              if (iDesc === -1 || (iProdName !== -1 && iDesc === iProdName)) {
+                iDesc = 6; // Kolom G di Excel (A=0, B=1, C=2, D=3, E=4, F=5, G=6)
+              }
               const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
@@ -1924,7 +1929,7 @@
                 const finColVal = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
                 const finVal = finColVal || parsedCode.finishing || "";
                 const descColVal = iDesc !== -1 ? String(rowArr[iDesc] ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim() : "";
-                const descVal = descColVal || finVal || "";
+                const descVal = descColVal || String(rowArr[6] ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim() || finVal || "";
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
