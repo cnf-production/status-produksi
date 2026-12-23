@@ -1426,9 +1426,16 @@
       if (!row) return;
       const numericFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"];
       const prevNumericVal = numericFields.includes(field) ? parseNum(row[field]) : 0;
+      const maxQty = parseNum(row.qty);
+      let clamped = false;
       if (numericFields.includes(field)) {
         const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
-        row[field] = cleaned === "" ? "0" : cleaned;
+        let numVal = cleaned === "" ? 0 : parseInt(cleaned, 10);
+        if (field !== "qty" && maxQty > 0 && numVal > maxQty) {
+          numVal = maxQty;
+          clamped = true;
+        }
+        row[field] = String(numVal);
       } else {
         row[field] = value;
       }
@@ -1443,13 +1450,16 @@
         row.remaining = autoCalculateRemaining(row);
       }
       recordStageTimestamp(row, field, row[field]);
-      saveData("Tersimpan");
+      saveData(clamped ? `Maksimal input adalah QTY (${maxQty})` : "Tersimpan");
     }
 
     function saveRowNow(id) {
       const tr = document.querySelector(`tr[data-row-id="${id}"]`);
+      let clamped = false;
+      let maxQty = 0;
       if (tr) {
         const row = productionData.find(r => r.id === id);
+        if (row) maxQty = parseNum(row.qty);
         tr.querySelectorAll("input[data-field], select[data-field]").forEach(el => {
           const field = el.getAttribute("data-field");
           if (!field || el.disabled || !row) return;
@@ -1458,7 +1468,13 @@
             row[field] = cleanPO(el.value);
           } else if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"].includes(field)) {
             const cleaned = String(el.value ?? "").replace(/[^0-9]/g, "");
-            row[field] = cleaned === "" ? "0" : cleaned;
+            let numVal = cleaned === "" ? 0 : parseInt(cleaned, 10);
+            if (field !== "qty" && maxQty > 0 && numVal > maxQty) {
+              numVal = maxQty;
+              el.value = String(maxQty);
+              clamped = true;
+            }
+            row[field] = String(numVal);
           } else {
             row[field] = el.value;
           }
@@ -1477,7 +1493,7 @@
           }
         }
       }
-      saveData("Baris tersimpan!");
+      saveData(clamped ? `Maksimal input adalah QTY (${maxQty})` : "Baris tersimpan!");
     }
 
     function renderClientFilters() {
