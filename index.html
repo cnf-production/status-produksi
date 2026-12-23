@@ -3,358 +3,651 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CNF Production — Webtool Status Produksi</title>
-  <!-- Tailwind CSS -->
+  <title>CNF Production — Status Produksi</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS untuk Import & Export Excel -->
+  <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body { font-family: 'Inter', sans-serif; }
-    /* Scrollbar halus untuk tabel */
     .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
-    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
-    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    /* Input angka bersih tanpa panah */
-    input[type=number]::-webkit-inner-spin-button,
-    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    input[type=number] { -moz-appearance: textfield; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-900 min-h-screen">
 
-  <!-- Header -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <!-- HEADER -->
+  <header class="bg-slate-950 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow">
-          CNF
-        </div>
+        <img src="LogoCNF NEW.png" alt="CNF" class="w-10 h-10 rounded-xl bg-white object-contain p-1"
+             onerror="this.onerror=null; this.src='https://placehold.co/80x80/ffffff/0f172a?text=CNF';" />
         <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight">Status Produksi CNF</h1>
-          <p class="text-xs text-slate-400">Monitoring real-time per PO, Divisi, & Jadwal Stuffing</p>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">CNF PRODUCTION</h1>
+          <p class="text-[11px] text-slate-400 font-medium tracking-wider uppercase">Status Produksi & Monitoring PO</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Badge Mode Akses -->
-        <button id="roleBtn" onclick="openPinModal()"
-          class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition flex items-center gap-2">
-          <span id="roleDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="roleLabel">Mode Lihat Saja</span>
+        <!-- Indikator Status Sinkronisasi Cloud -->
+        <span id="cloudStatusBadge"
+              class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold bg-slate-800 border border-slate-700 text-slate-300">
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="cloudStatusText">Lokal</span>
+        </span>
+
+        <!-- Status Login PIC -->
+        <button onclick="openLoginModal()" id="picBadgeBtn"
+                class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="picBadgeText">Mode Lihat Saja</span>
         </button>
 
-        <!-- Tombol Simpan -->
-        <button id="saveBtn" onclick="saveAllData(true)"
-          class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow">
-          Simpan Data
-        </button>
-
-        <!-- Tombol Export Excel -->
         <button onclick="exportToExcel()"
-          class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
-          Ekspor Excel
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-900 hover:bg-slate-200 transition">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span>Ekspor Excel</span>
+        </button>
+
+        <button onclick="window.print()"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span>Cetak</span>
+        </button>
+
+        <button id="resetBtn" onclick="openResetModal()"
+                class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Container -->
-  <main class="max-w-[1600px] w-full mx-auto px-4 py-5 flex-1 space-y-4">
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
 
-    <!-- Ringkasan KPI -->
-    <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
-        <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Baris</p>
-        <p id="kpiRows" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
-        <p class="text-[11px] font-semibold text-slate-500 uppercase">Total QTY</p>
-        <p id="kpiQty" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
-        <p class="text-[11px] font-semibold text-slate-500 uppercase">Packing</p>
-        <p id="kpiPack" class="text-xl font-extrabold text-emerald-600 mt-0.5">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
-        <p class="text-[11px] font-semibold text-slate-500 uppercase">Loaded</p>
-        <p id="kpiLoaded" class="text-xl font-extrabold text-sky-600 mt-0.5">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
-        <p class="text-[11px] font-semibold text-slate-500 uppercase">Pending</p>
-        <p id="kpiPending" class="text-xl font-extrabold text-amber-600 mt-0.5">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
-        <p class="text-[11px] font-semibold text-slate-500 uppercase">Urgent (≤14 Hr)</p>
-        <p id="kpiUrgent" class="text-xl font-extrabold text-rose-600 mt-0.5">0</p>
-      </div>
-    </section>
-
-    <!-- Navigasi Tab -->
-    <section class="flex flex-wrap items-center justify-between gap-3">
-      <div class="inline-flex bg-white p-1 rounded-2xl shadow-sm border border-slate-200 gap-1">
-        <button onclick="switchTab('po')" id="tabBtn-po"
-          class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition">
-          Status Produksi Per PO
-        </button>
-        <button onclick="switchTab('sku')" id="tabBtn-sku"
-          class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-          Rekap Per Barang (SKU)
-        </button>
-        <button onclick="switchTab('duration')" id="tabBtn-duration"
-          class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-          Durasi Divisi
-        </button>
-        <button onclick="switchTab('import')" id="tabBtn-import"
-          class="tab-btn hidden px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-          Tambah Data / Import PO
-        </button>
-      </div>
-
-      <!-- Filter Pencarian & Klien -->
-      <div id="filterBar" class="flex flex-wrap items-center gap-2">
-        <input id="searchInput" type="text" oninput="renderAll()"
-          placeholder="Cari klien, PO, SKU, keterangan..."
-          class="px-3.5 py-2 rounded-xl text-xs bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900 w-56" />
-        <select id="clientFilter" onchange="renderAll()"
-          class="px-3 py-2 rounded-xl text-xs bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900">
-          <option value="">Semua Klien</option>
-        </select>
-        <button id="urgentFilterBtn" onclick="toggleUrgentFilter()"
-          class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 transition">
-          Urgent ≤14 Hr
-        </button>
-      </div>
-    </section>
-
-    <!-- TAB 1: Status Produksi Per PO -->
-    <section id="tab-po" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="table-scroll overflow-x-auto max-h-[68vh]">
-        <table class="w-full text-xs text-left border-collapse">
-          <thead class="bg-slate-900 text-white sticky top-0 z-10">
-            <tr>
-              <th class="px-3 py-3 font-semibold whitespace-nowrap">Klien</th>
-              <th class="px-3 py-3 font-semibold whitespace-nowrap">PO / PI</th>
-              <th class="px-3 py-3 font-semibold whitespace-nowrap">Code / SKU</th>
-              <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">Stuffing</th>
-              <th class="px-2 py-3 font-semibold text-center">QTY</th>
-              <th class="px-2 py-3 font-semibold text-center">MANUF</th>
-              <th class="px-2 py-3 font-semibold text-center">S1</th>
-              <th class="px-2 py-3 font-semibold text-center">S2/F</th>
-              <th class="px-2 py-3 font-semibold text-center">METAL</th>
-              <th class="px-2 py-3 font-semibold text-center">MARMER</th>
-              <th class="px-2 py-3 font-semibold text-center">ACC</th>
-              <th class="px-2 py-3 font-semibold text-center">UPH</th>
-              <th class="px-2 py-3 font-semibold text-center">PACK</th>
-              <th class="px-2 py-3 font-semibold text-center">LOADED</th>
-              <th class="px-2 py-3 font-semibold text-center">PENDING</th>
-              <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">QC Status</th>
-              <th class="px-3 py-3 font-semibold min-w-[160px]">Keterangan</th>
-              <th id="actionColHeader" class="hidden px-2 py-3 font-semibold text-center">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="poTableBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 2: Rekap Per Barang (SKU) -->
-    <section id="tab-sku" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="table-scroll overflow-x-auto max-h-[68vh]">
-        <table class="w-full text-xs text-left border-collapse">
-          <thead class="bg-slate-900 text-white sticky top-0 z-10">
-            <tr>
-              <th class="px-4 py-3 font-semibold">Code / SKU</th>
-              <th class="px-3 py-3 font-semibold text-center">Jumlah PO</th>
-              <th class="px-3 py-3 font-semibold text-center">Total QTY</th>
-              <th class="px-3 py-3 font-semibold text-center">MANUF</th>
-              <th class="px-3 py-3 font-semibold text-center">S1</th>
-              <th class="px-3 py-3 font-semibold text-center">S2/F</th>
-              <th class="px-3 py-3 font-semibold text-center">METAL</th>
-              <th class="px-3 py-3 font-semibold text-center">MARMER</th>
-              <th class="px-3 py-3 font-semibold text-center">ACC</th>
-              <th class="px-3 py-3 font-semibold text-center">UPH</th>
-              <th class="px-3 py-3 font-semibold text-center">PACK</th>
-              <th class="px-3 py-3 font-semibold text-center">LOADED</th>
-              <th class="px-3 py-3 font-semibold text-center">PENDING</th>
-            </tr>
-          </thead>
-          <tbody id="skuTableBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 3: Durasi Divisi -->
-    <section id="tab-duration" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="table-scroll overflow-x-auto max-h-[68vh]">
-        <table class="w-full text-xs text-left border-collapse">
-          <thead class="bg-slate-900 text-white sticky top-0 z-10">
-            <tr>
-              <th class="px-4 py-3 font-semibold">Klien</th>
-              <th class="px-3 py-3 font-semibold">PO / PI</th>
-              <th class="px-3 py-3 font-semibold">Code / SKU</th>
-              <th class="px-3 py-3 font-semibold">Riwayat Waktu Update Divisi</th>
-            </tr>
-          </thead>
-          <tbody id="durationTableBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 4: Tambah Data / Import PO (EXIM & ADMIN) -->
-    <section id="tab-import" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-6">
-      <div class="grid md:grid-cols-2 gap-6">
-        <!-- Upload Excel -->
-        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center hover:border-slate-500 transition">
-          <h3 class="font-bold text-slate-900 text-sm mb-1">Import File Excel (PI / Working Order)</h3>
-          <p class="text-xs text-slate-500 mb-4">
-            Mendukung kolom: <b>Klien/Customer</b>, <b>PO/PI</b>, <b>Code/SKU</b>, <b>QTY</b>, <b>Stuffing</b>, serta <b>Finishing/Color/Warna</b>.
-          </p>
-          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)"
-            class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-700 cursor-pointer" />
-          <p class="text-[11px] text-slate-400 mt-3">
-            Jika baris yang sama sudah ada, data <b>Finishing</b> akan diperbarui tanpa menimpa angka divisi yang sudah diisi PIC.
-          </p>
+    <!-- KPI CARDS -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Total Baris Order</p>
+          <p id="kpiRows" class="text-2xl font-extrabold mt-1">0 Baris</p>
+          <p id="kpiPOs" class="text-[11px] text-slate-400 mt-0.5">0 Batch PO</p>
         </div>
+        <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+      </div>
 
-        <!-- Tambah Manual -->
-        <div class="border border-slate-200 rounded-2xl p-5 space-y-3 bg-slate-50">
-          <h3 class="font-bold text-slate-900 text-sm">Tambah Baris Manual</h3>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="mClient" placeholder="Klien (mis: PATINA)" class="px-3 py-2 rounded-xl text-xs bg-white border border-slate-300" />
-            <input id="mPo" placeholder="PO / PI (mis: 401-02)" class="px-3 py-2 rounded-xl text-xs bg-white border border-slate-300" />
-            <input id="mSku" placeholder="Code / SKU (mis: FON124)" class="px-3 py-2 rounded-xl text-xs bg-white border border-slate-300" />
-            <input id="mFinishing" placeholder="Finishing (opsional)" class="px-3 py-2 rounded-xl text-xs bg-white border border-slate-300" />
-            <input id="mQty" type="number" min="0" placeholder="QTY" class="px-3 py-2 rounded-xl text-xs bg-white border border-slate-300" />
-            <input id="mStuffing" type="date" class="px-3 py-2 rounded-xl text-xs bg-white border border-slate-300" />
-          </div>
-          <button onclick="addManualRow()"
-            class="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
-            + Tambahkan Baris
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Total Unit (pcs)</p>
+          <p id="kpiQty" class="text-2xl font-extrabold mt-1">0 pcs</p>
+          <p id="kpiPacked" class="text-[11px] text-emerald-600 font-medium mt-0.5">Packing: 0 pcs</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+          <i data-lucide="package-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Total SKU Unik</p>
+          <p id="kpiSkus" class="text-2xl font-extrabold mt-1">0 SKU</p>
+          <p id="kpiSkusSub" class="text-[11px] text-slate-400 mt-0.5">Terhitung otomatis</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+          <i data-lucide="barcode" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Jumlah Klien Aktif</p>
+          <p id="kpiClients" class="text-2xl font-extrabold mt-1">0 Klien</p>
+          <p id="kpiClientsSub" class="text-[11px] text-slate-400 mt-0.5">Dari filter saat ini</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+          <i data-lucide="users" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN CARD -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-visible">
+
+      <!-- TABS -->
+      <div class="border-b border-slate-200 px-4 pt-3 flex items-center justify-between gap-2 overflow-x-auto no-print">
+        <div class="flex items-center gap-2">
+          <button id="tab-po" onclick="switchTab('po')"
+                  class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 transition">
+            Status Produksi Per PO
+          </button>
+          <button id="tab-sku" onclick="switchTab('sku')"
+                  class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+            Rekap Per Barang (SKU)
+          </button>
+          <button id="tab-duration" onclick="switchTab('duration')"
+                  class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+            Durasi Divisi
+          </button>
+          <button id="tab-import" onclick="switchTab('import')"
+                  class="hidden whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+            Tambah Data / Import PO
           </button>
         </div>
+        <span id="toastMsg" class="text-[11px] text-emerald-700 font-semibold whitespace-nowrap pr-1"></span>
       </div>
 
-      <!-- Danger Zone khusus ADMIN -->
-      <div id="adminDangerZone" class="hidden pt-4 border-t border-slate-200 flex items-center justify-between">
-        <div>
-          <p class="text-xs font-bold text-rose-700">Reset Semua Data (ADMIN)</p>
-          <p class="text-[11px] text-slate-500">Menghapus seluruh baris di penyimpanan lokal browser ini.</p>
+      <!-- PANEL 1: STATUS PRODUKSI PER PO -->
+      <div id="panel-po" class="p-4 space-y-4">
+
+        <!-- Filter Klien -->
+        <div class="flex flex-wrap items-center gap-1.5 no-print" id="clientFilters"></div>
+
+        <!-- Filter Rentang Tanggal & Pencarian -->
+        <div class="flex flex-col sm:flex-row flex-wrap gap-2 no-print">
+          <!-- Tombol Date dengan Popup Kalender Kustom -->
+          <div class="relative">
+            <button type="button" id="datePickerBtn" onclick="toggleDatePopover()"
+                    class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-600"></i>
+              <span id="datePickerLabel">Date (Semua Tanggal)</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+            </button>
+
+            <input type="hidden" id="dateFrom" value="" />
+            <input type="hidden" id="dateTo" value="" />
+
+            <div id="datePopover" onclick="event.stopPropagation()"
+                 class="hidden fixed sm:absolute left-1/2 sm:left-0 top-1/2 sm:top-auto -translate-x-1/2 sm:translate-x-0 -translate-y-1/2 sm:translate-y-0 sm:mt-2 w-72 bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4 z-50 select-none">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+                <p id="calSelectedInfo" class="text-xs font-semibold text-slate-200">Pilih rentang tanggal</p>
+                <button type="button" onclick="toggleDatePopover()"
+                        class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 text-xs">&times;</button>
+              </div>
+
+              <div class="flex items-center justify-between mb-3">
+                <span id="calMonthYear" class="text-sm font-bold text-white">December 2026</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="changeCalMonth(-1)"
+                          class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan sebelumnya">▲</button>
+                  <button type="button" onclick="changeCalMonth(1)"
+                          class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan berikutnya">▼</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-slate-400 mb-1.5">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+              </div>
+
+              <div id="calGrid" class="grid grid-cols-7 gap-y-1 text-center text-xs"></div>
+
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
+                <button type="button" onclick="clearDateRange()"
+                        class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 transition">Reset</button>
+                <button type="button" onclick="applyDateRange()"
+                        class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold transition">Terapkan</button>
+              </div>
+            </div>
+          </div>
+
+          <input type="text" id="searchInput" oninput="renderAll()"
+                 placeholder="Cari PO, PI, SKU, klien, stuffing, atau keterangan..."
+                 class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
-        <button onclick="openResetConfirm()"
-          class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">
-          Reset Data
-        </button>
+
+        <!-- Tabel PO (Sticky Header + Scrollbar Horizontal selalu kelihatan) -->
+        <div class="table-scroll overflow-auto max-h-[68vh] rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-left border-collapse min-w-[1260px]">
+            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px] sticky top-0 z-20">
+              <tr>
+                <th class="px-3 py-3 font-semibold md:sticky md:left-0 md:z-30 md:bg-slate-950 md:min-w-[135px] md:max-w-[135px]">Klien</th>
+                <th id="thStuffing" onclick="toggleStuffingSort()" title="Klik untuk urutkan tanggal stuffing"
+                    class="px-3 py-3 font-semibold text-center whitespace-nowrap hover:bg-slate-800 cursor-pointer select-none transition md:sticky md:left-[135px] md:z-30 md:bg-slate-950 md:min-w-[110px] md:max-w-[110px]">
+                  <span class="inline-flex items-center justify-center gap-1">Stuffing <span id="iconStuffing" class="text-xs font-extrabold opacity-90">↕</span></span>
+                </th>
+                <th class="px-3 py-3 font-semibold md:sticky md:left-[245px] md:z-30 md:bg-slate-950 md:min-w-[160px] md:max-w-[160px]">PI / PO</th>
+                <th class="px-3 py-3 font-semibold md:sticky md:left-[405px] md:z-30 md:bg-slate-950 md:min-w-[120px] md:max-w-[120px]">Code / SKU</th>
+                <th class="px-2 py-3 font-semibold text-center w-16 md:sticky md:left-[525px] md:z-30 md:bg-slate-950 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-700 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">QTY</th>
+                <th class="px-2 py-3 font-semibold text-center w-16">METAL</th>
+                <th class="px-2 py-3 font-semibold text-center w-16">MARMER</th>
+                <th class="px-2 py-3 font-semibold text-center w-16">MANUF</th>
+                <th class="px-2 py-3 font-semibold text-center w-14">S1</th>
+                <th class="px-2 py-3 font-semibold text-center w-14">S2/F</th>
+                <th class="px-2 py-3 font-semibold text-center w-14">ACC</th>
+                <th class="px-2 py-3 font-semibold text-center w-14">UPH</th>
+                <th class="px-2 py-3 font-semibold text-center w-20 bg-emerald-900">PACKING</th>
+                <th id="thLoaded" onclick="toggleColumnStatusFilter('LOADED')" title="Klik untuk filter Sudah Terkirim (Pending 0)"
+                    class="px-2.5 py-3 font-semibold text-center whitespace-nowrap min-w-[88px] bg-blue-900 hover:bg-blue-800 cursor-pointer select-none transition">
+                  <span class="inline-flex items-center justify-center gap-1">LOADED <span id="iconLoaded" class="text-xs font-extrabold opacity-90">↕</span></span>
+                </th>
+                <th id="thPending" onclick="toggleColumnStatusFilter('PENDING')" title="Klik untuk filter Masih Pending (> 0)"
+                    class="px-2.5 py-3 font-semibold text-center whitespace-nowrap min-w-[92px] bg-amber-900 hover:bg-amber-800 cursor-pointer select-none transition">
+                  <span class="inline-flex items-center justify-center gap-1">PENDING <span id="iconPending" class="text-xs font-extrabold opacity-90">↕</span></span>
+                </th>
+                <th class="px-2 py-3 font-semibold text-center w-28 bg-purple-900">QC STATUS</th>
+                <th class="px-3 py-3 font-semibold min-w-[150px]">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="poTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
       </div>
+
+      <!-- PANEL 2: REKAP PER BARANG (SKU) -->
+      <div id="panel-sku" class="p-4 hidden">
+        <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-left border-collapse min-w-[500px]">
+            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-3 py-3">Code / SKU</th>
+                <th class="px-3 py-3 text-center">Total QTY</th>
+                <th class="px-3 py-3 text-center bg-emerald-900">Total Packing</th>
+                <th class="px-3 py-3 text-center bg-blue-900">Total Loaded</th>
+                <th class="px-3 py-3 text-center bg-amber-900">Total Pending</th>
+              </tr>
+            </thead>
+            <tbody id="skuTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL 2B: DURASI / LEAD TIME PER DIVISI -->
+      <div id="panel-duration" class="p-4 hidden space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900">Analisis Waktu Tunggu &amp; Pengerjaan Per Divisi</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Waktu tercatat otomatis sejak PIC pertama kali mengupdate angka di divisi tersebut. Klik baris SKU di tabel utama atau di bawah untuk melihat riwayat jam/tanggalnya.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold text-[11px]">Merah = Paling Lama</span>
+        </div>
+
+        <!-- Ringkasan Rata-rata Durasi per Divisi -->
+        <div id="durationSummaryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+
+        <!-- Tabel Detail Durasi per Baris -->
+        <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-left border-collapse min-w-[780px]">
+            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-3 py-3">Klien</th>
+                <th class="px-3 py-3">PI / PO</th>
+                <th class="px-3 py-3">Code / SKU</th>
+                <th class="px-3 py-3 text-center">Divisi Awal</th>
+                <th class="px-3 py-3 text-center">Update Terakhir</th>
+                <th class="px-3 py-3 text-center bg-amber-900">Total Durasi</th>
+                <th class="px-3 py-3 text-center">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="durationTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL 3: TAMBAH DATA / IMPORT PO -->
+      <div id="panel-import" class="p-4 hidden space-y-5">
+        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50 hover:border-slate-500 transition">
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleExcelImport(event)" />
+          <label for="excelFileInput" class="cursor-pointer flex flex-col items-center gap-2">
+            <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center">
+              <i data-lucide="upload" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-900">Klik untuk pilih file .xlsx / .csv (bisa banyak file sekaligus)</p>
+            <p class="text-xs text-slate-500 max-w-lg">
+              Mendukung file <b>CONTAINER PLANNING</b> (NOTIFY PARTY, PI NUMBER, STUFFING DATE), tabel <b>Working Order / PO / SKU</b>, dan seluruh tab/sheet sekaligus.
+            </p>
+          </label>
+        </div>
+      </div>
+
     </section>
   </main>
 
-  <!-- Modal PIN Divisi -->
-  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+  <!-- MODAL LOGIN PIC -->
+  <div id="loginModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-slate-900">Masuk Mode Edit Divisi</h2>
-        <button onclick="closePinModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+        <h3 class="text-base font-bold">Login PIN PIC</h3>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-slate-500">Masukkan PIN divisi Anda untuk mengedit kolom yang menjadi tanggung jawab Anda.</p>
-      <input id="pinInput" type="password" maxlength="6" placeholder="Masukkan PIN..."
-        onkeydown="if(event.key==='Enter') submitPin()"
-        class="w-full px-4 py-3 rounded-xl text-center text-lg tracking-widest font-bold border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900" />
-      <p id="pinError" class="hidden text-xs text-rose-600 font-semibold text-center"></p>
+      <p class="text-xs text-slate-500">Masukkan PIN divisi Anda untuk membuka kunci kolom yang menjadi tanggung jawab Anda.</p>
+      <input id="pinInput" type="password" placeholder="Masukkan PIN..." onkeydown="if(event.key==='Enter') submitLogin()"
+             class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+      <p id="loginError" class="text-xs text-rose-600 hidden"></p>
       <div class="flex gap-2">
-        <button onclick="logoutRole()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">
-          Lihat Saja
-        </button>
-        <button onclick="submitPin()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white">
-          Masuk
-        </button>
+        <button onclick="submitLogin()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Masuk</button>
+        <button onclick="logoutPIC()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Kunci Lagi</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Detail Barang & Riwayat Divisi (Tanpa Kotak Gambar) -->
-  <div id="historyModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-      <div class="flex items-start justify-between gap-3">
+  <!-- MODAL KONFIRMASI RESET -->
+  <div id="resetModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Reset Semua Data?</h3>
+      <p class="text-xs text-slate-600">Tindakan ini akan mengosongkan seluruh data di tabel (termasuk data tersimpan di cloud). Pastikan Anda sudah Ekspor Excel jika diperlukan.</p>
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT TANGGAL STUFFING (POPUP KALENDER) -->
+  <div id="editDateModal" onclick="if(event.target===this) closeEditDateModal()"
+       class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div onclick="event.stopPropagation()"
+         class="w-72 bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4 select-none">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Detail Barang & Riwayat Divisi</p>
-          <h3 id="historyModalTitle" class="text-lg font-extrabold text-slate-900 mt-0.5">-</h3>
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Edit Tanggal Stuffing</p>
+          <p id="editCalSelectedInfo" class="text-xs font-bold text-amber-400 mt-0.5">-</p>
+        </div>
+        <button type="button" onclick="closeEditDateModal()"
+                class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 text-xs">&times;</button>
+      </div>
+
+      <div class="flex items-center justify-between mb-3">
+        <span id="editCalMonthYear" class="text-sm font-bold text-white">December 2026</span>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="changeEditCalMonth(-1)"
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan sebelumnya">▲</button>
+          <button type="button" onclick="changeEditCalMonth(1)"
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan berikutnya">▼</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-slate-400 mb-1.5">
+        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+      </div>
+
+      <div id="editCalGrid" class="grid grid-cols-7 gap-y-1 text-center text-xs"></div>
+
+      <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
+        <button type="button" onclick="clearEditStuffingDate()"
+                class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 transition">Hapus</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="closeEditDateModal()"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition">Batal</button>
+          <button type="button" onclick="saveEditStuffingDate()"
+                  class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold transition">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RIWAYAT WAKTU / DURASI DIVISI -->
+  <div id="historyModal" onclick="if(event.target===this) closeHistoryModal()"
+       class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div onclick="event.stopPropagation()"
+         class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Detail Barang &amp; Riwayat Divisi</p>
+          <h3 id="historyModalTitle" class="text-base font-extrabold text-slate-900 mt-0.5">-</h3>
           <p id="historyModalSub" class="text-xs text-slate-500 mt-0.5">-</p>
         </div>
-        <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
-      </div>
-
-      <!-- Informasi Finishing -->
-      <div class="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Finishing</span>
-        <span id="historyModalFinishing" class="text-sm font-bold text-slate-900 text-right">-</span>
-      </div>
-
-      <!-- Riwayat Waktu -->
-      <div id="historyModalBody" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
-
-      <div class="flex justify-end pt-2">
-        <button onclick="closeHistoryModal()"
-          class="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
-          Tutup
+        <button type="button" onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- Toast Notifikasi -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl"></div>
-
-  <!-- Modal Konfirmasi Reset -->
-  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-      <h3 class="text-base font-bold text-slate-900">Konfirmasi Reset Data</h3>
-      <p class="text-xs text-slate-600">Yakin ingin menghapus seluruh data produksi yang tersimpan di browser ini?</p>
-      <div class="flex gap-2 justify-end">
-        <button onclick="closeResetConfirm()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Batal</button>
-        <button onclick="confirmResetAll()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white">Ya, Reset</button>
+      <!-- Keterangan Finishing -->
+      <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Finishing</p>
+        <p id="historyModalFinishing" class="text-sm font-extrabold text-slate-900">-</p>
+      </div>
+      <div id="historyModalBody" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
+      <div class="flex justify-end pt-2 border-t border-slate-200">
+        <button type="button" onclick="closeHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Tutup</button>
       </div>
     </div>
   </div>
 
-  <script>
-    // =========================================================================
-    // KONFIGURASI ROLE & PIN
-    // =========================================================================
-    const STORAGE_KEY = "cnf_production_status_v1";
+  <!-- Firebase SDK untuk Sinkronisasi Real-Time -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const ROLES = {
-      "1111": { name: "MANUF", fields: ["manuf"] },
-      "2222": { name: "S1", fields: ["s1"] },
-      "3333": { name: "S2/F", fields: ["s2f"] },
-      "4444": { name: "METAL & MARBLE", fields: ["metal", "marmer"] },
-      "5555": { name: "ACC & PACKING", fields: ["acc", "pack", "note"] },
-      "6666": { name: "UPH", fields: ["uph"] },
-      "7777": { name: "EXIM", fields: ["stuffing", "loaded", "note"], canImport: true },
-      "8888": { name: "QC", fields: ["qcStatus", "note"] },
-      "9999": { name: "ADMIN", fields: ["client", "po", "sku", "finishing", "stuffing", "qty", "manuf", "s1", "s2f", "metal", "marmer", "acc", "uph", "pack", "loaded", "qcStatus", "note"], canImport: true, isAdmin: true }
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDpxliNDqMbEaI5BlQyDng4we--O2z4m18",
+      authDomain: "status-produksi.firebaseapp.com",
+      projectId: "status-produksi",
+      storageBucket: "status-produksi.firebasestorage.app",
+      messagingSenderId: "244299614847",
+      appId: "1:244299614847:web:6926841031609f84740d4a",
+      measurementId: "G-70970R328W"
     };
 
-    const DIV_FIELDS = ["manuf", "s1", "s2f", "metal", "marmer", "acc", "uph", "pack", "loaded"];
-    let currentRole = null; // null = Lihat Saja
-    let urgentOnly = false;
-    let activeTab = "po";
+    const appId = typeof __app_id !== "undefined" ? __app_id : "cnf-status-produksi";
+    const firebaseConfig = MANUAL_FIREBASE_CONFIG || (typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null);
 
-    // Data awal contoh jika localStorage masih kosong
-    const DEFAULT_DATA = [
-      { id: "d1", client: "PATINA", po: "401-02", sku: "FON124", finishing: "MW04", stuffing: "2027-01-10", qty: 5, manuf: 0, s1: 0, s2f: 0, metal: 0, marmer: 0, acc: 0, uph: 0, pack: 5, loaded: 0, qcStatus: "WAIT QC", note: "", history: {} },
-      { id: "d2", client: "PATINA", po: "401-02", sku: "CWHP240-30", finishing: "", stuffing: "2027-01-10", qty: 7, manuf: 0, s1: 0, s2f: 0, metal: 0, marmer: 0, acc: 0, uph: 7, pack: 0, loaded: 0, qcStatus: "WAIT QC", note: "", history: {} },
-      { id: "d3", client: "2XL", po: "01260203", sku: "SALOU214-180", finishing: "", stuffing: "2027-01-05", qty: 37, manuf: 0, s1: 0, s2f: 0, metal: 0, marmer: 0, acc: 0, uph: 0, pack: 0, loaded: 0, qcStatus: "WAIT QC", note: "", history: {} },
-      { id: "d4", client: "2XL", po: "01260206", sku: "CWHP314", finishing: "", stuffing: "2027-01-02", qty: 30, manuf: 0, s1: 0, s2f: 0, metal: 0, marmer: 0, acc: 0, uph: 0, pack: 0, loaded: 0, qcStatus: "WAIT QC", note: "", history: {} }
-    ];
+    function setCloudStatus(text, colorClass) {
+      const textEl = document.getElementById("cloudStatusText");
+      const dotEl = document.getElementById("cloudStatusDot");
+      if (textEl) textEl.textContent = text;
+      if (dotEl) dotEl.className = `w-2 h-2 rounded-full ${colorClass}`;
+    }
 
-    // =========================================================================
-    // PEMISAH KODE SKU & FINISHING
-    // =========================================================================
+    if (firebaseConfig) {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      const stateDocRef = doc(db, "artifacts", appId, "public", "data", "cnf_production", "main_state");
+
+      let cloudReady = false;
+      let isRemoteUpdate = false;
+
+      async function initCloudSync() {
+        setCloudStatus("Menghubungkan...", "bg-amber-400 animate-pulse");
+        try {
+          if (!MANUAL_FIREBASE_CONFIG && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            try {
+              await signInAnonymously(auth);
+            } catch (authErr) {
+              if (authErr && authErr.code === "auth/configuration-not-found") {
+                console.warn("Anonymous Auth belum aktif, mencoba koneksi Firestore langsung...");
+              } else {
+                throw authErr;
+              }
+            }
+          }
+
+          cloudReady = true;
+          setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+
+          window.cloudSaveState = async () => {
+            if (!cloudReady || isRemoteUpdate) return;
+            try {
+              setCloudStatus("Menyimpan...", "bg-blue-400 animate-pulse");
+              await setDoc(stateDocRef, {
+                productionData: JSON.stringify(window.productionData || []),
+                stuffingMap: JSON.stringify(window.stuffingMap || {}),
+                destMap: JSON.stringify(window.destMap || {}),
+                poMap: JSON.stringify(window.poMap || {}),
+                updatedAt: Date.now()
+              });
+              setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+            } catch (err) {
+              console.error("Gagal menyimpan ke cloud:", err);
+              setCloudStatus("Gagal Simpan", "bg-rose-500");
+            }
+          };
+
+          onSnapshot(
+            stateDocRef,
+            (snap) => {
+              if (!snap.exists()) return;
+              const d = snap.data();
+              isRemoteUpdate = true;
+              try {
+                if (d.productionData) window.productionData = JSON.parse(d.productionData);
+                if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
+                if (d.destMap) window.destMap = JSON.parse(d.destMap);
+                if (d.poMap) window.poMap = JSON.parse(d.poMap);
+                if (typeof window.syncStuffingFromPlan === "function") window.syncStuffingFromPlan();
+                if (typeof window.renderAll === "function") window.renderAll();
+                setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+              } catch (err) {
+                console.error("Gagal sinkronisasi data cloud:", err);
+              } finally {
+                isRemoteUpdate = false;
+              }
+            },
+            (err) => {
+              if (err && err.code === "permission-denied") {
+                setCloudStatus("Izin Firestore Ditolak", "bg-rose-500");
+                if (typeof showToast === "function") {
+                  showToast("Buka Firebase Firestore → tab Rules → ubah ke allow read, write: if true; lalu Publish.");
+                }
+              } else {
+                setCloudStatus("Koneksi Terputus", "bg-rose-500");
+              }
+            }
+          );
+        } catch (err) {
+          console.error("Gagal inisialisasi cloud:", err);
+          setCloudStatus("Mode Lokal", "bg-amber-400");
+        }
+      }
+
+      initCloudSync();
+    } else {
+      setCloudStatus("Mode Lokal", "bg-amber-400");
+    }
+  </script>
+
+  <script>
+    const STORAGE_KEY = "cnf_production_data_v4";
+
+    const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
+
+    const PIC_CONFIG = {
+      "admin123": { role: "ADMIN", label: "ADMIN (Akses Penuh)", fields: ["stuffing", "metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qcStatus", "notes"] },
+      "1111": { role: "MANUF", label: "PIC: MANUF", fields: ["manuf"] },
+      "2222": { role: "S1", label: "PIC: S1", fields: ["s1"] },
+      "3333": { role: "S2F", label: "PIC: S2/F", fields: ["s2f"] },
+      "4444": { role: "METAL_MARBLE", label: "PIC: METAL & MARBLE", fields: ["metal", "marmer"] },
+      "5555": { role: "ACC_PACKING", label: "PIC: ACC & PACKING", fields: ["acc", "packing", "notes"] },
+      "6666": { role: "UPH", label: "PIC: UPH", fields: ["uph"] },
+      "7777": { role: "EXIM", label: "PIC: EXIM", fields: ["stuffing", "shipped", "notes"] },
+      "8888": { role: "QC", label: "PIC: QC", fields: ["qcStatus", "notes"] }
+    };
+
+    const INITIAL_DATA = [];
+
+    function loadData() {
+      try {
+        const s = localStorage.getItem(STORAGE_KEY);
+        if (s) {
+          const parsed = JSON.parse(s);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {
+        console.error("Gagal memuat data:", e);
+      }
+      return JSON.parse(JSON.stringify(INITIAL_DATA));
+    }
+
+    function saveData(msg) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
+      } catch (e) {
+        console.error("Gagal menyimpan data:", e);
+      }
+      if (typeof window.cloudSaveState === "function") {
+        window.cloudSaveState();
+      }
+      if (msg) showToast(msg);
+      renderAll();
+    }
+
+    function manualSaveData() {
+      if (!activePIC) {
+        showToast("Silakan login PIN PIC terlebih dahulu.");
+        return;
+      }
+      saveData("Semua perubahan berhasil disimpan!");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastMsg");
+      if (!el) return;
+      el.textContent = msg;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.textContent = ""; }, 4000);
+    }
+
+    function normalizeClientName(raw) {
+      const n = String(raw || "").toUpperCase().replace(/\s+/g, " ").trim();
+      const compact = n.replace(/[^A-Z0-9]/g, "");
+      if (!n || n === "WO") return "";
+      if (n.includes("SUNPAN")) return "SUNPAN";
+      if (n.includes("PHILLIP")) return "PHILLIPS SCOTT";
+      if (n.includes("MAISON") || compact.includes("LAMAISON")) return "LAMAISON";
+      if (n.includes("2XL")) return "2XL";
+      if (n.includes("SAPSA")) return "SAPSA BEDDING";
+      if (n.includes("PATINA")) return "PATINA";
+      if (n.includes("BARKER")) return "BARKER";
+      if (n.includes("AN STUDIO") || compact.includes("ANSTUDIO")) return "AN STUDIO";
+      return "";
+    }
+
+    function detectClientFromPI(piText) {
+      const s = String(piText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (s.includes("12126")) return "SUNPAN";
+      if (s.includes("12226")) return "AN STUDIO";
+      if (s.includes("1326")) return "PHILLIPS SCOTT";
+      if (s.includes("10026")) return "LAMAISON";
+      if (s.includes("0126")) return "2XL";
+      if (s.includes("12626")) return "SAPSA BEDDING";
+      if (s.includes("10126")) return "PATINA";
+      if (s.includes("12426")) return "BARKER";
+      return "";
+    }
+
+    function normalizeDest(client, rawDest) {
+      if (client !== "SUNPAN") return "-";
+      const u = String(rawDest || "").toUpperCase();
+      if (u.includes("SAMPLE")) return "TORONTO SAMPLE";
+      if (u.includes("HOUSTON") || /\bHOU\b|\bHST\b|\bTEXAS\b|\bTX\b/.test(u)) return "HOUSTON";
+      if (u.includes("TORONTO") || /\bTOR\b|\bYYZ\b|\bCANADA\b/.test(u)) return "TORONTO";
+      return "-";
+    }
+
+    function cleanNotes(raw) {
+      let s = String(raw ?? "").trim();
+      if (/STOCK\s*FRAME/i.test(s)) {
+        s = s.replace(/STOCK\s*FRAME/gi, "").replace(/^\s*\|\s*|\s*\|\s*$/g, "").trim();
+      }
+      if (/^\d+$/.test(s)) {
+        return "";
+      }
+      return s;
+    }
+
+    function cleanPO(raw) {
+      return String(raw ?? "")
+        .replace(/\b20\d{2}\s*[-_/\s]*WEEK\b\s*\/?\s*/gi, "")
+        .replace(/\bWEEK\s*\d*\b\s*\/?\s*/gi, "")
+        .replace(/\b(TORONTO\s*SAMPLE|HOUSTON|TORONTO)\b/gi, "")
+        .replace(/\b(?:PI|PO)\s*#?\s*[:\-]?\s*/gi, "")
+        .replace(/\s*\/\s*/g, " / ")
+        .replace(/(\d+)\s+(#\w+|\d+)\b/g, "$1 / $2")
+        .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
     function splitSkuAndFinishing(rawSku) {
       const s = String(rawSku ?? "").trim();
       if (!s) return { code: "", finishing: "" };
@@ -376,603 +669,1382 @@
       return { code: s, finishing: "" };
     }
 
-    // =========================================================================
-    // PENYIMPANAN DATA
-    // =========================================================================
-    function loadData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_DATA);
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : structuredClone(DEFAULT_DATA);
-      } catch (e) {
-        console.error("Gagal membaca data:", e);
-        return structuredClone(DEFAULT_DATA);
-      }
-    }
-
     var productionData = loadData();
+    let activePIC = null;
+    let activeTab = "po";
+    let clientFilter = "SEMUA";
+    let statusFilterMode = "ALL"; // "ALL" | "LOADED" | "PENDING"
+    let stuffingSortMode = "DEFAULT"; // "DEFAULT" | "ASC" | "DESC"
+    let groupByPO = true;
 
-    function saveAllData(showMessage = false) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
-        if (showMessage) showToast("Data berhasil disimpan!");
-      } catch (e) {
-        showToast("Gagal menyimpan data: " + e.message);
-      }
-    }
-
-    // =========================================================================
-    // UTILITAS
-    // =========================================================================
-    function uid() {
-      return "r_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
-    }
-
-    function num(v) {
-      const n = Number(v);
-      return Number.isFinite(n) && n >= 0 ? n : 0;
-    }
-
-    function calcPending(row) {
-      return Math.max(0, num(row.qty) - num(row.loaded));
-    }
-
-    function isUrgent(dateStr) {
-      if (!dateStr) return false;
-      const target = new Date(dateStr + "T00:00:00");
-      if (isNaN(target.getTime())) return false;
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      const diffDays = (target - now) / (1000 * 60 * 60 * 24);
-      return diffDays <= 14;
-    }
-
-    function formatDateShort(dateStr) {
-      if (!dateStr) return "-";
-      const d = new Date(dateStr + "T00:00:00");
-      if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "2-digit" });
-    }
-
-    function canEditField(field) {
-      if (!currentRole) return false;
-      return currentRole.fields.includes(field);
-    }
-
-    // =========================================================================
-    // AUTH / PIN
-    // =========================================================================
-    function openPinModal() {
-      document.getElementById("pinError").classList.add("hidden");
-      document.getElementById("pinInput").value = "";
-      document.getElementById("pinModal").classList.remove("hidden");
-      setTimeout(() => document.getElementById("pinInput").focus(), 50);
-    }
-
-    function closePinModal() {
-      document.getElementById("pinModal").classList.add("hidden");
-    }
-
-    function submitPin() {
-      const pin = document.getElementById("pinInput").value.trim();
-      const role = ROLES[pin];
-      if (!role) {
-        const err = document.getElementById("pinError");
-        err.textContent = "PIN tidak dikenali. Silakan coba lagi.";
-        err.classList.remove("hidden");
-        return;
-      }
-      currentRole = role;
-      closePinModal();
-      updateRoleUI();
-      renderAll();
-      showToast("Masuk sebagai " + role.name);
-    }
-
-    function logoutRole() {
-      currentRole = null;
-      closePinModal();
-      updateRoleUI();
-      if (activeTab === "import") switchTab("po");
-      renderAll();
-      showToast("Kembali ke Mode Lihat Saja");
-    }
-
-    function updateRoleUI() {
-      const dot = document.getElementById("roleDot");
-      const label = document.getElementById("roleLabel");
-      const saveBtn = document.getElementById("saveBtn");
-      const importBtn = document.getElementById("tabBtn-import");
-      const actionHeader = document.getElementById("actionColHeader");
-      const dangerZone = document.getElementById("adminDangerZone");
-
-      if (currentRole) {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        label.textContent = "Mode: " + currentRole.name;
-        saveBtn.classList.remove("hidden");
-        importBtn.classList.toggle("hidden", !currentRole.canImport);
-        actionHeader.classList.toggle("hidden", !currentRole.isAdmin);
-        dangerZone.classList.toggle("hidden", !currentRole.isAdmin);
-      } else {
-        dot.className = "w-2 h-2 rounded-full bg-amber-400";
-        label.textContent = "Mode Lihat Saja";
-        saveBtn.classList.add("hidden");
-        importBtn.classList.add("hidden");
-        actionHeader.classList.add("hidden");
-        dangerZone.classList.add("hidden");
-      }
-    }
-
-    // =========================================================================
-    // TAB & FILTER
-    // =========================================================================
-    function switchTab(tab) {
-      activeTab = tab;
-      ["po", "sku", "duration", "import"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById("tabBtn-" + t);
-        if (t === tab) {
-          btn.className = "tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition";
-        } else {
-          btn.className = "tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition" +
-            (t === "import" && (!currentRole || !currentRole.canImport) ? " hidden" : "");
-        }
-      });
-      document.getElementById("filterBar").classList.toggle("hidden", tab === "import");
-      renderAll();
-    }
-
-    function toggleUrgentFilter() {
-      urgentOnly = !urgentOnly;
-      const btn = document.getElementById("urgentFilterBtn");
-      btn.className = urgentOnly
-        ? "px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 border border-rose-600 text-white transition"
-        : "px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 transition";
+    function setClientFilter(c) {
+      clientFilter = c;
       renderAll();
     }
 
     function getFilteredData() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const client = document.getElementById("clientFilter").value;
+      const q = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+      const fromVal = document.getElementById("dateFrom")?.value || "";
+      const toVal = document.getElementById("dateTo")?.value || "";
+      const fromDate = fromVal ? new Date(fromVal + "T00:00:00") : null;
+      const toDate = toVal ? new Date(toVal + "T23:59:59") : null;
+
       return productionData.filter(row => {
-        if (client && row.client !== client) return false;
-        if (urgentOnly && !isUrgent(row.stuffing)) return false;
+        if (isLocalOrder(row)) return false;
+        if (clientFilter !== "SEMUA" && row.client !== clientFilter) return false;
+        if (statusFilterMode === "LOADED" && parseNum(autoCalculateRemaining(row)) > 0) return false;
+        if (statusFilterMode === "PENDING" && parseNum(autoCalculateRemaining(row)) <= 0) return false;
+
+        if (fromDate || toDate) {
+          const sd = parseStuffingDate(row.stuffing);
+          if (!sd) return false;
+          if (fromDate && sd < fromDate) return false;
+          if (toDate && sd > toDate) return false;
+        }
+
         if (q) {
-          const hay = `${row.client} ${row.po} ${row.sku} ${row.finishing || ""} ${row.note || ""}`.toLowerCase();
+          const hay = [
+            getClientDisplayLabel(row),
+            row.stuffing,
+            findFullPOFromPlan(row.po) || cleanPO(row.po),
+            row.sku,
+            cleanNotes(row.notes)
+          ].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
     }
 
-    function populateClientFilter() {
-      const sel = document.getElementById("clientFilter");
-      const current = sel.value;
-      const clients = [...new Set(productionData.map(r => r.client).filter(Boolean))].sort();
-      sel.innerHTML = `<option value="">Semua Klien</option>` +
-        clients.map(c => `<option value="${escapeHtml(c)}" ${c === current ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+    function toggleStuffingSort() {
+      if (stuffingSortMode === "DEFAULT") stuffingSortMode = "ASC";
+      else if (stuffingSortMode === "ASC") stuffingSortMode = "DESC";
+      else stuffingSortMode = "DEFAULT";
+      updateStuffingSortIcon();
+      renderAll();
     }
 
-    // =========================================================================
-    // RENDERING
-    // =========================================================================
-    function renderAll() {
-      populateClientFilter();
-      const rows = getFilteredData();
-      renderKpi(rows);
-      renderPoTable(rows);
-      renderSkuTable(rows);
-      renderDurationTable(rows);
+    function updateStuffingSortIcon() {
+      const icon = document.getElementById("iconStuffing");
+      const th = document.getElementById("thStuffing");
+      if (icon) {
+        icon.textContent = stuffingSortMode === "ASC" ? "↑" : (stuffingSortMode === "DESC" ? "↓" : "↕");
+      }
+      if (th) {
+        th.classList.toggle("bg-slate-800", stuffingSortMode !== "DEFAULT");
+      }
     }
 
-    function renderKpi(rows) {
-      let totalQty = 0, totalPack = 0, totalLoaded = 0, totalPending = 0, urgentCount = 0;
-      rows.forEach(r => {
-        totalQty += num(r.qty);
-        totalPack += num(r.pack);
-        totalLoaded += num(r.loaded);
-        totalPending += calcPending(r);
-        if (isUrgent(r.stuffing) && calcPending(r) > 0) urgentCount++;
+    function toggleColumnStatusFilter(mode) {
+      statusFilterMode = (statusFilterMode === mode) ? "ALL" : mode;
+      updateColumnFilterIcons();
+      renderAll();
+    }
+
+    function updateColumnFilterIcons() {
+      const iconLoaded = document.getElementById("iconLoaded");
+      const iconPending = document.getElementById("iconPending");
+      const thLoaded = document.getElementById("thLoaded");
+      const thPending = document.getElementById("thPending");
+
+      if (iconLoaded) iconLoaded.textContent = statusFilterMode === "LOADED" ? "✓" : "↕";
+      if (iconPending) iconPending.textContent = statusFilterMode === "PENDING" ? "✓" : "↕";
+      if (thLoaded) thLoaded.classList.toggle("ring-2", statusFilterMode === "LOADED");
+      if (thLoaded) thLoaded.classList.toggle("ring-white", statusFilterMode === "LOADED");
+      if (thPending) thPending.classList.toggle("ring-2", statusFilterMode === "PENDING");
+      if (thPending) thPending.classList.toggle("ring-white", statusFilterMode === "PENDING");
+    }
+
+    function canEditField(field) {
+      if (!activePIC) return false;
+      return activePIC.fields.includes(field);
+    }
+
+    function canImportData() {
+      return !!(activePIC && (activePIC.role === "ADMIN" || activePIC.role === "EXIM"));
+    }
+
+    function parseNum(v) {
+      const n = parseFloat(String(v ?? "").replace(/,/g, ""));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function extractPIKeys(text) {
+      const raw = String(text || "").toUpperCase();
+      const matches = raw.match(/(?:PI|PO)[#:\-\s]*[A-Z0-9\-]+/g) || [];
+      const keys = new Set();
+      matches.forEach(m => {
+        const clean = m.replace(/[^A-Z0-9]/g, "");
+        if (clean.length >= 6) keys.add(clean);
+        const digits = clean.replace(/^(PI|PO)/, "");
+        if (digits.length >= 6) keys.add(digits);
       });
-      document.getElementById("kpiRows").textContent = rows.length;
-      document.getElementById("kpiQty").textContent = totalQty.toLocaleString("id-ID");
-      document.getElementById("kpiPack").textContent = totalPack.toLocaleString("id-ID");
-      document.getElementById("kpiLoaded").textContent = totalLoaded.toLocaleString("id-ID");
-      document.getElementById("kpiPending").textContent = totalPending.toLocaleString("id-ID");
-      document.getElementById("kpiUrgent").textContent = urgentCount;
+      // Tangkap juga nomor PI murni tanpa awalan PI/PO (misal: 13260817 atau 121260736)
+      const numMatches = raw.match(/\b\d{6,}\b/g) || [];
+      numMatches.forEach(n => {
+        keys.add(n);
+        keys.add("PI" + n);
+      });
+      return Array.from(keys);
     }
 
-    function renderNumberCell(row, field) {
-      const val = num(row[field]);
-      if (!canEditField(field)) {
-        return `<td class="px-2 py-2.5 text-center ${val > 0 ? "font-bold text-slate-900" : "text-slate-300"}">${val}</td>`;
+    function findStuffingFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (stuffingMap[k]) return stuffingMap[k];
       }
-      return `<td class="px-1 py-1.5 text-center">
-        <input type="number" min="0" value="${val}"
-          onchange="updateCell('${row.id}', '${field}', this.value)"
-          class="w-12 text-center py-1 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold text-xs bg-emerald-50/40" />
-      </td>`;
-    }
-
-    function renderPoTable(rows) {
-      const tbody = document.getElementById("poTableBody");
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="18" class="px-4 py-10 text-center text-slate-400">Tidak ada data yang cocok.</td></tr>`;
-        return;
-      }
-      const isAdmin = currentRole && currentRole.isAdmin;
-      tbody.innerHTML = rows.map(row => {
-        const parsed = splitSkuAndFinishing(row.sku);
-        const pending = calcPending(row);
-        const urgent = isUrgent(row.stuffing) && pending > 0;
-        const qcVal = row.qcStatus || "WAIT QC";
-        const qcBadge = qcVal === "APPROVED"
-          ? "bg-emerald-100 text-emerald-800"
-          : qcVal === "REJECT"
-            ? "bg-rose-100 text-rose-800"
-            : "bg-amber-100 text-amber-800";
-
-        return `<tr class="hover:bg-slate-50 transition">
-          <td class="px-3 py-2.5 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(row.client)}</td>
-          <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(row.po)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap">
-            <button onclick="openHistoryModal('${row.id}')"
-              class="font-bold text-sky-700 hover:text-sky-900 hover:underline text-left">
-              ${escapeHtml(parsed.code)}
-            </button>
-          </td>
-          <td class="px-3 py-2.5 text-center whitespace-nowrap">
-            ${canEditField("stuffing")
-              ? `<input type="date" value="${escapeHtml(row.stuffing || "")}" onchange="updateCell('${row.id}', 'stuffing', this.value)"
-                  class="px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white" />`
-              : `<span class="px-2 py-1 rounded-full text-[11px] font-semibold ${urgent ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}">${formatDateShort(row.stuffing)}</span>`
-            }
-          </td>
-          <td class="px-2 py-2.5 text-center font-extrabold text-slate-900">${num(row.qty)}</td>
-          ${renderNumberCell(row, "manuf")}
-          ${renderNumberCell(row, "s1")}
-          ${renderNumberCell(row, "s2f")}
-          ${renderNumberCell(row, "metal")}
-          ${renderNumberCell(row, "marmer")}
-          ${renderNumberCell(row, "acc")}
-          ${renderNumberCell(row, "uph")}
-          ${renderNumberCell(row, "pack")}
-          ${renderNumberCell(row, "loaded")}
-          <td class="px-2 py-2.5 text-center font-bold ${pending > 0 ? "text-amber-600" : "text-emerald-600"}">${pending}</td>
-          <td class="px-3 py-2.5 text-center whitespace-nowrap">
-            ${canEditField("qcStatus")
-              ? `<select onchange="updateCell('${row.id}', 'qcStatus', this.value)"
-                  class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">
-                  <option value="WAIT QC" ${qcVal === "WAIT QC" ? "selected" : ""}>WAIT QC</option>
-                  <option value="APPROVED" ${qcVal === "APPROVED" ? "selected" : ""}>APPROVED</option>
-                  <option value="REJECT" ${qcVal === "REJECT" ? "selected" : ""}>REJECT</option>
-                </select>`
-              : `<span class="px-2 py-1 rounded-full text-[10px] font-bold ${qcBadge}">${escapeHtml(qcVal)}</span>`
-            }
-          </td>
-          <td class="px-3 py-2.5">
-            ${canEditField("note")
-              ? `<input type="text" value="${escapeHtml(row.note || "")}" onchange="updateCell('${row.id}', 'note', this.value)"
-                  class="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white" placeholder="Catatan..." />`
-              : `<span class="text-slate-600">${escapeHtml(row.note || "-")}</span>`
-            }
-          </td>
-          ${isAdmin ? `<td class="px-2 py-2.5 text-center">
-            <button onclick="deleteRow('${row.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>
-          </td>` : ""}
-        </tr>`;
-      }).join("");
-    }
-
-    function renderSkuTable(rows) {
-      const map = new Map();
-      rows.forEach(r => {
-        const code = splitSkuAndFinishing(r.sku).code;
-        if (!map.has(code)) {
-          map.set(code, { code, poSet: new Set(), qty: 0, manuf: 0, s1: 0, s2f: 0, metal: 0, marmer: 0, acc: 0, uph: 0, pack: 0, loaded: 0 });
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
+      for (const mk of Object.keys(stuffingMap)) {
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
+          return stuffingMap[mk];
         }
-        const agg = map.get(code);
-        agg.poSet.add(`${r.client}|${r.po}`);
-        agg.qty += num(r.qty);
-        DIV_FIELDS.forEach(f => agg[f] += num(r[f]));
+      }
+      return "";
+    }
+
+    const STUFFING_MAP_KEY = "cnf_stuffing_map_v1";
+    const DEST_MAP_KEY = "cnf_dest_map_v1";
+    const PO_MAP_KEY = "cnf_po_map_v1";
+    var stuffingMap = loadStuffingMap();
+    var destMap = loadDestMap();
+    var poMap = loadPoMap();
+
+    function loadStuffingMap() {
+      try {
+        const s = localStorage.getItem(STUFFING_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function saveStuffingMap() {
+      try {
+        localStorage.setItem(STUFFING_MAP_KEY, JSON.stringify(stuffingMap));
+      } catch (e) {}
+    }
+
+    function loadDestMap() {
+      try {
+        const s = localStorage.getItem(DEST_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function saveDestMap() {
+      try {
+        localStorage.setItem(DEST_MAP_KEY, JSON.stringify(destMap));
+      } catch (e) {}
+    }
+
+    function loadPoMap() {
+      try {
+        const s = localStorage.getItem(PO_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function savePoMap() {
+      try {
+        localStorage.setItem(PO_MAP_KEY, JSON.stringify(poMap));
+      } catch (e) {}
+    }
+
+    function findFullPOFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (poMap[k]) return poMap[k];
+      }
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
+      for (const mk of Object.keys(poMap)) {
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
+          return poMap[mk];
+        }
+      }
+      return "";
+    }
+
+    function findDestFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (destMap[k]) return destMap[k];
+      }
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
+      for (const mk of Object.keys(destMap)) {
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
+          return destMap[mk];
+        }
+      }
+      return "";
+    }
+
+    function syncStuffingFromPlan() {
+      let synced = 0;
+      productionData.forEach(row => {
+        if (!row.stuffing || row.stuffing === "-") {
+          const found = findStuffingFromPlan(row.po);
+          if (found) {
+            row.stuffing = found;
+            synced++;
+          }
+        }
+        if (row.client === "SUNPAN" && (!row.dest || row.dest === "-")) {
+          const foundDest = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
+          if (foundDest && foundDest !== "-") {
+            row.dest = foundDest;
+          }
+        }
+        const curPO = cleanPO(row.po);
+        if (!curPO.includes("/")) {
+          const fullPO = findFullPOFromPlan(row.po);
+          if (fullPO && fullPO.includes("/")) {
+            row.po = fullPO;
+            synced++;
+          }
+        }
       });
-      const list = [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
-      const tbody = document.getElementById("skuTableBody");
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="13" class="px-4 py-10 text-center text-slate-400">Tidak ada data.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = list.map(item => {
-        const pending = Math.max(0, item.qty - item.loaded);
-        return `<tr class="hover:bg-slate-50">
-          <td class="px-4 py-2.5 font-bold text-slate-900">${escapeHtml(item.code)}</td>
-          <td class="px-3 py-2.5 text-center text-slate-600">${item.poSet.size}</td>
-          <td class="px-3 py-2.5 text-center font-extrabold text-slate-900">${item.qty}</td>
-          <td class="px-3 py-2.5 text-center">${item.manuf}</td>
-          <td class="px-3 py-2.5 text-center">${item.s1}</td>
-          <td class="px-3 py-2.5 text-center">${item.s2f}</td>
-          <td class="px-3 py-2.5 text-center">${item.metal}</td>
-          <td class="px-3 py-2.5 text-center">${item.marmer}</td>
-          <td class="px-3 py-2.5 text-center">${item.acc}</td>
-          <td class="px-3 py-2.5 text-center">${item.uph}</td>
-          <td class="px-3 py-2.5 text-center font-bold text-emerald-700">${item.pack}</td>
-          <td class="px-3 py-2.5 text-center font-bold text-sky-700">${item.loaded}</td>
-          <td class="px-3 py-2.5 text-center font-bold ${pending > 0 ? "text-amber-600" : "text-emerald-600"}">${pending}</td>
-        </tr>`;
-      }).join("");
+      return synced;
     }
 
-    function renderDurationTable(rows) {
-      const tbody = document.getElementById("durationTableBody");
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-10 text-center text-slate-400">Tidak ada data.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = rows.map(row => {
-        const parsed = splitSkuAndFinishing(row.sku);
-        const hist = row.history || {};
-        const entries = Object.entries(hist);
-        const badgeHtml = entries.length
-          ? entries.map(([div, ts]) => `<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px]"><b>${escapeHtml(div.toUpperCase())}</b>: ${escapeHtml(ts)}</span>`).join("")
-          : `<span class="text-slate-400 italic">Belum ada catatan waktu</span>`;
-        return `<tr class="hover:bg-slate-50">
-          <td class="px-4 py-2.5 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(row.client)}</td>
-          <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(row.po)}</td>
-          <td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(parsed.code)}</td>
-          <td class="px-3 py-2.5">${badgeHtml}</td>
-        </tr>`;
-      }).join("");
+    function getClientDisplayLabel(row) {
+      if (row.client !== "SUNPAN") return row.client;
+      let d = (row.dest && row.dest !== "-") ? row.dest : "";
+      if (!d) d = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
+      return (d && d !== "-") ? `SUNPAN ${d}` : "SUNPAN";
     }
 
-    // =========================================================================
-    // AKSI EDIT & HAPUS
-    // =========================================================================
-    function updateCell(id, field, value) {
-      const row = productionData.find(r => r.id === id);
-      if (!row) return;
-      if (DIV_FIELDS.includes(field) || field === "qty") {
-        row[field] = num(value);
+    function formatExcelDate(val) {
+      if (val === null || val === undefined || val === "") return "";
+      if (typeof val === "number" && val > 20000 && val < 80000) {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return `${d.getUTCDate()}-${months[d.getUTCMonth()]}-${String(d.getUTCFullYear()).slice(-2)}`;
+      }
+      return String(val).trim();
+    }
+
+    function parseStuffingDate(stuffingStr) {
+      const s = String(stuffingStr || "").replace(/\s*\(URGENT\)/gi, "").trim();
+      if (!s || s === "-") return null;
+      const d = new Date(s.replace(/-/g, " "));
+      if (isNaN(d.getTime())) return null;
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function clearDateRange() {
+      const f = document.getElementById("dateFrom");
+      const t = document.getElementById("dateTo");
+      if (f) f.value = "";
+      if (t) t.value = "";
+      calStart = null;
+      calEnd = null;
+      updateDatePickerLabel();
+      renderCalendar();
+      renderAll();
+    }
+
+    let calViewYear = 2026;
+    let calViewMonth = 11;
+    let calStart = null;
+    let calEnd = null;
+
+    function toggleDatePopover() {
+      const pop = document.getElementById("datePopover");
+      if (!pop) return;
+      pop.classList.toggle("hidden");
+      if (!pop.classList.contains("hidden")) {
+        renderCalendar();
+      }
+    }
+
+    function changeCalMonth(delta) {
+      calViewMonth += delta;
+      if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+      if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+      renderCalendar();
+    }
+
+    function toYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatShortID(d) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function onCalDayClick(y, m, day) {
+      const clicked = new Date(y, m, day);
+      clicked.setHours(0, 0, 0, 0);
+
+      if (!calStart || (calStart && calEnd)) {
+        calStart = clicked;
+        calEnd = null;
+      } else if (clicked < calStart) {
+        calEnd = calStart;
+        calStart = clicked;
       } else {
-        row[field] = String(value ?? "").trim();
+        calEnd = clicked;
       }
-      if (!row.history) row.history = {};
-      if (DIV_FIELDS.includes(field) || field === "qcStatus") {
-        row.history[field] = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      updateDatePickerLabel();
+      renderCalendar();
+    }
+
+    function updateDatePickerLabel() {
+      const label = document.getElementById("datePickerLabel");
+      const info = document.getElementById("calSelectedInfo");
+      if (calStart && calEnd) {
+        const txt = `${formatShortID(calStart)} – ${formatShortID(calEnd)}`;
+        if (label) label.textContent = txt;
+        if (info) info.textContent = txt;
+      } else if (calStart) {
+        const txt = formatShortID(calStart);
+        if (label) label.textContent = txt;
+        if (info) info.textContent = `${txt} (pilih tgl akhir)`;
+      } else {
+        if (label) label.textContent = "Date (Semua Tanggal)";
+        if (info) info.textContent = "Pilih rentang tanggal";
       }
-      saveAllData(false);
+    }
+
+    function applyDateRange() {
+      const f = document.getElementById("dateFrom");
+      const t = document.getElementById("dateTo");
+      if (f) f.value = calStart ? toYMD(calStart) : "";
+      if (t) t.value = calEnd ? toYMD(calEnd) : (calStart ? toYMD(calStart) : "");
+      const pop = document.getElementById("datePopover");
+      if (pop) pop.classList.add("hidden");
       renderAll();
     }
 
-    function deleteRow(id) {
-      if (!currentRole || !currentRole.isAdmin) return;
-      productionData = productionData.filter(r => r.id !== id);
-      saveAllData(false);
-      renderAll();
-      showToast("Baris dihapus.");
+    function renderCalendar() {
+      const grid = document.getElementById("calGrid");
+      const title = document.getElementById("calMonthYear");
+      if (!grid || !title) return;
+
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      title.textContent = `${monthNames[calViewMonth]} ${calViewYear}`;
+
+      const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const daysInPrev = new Date(calViewYear, calViewMonth, 0).getDate();
+
+      let html = "";
+      for (let i = firstDay - 1; i >= 0; i--) {
+        html += `<span class="py-1.5 text-slate-600">${daysInPrev - i}</span>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cur = new Date(calViewYear, calViewMonth, d);
+        cur.setHours(0, 0, 0, 0);
+        const isStart = calStart && cur.getTime() === calStart.getTime();
+        const isEnd = calEnd && cur.getTime() === calEnd.getTime();
+        const inRange = calStart && calEnd && cur > calStart && cur < calEnd;
+
+        let cls = "text-slate-200 hover:bg-slate-800 rounded-full";
+        if (isStart || isEnd) {
+          cls = "bg-amber-400 text-slate-950 font-extrabold rounded-full shadow";
+        } else if (inRange) {
+          cls = "bg-amber-500/20 text-amber-200 rounded-md";
+        }
+
+        html += `<button type="button" onclick="event.stopPropagation(); onCalDayClick(${calViewYear}, ${calViewMonth}, ${d})"
+          class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${cls}">${d}</button>`;
+      }
+
+      const totalCells = firstDay + daysInMonth;
+      const rem = (7 - (totalCells % 7)) % 7;
+      for (let i = 1; i <= rem; i++) {
+        html += `<span class="py-1.5 text-slate-600">${i}</span>`;
+      }
+
+      grid.innerHTML = html;
     }
 
-    function addManualRow() {
-      const client = document.getElementById("mClient").value.trim().toUpperCase();
-      const po = document.getElementById("mPo").value.trim();
-      const rawSku = document.getElementById("mSku").value.trim();
-      const finInput = document.getElementById("mFinishing").value.trim();
-      const qty = num(document.getElementById("mQty").value);
-      const stuffing = document.getElementById("mStuffing").value;
-      if (!client || !rawSku) {
-        showToast("Klien dan Code / SKU wajib diisi.");
+    document.addEventListener("click", (e) => {
+      const pop = document.getElementById("datePopover");
+      const btn = document.getElementById("datePickerBtn");
+      if (pop && btn && !pop.contains(e.target) && !btn.contains(e.target)) {
+        pop.classList.add("hidden");
+      }
+    });
+
+    let editRowId = null;
+    let editCalYear = 2026;
+    let editCalMonth = 11;
+    let editSelectedDate = null;
+
+    function formatStuffingValue(d) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${d.getDate()}-${months[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+    }
+
+    function openEditDateModal(rowId) {
+      if (!canEditField("stuffing")) return;
+      const row = productionData.find(r => r.id === rowId);
+      if (!row) return;
+      editRowId = rowId;
+      const parsed = parseStuffingDate(row.stuffing);
+      if (parsed) {
+        editSelectedDate = new Date(parsed.getTime());
+        editCalYear = parsed.getFullYear();
+        editCalMonth = parsed.getMonth();
+      } else {
+        const now = new Date();
+        editSelectedDate = null;
+        editCalYear = now.getFullYear();
+        editCalMonth = now.getMonth();
+      }
+      renderEditCalendar();
+      const modal = document.getElementById("editDateModal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeEditDateModal() {
+      editRowId = null;
+      const modal = document.getElementById("editDateModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function changeEditCalMonth(delta) {
+      editCalMonth += delta;
+      if (editCalMonth < 0) { editCalMonth = 11; editCalYear--; }
+      if (editCalMonth > 11) { editCalMonth = 0; editCalYear++; }
+      renderEditCalendar();
+    }
+
+    function onEditCalDayClick(y, m, day) {
+      const d = new Date(y, m, day);
+      d.setHours(0, 0, 0, 0);
+      editSelectedDate = d;
+      renderEditCalendar();
+    }
+
+    function saveEditStuffingDate() {
+      if (!editRowId) return;
+      const val = editSelectedDate ? formatStuffingValue(editSelectedDate) : "";
+      updateField(editRowId, "stuffing", val);
+      closeEditDateModal();
+    }
+
+    function clearEditStuffingDate() {
+      if (!editRowId) return;
+      updateField(editRowId, "stuffing", "");
+      closeEditDateModal();
+    }
+
+    function renderEditCalendar() {
+      const grid = document.getElementById("editCalGrid");
+      const title = document.getElementById("editCalMonthYear");
+      const info = document.getElementById("editCalSelectedInfo");
+      if (!grid || !title) return;
+
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      title.textContent = `${monthNames[editCalMonth]} ${editCalYear}`;
+      if (info) info.textContent = editSelectedDate ? formatStuffingValue(editSelectedDate) : "Belum ada tanggal";
+
+      const firstDay = new Date(editCalYear, editCalMonth, 1).getDay();
+      const daysInMonth = new Date(editCalYear, editCalMonth + 1, 0).getDate();
+      const daysInPrev = new Date(editCalYear, editCalMonth, 0).getDate();
+
+      let html = "";
+      for (let i = firstDay - 1; i >= 0; i--) {
+        html += `<span class="py-1.5 text-slate-600">${daysInPrev - i}</span>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cur = new Date(editCalYear, editCalMonth, d);
+        cur.setHours(0, 0, 0, 0);
+        const isSel = editSelectedDate && cur.getTime() === editSelectedDate.getTime();
+        const cls = isSel
+          ? "bg-amber-400 text-slate-950 font-extrabold rounded-full shadow"
+          : "text-slate-200 hover:bg-slate-800 rounded-full";
+        html += `<button type="button" onclick="onEditCalDayClick(${editCalYear}, ${editCalMonth}, ${d})"
+          class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${cls}">${d}</button>`;
+      }
+      const totalCells = firstDay + daysInMonth;
+      const rem = (7 - (totalCells % 7)) % 7;
+      for (let i = 1; i <= rem; i++) {
+        html += `<span class="py-1.5 text-slate-600">${i}</span>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function getMonthLabel(stuffingStr) {
+      const s = String(stuffingStr || "").trim();
+      if (!s || s === "-") return "Belum Ada Jadwal Stuffing";
+      const d = new Date(s.replace(/-/g, " "));
+      if (!isNaN(d.getTime())) {
+        const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        return `${months[d.getMonth()]} ${d.getFullYear()}`;
+      }
+      return s;
+    }
+
+    function getMonthSortValue(label) {
+      if (!label || label === "Belum Ada Jadwal Stuffing") return Number.MAX_SAFE_INTEGER;
+      const monthMap = {
+        "Jan": 0, "Feb": 1, "Mar": 2, "Apr": 3, "Mei": 4, "Jun": 5,
+        "Jul": 6, "Agu": 7, "Sep": 8, "Okt": 9, "Nov": 10, "Des": 11
+      };
+      const parts = String(label).trim().split(/\s+/);
+      if (parts.length === 2 && monthMap[parts[0]] !== undefined && !isNaN(parseInt(parts[1], 10))) {
+        return parseInt(parts[1], 10) * 12 + monthMap[parts[0]];
+      }
+      return Number.MAX_SAFE_INTEGER - 1;
+    }
+
+    function isUrgentStuffing(stuffingStr) {
+      const s = String(stuffingStr || "").trim();
+      if (!s || s === "-") return false;
+      const d = new Date(s.replace(/-/g, " "));
+      if (isNaN(d.getTime())) return s.toUpperCase().includes("URGENT");
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      d.setHours(0, 0, 0, 0);
+      const diffDays = (d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
+      return diffDays >= 0 && diffDays <= 14;
+    }
+
+    function isLocalOrder(row) {
+      const hay = [row.client, row.po, row.sku, row.notes].join(" ").toUpperCase();
+      return /GRANDOME|SHOWROOM|VIVERE/.test(hay);
+    }
+
+    function autoCalculatePacking(row) {
+      const qty = parseNum(row.qty);
+      const inProcess =
+        parseNum(row.metal) +
+        parseNum(row.marmer) +
+        parseNum(row.manuf) +
+        parseNum(row.s1) +
+        parseNum(row.s2f) +
+        parseNum(row.acc) +
+        parseNum(row.uph);
+      return String(Math.max(0, qty - inProcess));
+    }
+
+    function autoCalculateRemaining(row) {
+      const qty = parseNum(row.qty);
+      const shipped = parseNum(row.shipped);
+      return String(Math.max(0, qty - shipped));
+    }
+
+    function switchTab(tab) {
+      if (tab === "import" && !canImportData()) {
+        showToast("Hanya ADMIN & EXIM yang dapat menambah / import data.");
         return;
       }
-      const parsed = splitSkuAndFinishing(rawSku);
-      productionData.push({
-        id: uid(),
-        client,
-        po: po || "-",
-        sku: parsed.code,
-        finishing: finInput || parsed.finishing,
-        stuffing,
-        qty,
-        manuf: 0, s1: 0, s2f: 0, metal: 0, marmer: 0, acc: 0, uph: 0, pack: 0, loaded: 0,
-        qcStatus: "WAIT QC",
-        note: "",
-        history: {}
+      activeTab = tab;
+      ["po", "sku", "duration", "import"].forEach(t => {
+        const panel = document.getElementById("panel-" + t);
+        const btn = document.getElementById("tab-" + t);
+        if (panel) panel.classList.toggle("hidden", t !== tab);
+        if (btn) {
+          if (t === tab) {
+            btn.classList.add("border-slate-900", "text-slate-900");
+            btn.classList.remove("border-transparent", "text-slate-500");
+          } else {
+            btn.classList.remove("border-slate-900", "text-slate-900");
+            btn.classList.add("border-transparent", "text-slate-500");
+          }
+        }
       });
-      saveAllData(true);
-      ["mClient", "mPo", "mSku", "mFinishing", "mQty", "mStuffing"].forEach(id => document.getElementById(id).value = "");
-      switchTab("po");
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    }
+    const STAGE_LABELS = {
+      metal: "METAL",
+      marmer: "MARMER",
+      manuf: "MANUF",
+      s1: "S1",
+      s2f: "S2/F",
+      acc: "ACC",
+      uph: "UPH",
+      packing: "PACKING",
+      shipped: "LOADED"
+    };
+    const TRACKED_STAGES = Object.keys(STAGE_LABELS);
+
+    function recordStageTimestamp(row, field, newVal) {
+      if (!TRACKED_STAGES.includes(field)) return;
+      if (!row.stageLog || typeof row.stageLog !== "object") row.stageLog = {};
+      const now = Date.now();
+      const prev = row.stageLog[field];
+      if (!prev) {
+        row.stageLog[field] = { firstAt: now, lastAt: now, val: String(newVal) };
+      } else if (String(prev.val) !== String(newVal)) {
+        prev.lastAt = now;
+        prev.val = String(newVal);
+      }
     }
 
-    // =========================================================================
-    // MODAL DETAIL BARANG & RIWAYAT
-    // =========================================================================
-    function openHistoryModal(id) {
-      const row = productionData.find(r => r.id === id);
+    function formatDurationMs(ms) {
+      if (ms === null || ms === undefined || isNaN(ms) || ms < 0) return "-";
+      const totalMins = Math.floor(ms / 60000);
+      if (totalMins < 1) return "< 1 mnt";
+      const days = Math.floor(totalMins / (60 * 24));
+      const hours = Math.floor((totalMins % (60 * 24)) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return `${days} hr ${hours} jam`;
+      if (hours > 0) return `${hours} jam ${mins} mnt`;
+      return `${mins} mnt`;
+    }
+
+    function formatDateTimeID(ts) {
+      if (!ts) return "-";
+      const d = new Date(ts);
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${hh}:${mm}`;
+    }
+
+    function openHistoryModal(rowId) {
+      const row = productionData.find(r => r.id === rowId);
       if (!row) return;
-      const parsed = splitSkuAndFinishing(row.sku);
-      const finishingText = (row.finishing || parsed.finishing || "").trim() || "-";
-
-      document.getElementById("historyModalTitle").textContent = `${parsed.code} (${num(row.qty)} pcs)`;
-      document.getElementById("historyModalSub").textContent = `${row.client} • ${row.po}`;
-      document.getElementById("historyModalFinishing").textContent = finishingText;
-
+      const modal = document.getElementById("historyModal");
+      const title = document.getElementById("historyModalTitle");
+      const sub = document.getElementById("historyModalSub");
       const body = document.getElementById("historyModalBody");
-      const entries = Object.entries(row.history || {});
+      const finEl = document.getElementById("historyModalFinishing");
+      if (!modal || !body) return;
+
+      const parsedSku = splitSkuAndFinishing(row.sku);
+      const skuCode = parsedSku.code || row.sku;
+      const finishingText = row.finishing || parsedSku.finishing || "-";
+
+      if (title) title.textContent = `${skuCode} (${row.qty} pcs)`;
+      if (sub) sub.textContent = `${getClientDisplayLabel(row)} • ${findFullPOFromPlan(row.po) || cleanPO(row.po) || "-"}`;
+      if (finEl) finEl.textContent = finishingText;
+
+      const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
+      const entries = TRACKED_STAGES
+        .filter(k => log[k] && log[k].lastAt)
+        .map(k => ({ key: k, label: STAGE_LABELS[k], firstAt: log[k].firstAt || log[k].lastAt, lastAt: log[k].lastAt, val: log[k].val }))
+        .sort((a, b) => a.firstAt - b.firstAt);
+
       if (!entries.length) {
-        body.innerHTML = `<div class="rounded-2xl border border-slate-200 p-4 text-center text-xs text-slate-500">
+        body.innerHTML = `<div class="p-4 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-200">
           Belum ada catatan waktu untuk baris ini.<br/>Waktu akan otomatis tercatat saat PIC mulai mengupdate angka.
         </div>`;
       } else {
-        body.innerHTML = entries.map(([div, ts]) => `
-          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs">
-            <span class="font-bold text-slate-800 uppercase">${escapeHtml(div)}</span>
-            <span class="text-slate-500">${escapeHtml(ts)}</span>
-          </div>
-        `).join("");
+        body.innerHTML = entries.map((e, i) => {
+          const prev = i > 0 ? entries[i - 1] : null;
+          const waitMs = prev ? Math.max(0, e.firstAt - prev.firstAt) : null;
+          return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[10px] mr-1.5">${e.label}</span>
+              <span class="font-bold text-slate-800">${e.val} pcs</span>
+              <p class="text-[11px] text-slate-500 mt-1">Masuk: ${formatDateTimeID(e.firstAt)}</p>
+              ${e.lastAt !== e.firstAt ? `<p class="text-[10px] text-slate-400">Update terakhir: ${formatDateTimeID(e.lastAt)}</p>` : ""}
+            </div>
+            <div class="text-right shrink-0">
+              ${waitMs !== null
+                ? `<span class="block text-[10px] text-slate-400">Dari ${prev.label}</span>
+                   <span class="inline-block mt-0.5 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">${formatDurationMs(waitMs)}</span>`
+                : `<span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[10px]">Titik Awal</span>`
+              }
+            </div>
+          </div>`;
+        }).join("");
       }
-      document.getElementById("historyModal").classList.remove("hidden");
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
     function closeHistoryModal() {
-      document.getElementById("historyModal").classList.add("hidden");
+      const modal = document.getElementById("historyModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
     }
 
-    // =========================================================================
-    // IMPORT & EXPORT EXCEL
-    // =========================================================================
-    function normalizeHeader(h) {
-      return String(h ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    function updateField(id, field, value) {
+      const row = productionData.find(r => r.id === id);
+      if (!row) return;
+      const numericFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"];
+      if (numericFields.includes(field)) {
+        const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
+        row[field] = cleaned === "" ? "0" : cleaned;
+      } else {
+        row[field] = value;
+      }
+      if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].includes(field)) {
+        row.packing = autoCalculatePacking(row);
+      }
+      if (field === "shipped" || field === "qty") {
+        row.remaining = autoCalculateRemaining(row);
+      }
+      recordStageTimestamp(row, field, row[field]);
+      saveData("Tersimpan");
     }
 
-    function handleExcelImport(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const wb = XLSX.read(data, { type: "array" });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const json = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-          if (!json.length) {
-            showToast("File Excel kosong.");
-            return;
+    function saveRowNow(id) {
+      const tr = document.querySelector(`tr[data-row-id="${id}"]`);
+      if (tr) {
+        tr.querySelectorAll("input[data-field], select[data-field]").forEach(el => {
+          const field = el.getAttribute("data-field");
+          if (!field || el.disabled) return;
+          const row = productionData.find(r => r.id === id);
+          if (!row) return;
+          if (field === "po") {
+            row[field] = cleanPO(el.value);
+          } else if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"].includes(field)) {
+            const cleaned = String(el.value ?? "").replace(/[^0-9]/g, "");
+            row[field] = cleaned === "" ? "0" : cleaned;
+          } else {
+            row[field] = el.value;
           }
-
-          let added = 0, updated = 0;
-          json.forEach(rawRow => {
-            const norm = {};
-            Object.keys(rawRow).forEach(k => norm[normalizeHeader(k)] = rawRow[k]);
-
-            const client = String(norm.klien || norm.client || norm.customer || "").trim().toUpperCase();
-            const po = String(norm.po || norm.pi || norm.refpo || norm.order || "").trim();
-            const rawSku = String(norm.sku || norm.code || norm.codesku || norm.item || norm.itemcode || "").trim();
-            if (!rawSku) return;
-
-            const parsed = splitSkuAndFinishing(rawSku);
-            const finCol = String(
-              norm.finishing || norm.finish || norm.finishingcode || norm.color || norm.colour || norm.warna || norm.material || ""
-            ).trim();
-            const finalFinishing = finCol || parsed.finishing || "";
-            const qty = num(norm.qty || norm.quantity || norm.jumlah || 0);
-            const stuffingRaw = norm.stuffing || norm.etd || norm.shipdate || "";
-            let stuffing = "";
-            if (typeof stuffingRaw === "number") {
-              const dt = new Date(Math.round((stuffingRaw - 25569) * 86400 * 1000));
-              if (!isNaN(dt.getTime())) stuffing = dt.toISOString().slice(0, 10);
-            } else if (stuffingRaw) {
-              const dt = new Date(stuffingRaw);
-              if (!isNaN(dt.getTime())) stuffing = dt.toISOString().slice(0, 10);
-            }
-
-            // Cek apakah baris sudah ada
-            const existing = productionData.find(r =>
-              r.client.toUpperCase() === client &&
-              r.po === po &&
-              splitSkuAndFinishing(r.sku).code === parsed.code
-            );
-
-            if (existing) {
-              if (finalFinishing) existing.finishing = finalFinishing;
-              if (stuffing && !existing.stuffing) existing.stuffing = stuffing;
-              updated++;
-            } else {
-              productionData.push({
-                id: uid(),
-                client: client || "UMUM",
-                po: po || "-",
-                sku: parsed.code,
-                finishing: finalFinishing,
-                stuffing,
-                qty,
-                manuf: 0, s1: 0, s2f: 0, metal: 0, marmer: 0, acc: 0, uph: 0, pack: 0, loaded: 0,
-                qcStatus: "WAIT QC",
-                note: "",
-                history: {}
-              });
-              added++;
-            }
-          });
-
-          saveAllData(false);
-          renderAll();
-          event.target.value = "";
-          showToast(`Import selesai: ${added} baru, ${updated} diperbarui.`);
-          switchTab("po");
-        } catch (err) {
-          console.error(err);
-          showToast("Gagal membaca file Excel.");
+          recordStageTimestamp(row, field, row[field]);
+        });
+        const row = productionData.find(r => r.id === id);
+        if (row) {
+          if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].some(f => canEditField(f))) {
+            row.packing = autoCalculatePacking(row);
+          }
+          if (canEditField("shipped")) {
+            row.remaining = autoCalculateRemaining(row);
+          }
         }
-      };
-      reader.readAsArrayBuffer(file);
+      }
+      saveData("Baris tersimpan!");
+    }
+
+    function renderClientFilters() {
+      const wrap = document.getElementById("clientFilters");
+      if (!wrap) return;
+      wrap.innerHTML = CLIENTS.map(c => {
+        const active = clientFilter === c;
+        return `<button onclick="setClientFilter('${c}')"
+          class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+            active
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+          }">${c}</button>`;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderClientFilters();
+
+      const filtered = getFilteredData();
+      if (stuffingSortMode !== "DEFAULT") {
+        filtered.sort((a, b) => {
+          const da = parseStuffingDate(a.stuffing);
+          const db = parseStuffingDate(b.stuffing);
+          if (!da && !db) return 0;
+          if (!da) return 1;
+          if (!db) return -1;
+          return stuffingSortMode === "ASC" ? (da - db) : (db - da);
+        });
+      } else if (groupByPO) {
+        filtered.sort((a, b) => {
+          const monthDiff = getMonthSortValue(getMonthLabel(a.stuffing)) - getMonthSortValue(getMonthLabel(b.stuffing));
+          if (monthDiff !== 0) return monthDiff;
+          const da = parseStuffingDate(a.stuffing);
+          const db = parseStuffingDate(b.stuffing);
+          if (!da && !db) return 0;
+          if (!da) return 1;
+          if (!db) return -1;
+          return da - db;
+        });
+      }
+
+      const poSet = new Set(filtered.map(r => cleanPO(r.po)));
+      const skuSet = new Set(filtered.map(r => splitSkuAndFinishing(r.sku).code || r.sku));
+      const clientSet = new Set(filtered.map(r => r.client));
+      const totalQty = filtered.reduce((s, r) => s + parseNum(r.qty), 0);
+      const totalPacked = filtered.reduce((s, r) => s + parseNum(r.packing), 0);
+
+      document.getElementById("kpiRows").textContent = `${filtered.length} Baris`;
+      document.getElementById("kpiPOs").textContent = `${poSet.size} Batch PO`;
+      document.getElementById("kpiQty").textContent = `${totalQty} pcs`;
+      document.getElementById("kpiPacked").textContent = `Packing: ${totalPacked} pcs`;
+      document.getElementById("kpiSkus").textContent = `${skuSet.size} SKU`;
+      document.getElementById("kpiClients").textContent = `${clientSet.size} Klien`;
+
+      const tbody = document.getElementById("poTableBody");
+
+      if (tbody) {
+        const totalCols = 17;
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center py-8 text-slate-400 text-xs">Tidak ada data yang cocok dengan filter.</td></tr>`;
+        } else {
+          let html = "";
+          let lastGroup = "";
+          const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"];
+
+          filtered.forEach(row => {
+            if (groupByPO) {
+              const gKey = getMonthLabel(row.stuffing);
+              if (gKey !== lastGroup) {
+                lastGroup = gKey;
+                html += `<tr class="bg-slate-100"><td colspan="${totalCols}" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
+              }
+            }
+
+            const shippedEditable = canEditField("shipped");
+            const packingEditable = canEditField("packing");
+            const remainingVal = autoCalculateRemaining(row);
+            const isDoneLoaded = parseNum(remainingVal) <= 0;
+            const pendingClass = isDoneLoaded
+              ? "bg-emerald-100 text-emerald-800"
+              : "bg-amber-50 text-amber-800";
+
+            const cleanStuffingText = String(row.stuffing || "").replace(/\s*\(URGENT\)/gi, "").trim();
+            const urgent = !isDoneLoaded && isUrgentStuffing(cleanStuffingText);
+            const stuffingEditable = canEditField("stuffing");
+            const clientLabel = getClientDisplayLabel(row);
+            const poDisplay = findFullPOFromPlan(row.po) || cleanPO(row.po) || "-";
+            const skuDisplay = splitSkuAndFinishing(row.sku).code || row.sku;
+            const poEditable = canImportData();
+            const qcEditable = canEditField("qcStatus");
+            const qcVal = String(row.qcStatus || "").toUpperCase().trim();
+            const qcClass = qcVal === "APPROVED"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800 font-bold"
+              : qcVal === "REJECT"
+                ? "border-rose-300 bg-rose-50 text-rose-700 font-bold"
+                : qcVal === "WAIT QC"
+                  ? "border-amber-300 bg-amber-50 text-amber-800 font-bold"
+                  : "border-slate-300 bg-white text-slate-600";
+
+            const stuffBadge = stuffingEditable
+              ? `<button type="button" onclick="openEditDateModal('${row.id}')" title="Klik untuk edit tanggal stuffing"
+                  class="w-24 text-center px-2 py-1 rounded-lg border text-[10px] font-bold transition ${
+                    isDoneLoaded
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                      : urgent
+                        ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                        : "border-blue-300 bg-white text-slate-800 hover:bg-blue-50"
+                  }">${cleanStuffingText || "Isi Tanggal"}</button>`
+              : (cleanStuffingText
+                ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                    isDoneLoaded
+                      ? "bg-emerald-100 text-emerald-800"
+                      : urgent
+                        ? "bg-rose-100 text-rose-700"
+                        : "bg-slate-100 text-slate-700"
+                  }">${cleanStuffingText}</span>`
+                : `<span class="text-slate-400 text-[10px]">-</span>`);
+
+            html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[135px] md:max-w-[135px] md:truncate" title="${clientLabel}">${clientLabel}</td>
+              <td class="px-3 py-2 text-center whitespace-nowrap md:sticky md:left-[135px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[110px] md:max-w-[110px]">${stuffBadge}</td>
+              <td class="px-2 py-1.5 font-medium text-slate-800 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[160px] md:max-w-[160px]" title="${poDisplay}">
+                ${poEditable
+                  ? `<input type="text" data-field="po" value="${poDisplay}" onchange="updateField('${row.id}', 'po', cleanPO(this.value))"
+                      class="w-full px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-slate-900 bg-transparent focus:bg-white text-xs font-medium text-slate-800 focus:outline-none" />`
+                  : `<span class="block truncate px-1.5">${poDisplay}</span>`}
+              </td>
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[405px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate" title="${row.sku}">
+                <button type="button" onclick="openHistoryModal('${row.id}')" class="text-left hover:text-blue-700 hover:underline transition" title="Klik untuk lihat finishing &amp; riwayat waktu">${skuDisplay}</button>
+              </td>
+              <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900 md:sticky md:left-[525px] md:z-10 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-200 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]">${row.qty}</td>
+              ${stageFields.map(f => {
+                const editable = canEditField(f);
+                return `<td class="px-1.5 py-1.5 text-center">
+                  <div class="inline-flex items-center gap-1">
+                    <input type="text" data-field="${f}" inputmode="numeric" pattern="[0-9]*" value="${row[f] ?? "0"}" ${editable ? "" : "disabled"}
+                      oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+                      onchange="updateField('${row.id}', '${f}', this.value)"
+                      class="w-12 text-center py-1 rounded-lg border text-xs ${
+                        editable ? "border-slate-300 bg-white focus:ring-2 focus:ring-slate-900" : "border-transparent bg-transparent text-slate-600"
+                      }" />
+                    ${editable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan"
+                      class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                  </div>
+                </td>`;
+              }).join("")}
+              <td class="px-2 py-2 text-center font-extrabold bg-emerald-50 text-emerald-800">
+                <div class="inline-flex items-center gap-1">
+                  <input type="text" data-field="packing" inputmode="numeric" pattern="[0-9]*" value="${row.packing ?? "0"}" ${packingEditable ? "" : "disabled"}
+                    oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+                    onchange="updateField('${row.id}', 'packing', this.value)"
+                    class="w-14 text-center py-1 rounded-lg border text-xs font-extrabold ${
+                      packingEditable ? "border-emerald-300 bg-white text-emerald-800 focus:ring-2 focus:ring-emerald-600" : "border-transparent bg-transparent text-emerald-800"
+                    }" />
+                  ${packingEditable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan Packing"
+                    class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                </div>
+              </td>
+              <td class="px-1.5 py-1.5 text-center bg-blue-50/60">
+                <div class="inline-flex items-center gap-1">
+                  <input type="text" data-field="shipped" inputmode="numeric" pattern="[0-9]*" value="${row.shipped ?? "0"}" ${shippedEditable ? "" : "disabled"}
+                    oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+                    onchange="updateField('${row.id}', 'shipped', this.value)"
+                    class="w-14 text-center py-1 rounded-lg border text-xs font-bold ${
+                      shippedEditable ? "border-blue-300 bg-white text-blue-800 focus:ring-2 focus:ring-blue-600" : "border-transparent bg-transparent text-blue-700"
+                    }" />
+                  ${shippedEditable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan Loaded"
+                    class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                </div>
+              </td>
+              <td class="px-2 py-2 text-center font-extrabold ${pendingClass}">${remainingVal}</td>
+              <td class="px-1.5 py-1.5 text-center bg-purple-50/40">
+                <select data-field="qcStatus" ${qcEditable ? "" : "disabled"}
+                  onchange="updateField('${row.id}', 'qcStatus', this.value)"
+                  class="px-2 py-1 rounded-lg border text-[10px] focus:outline-none focus:ring-2 focus:ring-purple-600 ${qcClass}">
+                  <option value="" ${qcVal === "" ? "selected" : ""}>-</option>
+                  <option value="WAIT QC" ${qcVal === "WAIT QC" ? "selected" : ""}>WAIT QC</option>
+                  <option value="APPROVED" ${qcVal === "APPROVED" ? "selected" : ""}>APPROVED</option>
+                  <option value="REJECT" ${qcVal === "REJECT" ? "selected" : ""}>REJECT</option>
+                </select>
+              </td>
+              <td class="px-2 py-1.5">
+                <input type="text" data-field="notes" value="${cleanNotes(row.notes)}" ${canEditField("notes") ? "" : "disabled"}
+                  onchange="updateField('${row.id}', 'notes', this.value)"
+                  class="w-full px-2 py-1 rounded-lg border text-xs ${
+                    canEditField("notes") ? "border-slate-300 bg-white" : "border-transparent bg-transparent text-slate-500"
+                  }" />
+              </td>
+            </tr>`;
+          });
+          tbody.innerHTML = html;
+        }
+      }
+
+      const skuBody = document.getElementById("skuTableBody");
+      if (skuBody) {
+        const map = {};
+        filtered.forEach(r => {
+          const baseSku = splitSkuAndFinishing(r.sku).code || r.sku;
+          if (!map[baseSku]) map[baseSku] = { sku: baseSku, qty: 0, packing: 0, shipped: 0, remaining: 0 };
+          map[baseSku].qty += parseNum(r.qty);
+          map[baseSku].packing += parseNum(r.packing);
+          map[baseSku].shipped += parseNum(r.shipped);
+          map[baseSku].remaining += parseNum(autoCalculateRemaining(r));
+        });
+        const list = Object.values(map);
+        skuBody.innerHTML = list.length
+          ? list.map(item => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-bold text-slate-900">${item.sku}</td>
+              <td class="px-3 py-2 text-center font-bold">${item.qty}</td>
+              <td class="px-3 py-2 text-center font-bold bg-emerald-50 text-emerald-800">${item.packing}</td>
+              <td class="px-3 py-2 text-center font-bold bg-blue-50 text-blue-800">${item.shipped}</td>
+              <td class="px-3 py-2 text-center font-bold bg-amber-50 text-amber-800">${item.remaining}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
+      }
+
+      renderDurationReport(filtered);
+
+      const resetBtn = document.getElementById("resetBtn");
+      if (resetBtn) {
+        const isAdmin = activePIC && activePIC.role === "ADMIN";
+        resetBtn.classList.toggle("hidden", !isAdmin);
+        resetBtn.classList.toggle("flex", isAdmin);
+      }
+
+      const importTabBtn = document.getElementById("tab-import");
+      if (importTabBtn) {
+        const allowed = canImportData();
+        importTabBtn.classList.toggle("hidden", !allowed);
+        if (!allowed && activeTab === "import") {
+          switchTab("po");
+        }
+      }
+
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    }
+
+    function renderDurationReport(rows) {
+      const cardsEl = document.getElementById("durationSummaryCards");
+      const tbody = document.getElementById("durationTableBody");
+      if (!cardsEl || !tbody) return;
+
+      const stageStats = {};
+      TRACKED_STAGES.forEach(k => { stageStats[k] = { totalMs: 0, count: 0 }; });
+
+      const trackedRows = [];
+      rows.forEach(row => {
+        const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
+        const entries = TRACKED_STAGES
+          .filter(k => log[k] && log[k].firstAt)
+          .map(k => ({ key: k, label: STAGE_LABELS[k], firstAt: log[k].firstAt || log[k].lastAt, lastAt: log[k].lastAt }))
+          .sort((a, b) => a.firstAt - b.firstAt);
+
+        if (!entries.length) return;
+
+        for (let i = 1; i < entries.length; i++) {
+          const diff = Math.max(0, entries[i].firstAt - entries[i - 1].firstAt);
+          stageStats[entries[i].key].totalMs += diff;
+          stageStats[entries[i].key].count += 1;
+        }
+
+        const first = entries[0];
+        const last = entries[entries.length - 1];
+        const totalSpan = Math.max(0, last.lastAt - first.firstAt);
+        trackedRows.push({ row, first, last, totalSpan });
+      });
+
+      let maxAvg = -1;
+      let maxKey = "";
+      TRACKED_STAGES.forEach(k => {
+        const st = stageStats[k];
+        if (st.count > 0) {
+          const avg = st.totalMs / st.count;
+          if (avg > maxAvg) { maxAvg = avg; maxKey = k; }
+        }
+      });
+
+      cardsEl.innerHTML = TRACKED_STAGES.map(k => {
+        const st = stageStats[k];
+        const avg = st.count > 0 ? st.totalMs / st.count : null;
+        const isSlowest = k === maxKey && avg !== null;
+        return `<div class="rounded-xl p-3 border ${isSlowest ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-white"} shadow-sm">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider ${isSlowest ? "text-rose-700" : "text-slate-500"}">${STAGE_LABELS[k]}</span>
+            ${isSlowest ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white">Lama</span>` : ""}
+          </div>
+          <p class="text-sm font-extrabold mt-1 ${isSlowest ? "text-rose-900" : "text-slate-900"}">${avg !== null ? formatDurationMs(avg) : "-"}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">${st.count} perpindahan</p>
+        </div>`;
+      }).join("");
+
+      if (!trackedRows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400 text-xs">
+          Belum ada catatan waktu perpindahan divisi.<br/>Begitu PIC mulai mengupdate angka di tabel utama, durasi akan otomatis muncul di sini.
+        </td></tr>`;
+        return;
+      }
+
+      trackedRows.sort((a, b) => b.totalSpan - a.totalSpan);
+      tbody.innerHTML = trackedRows.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold text-slate-900">${getClientDisplayLabel(item.row)}</td>
+          <td class="px-3 py-2 text-slate-700">${findFullPOFromPlan(item.row.po) || cleanPO(item.row.po) || "-"}</td>
+          <td class="px-3 py-2 font-bold text-slate-900">${splitSkuAndFinishing(item.row.sku).code || item.row.sku}</td>
+          <td class="px-3 py-2 text-center">
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">${item.first.label}</span>
+          </td>
+          <td class="px-3 py-2 text-center">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px]">${item.last.label}</span>
+          </td>
+          <td class="px-3 py-2 text-center font-extrabold bg-amber-50 text-amber-900">${formatDurationMs(item.totalSpan)}</td>
+          <td class="px-3 py-2 text-center">
+            <button type="button" onclick="openHistoryModal('${item.row.id}')"
+                    class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[10px] font-semibold transition">
+              Lihat Riwayat
+            </button>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function handleExcelImport(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length || typeof XLSX === "undefined") return;
+
+      let totalImported = 0;
+      let totalSheets = 0;
+
+      for (const file of files) {
+        try {
+          const data = await file.arrayBuffer();
+          const wb = XLSX.read(data, { type: "array" });
+          totalSheets += wb.SheetNames.length;
+
+          for (const sheetName of wb.SheetNames) {
+            const ws = wb.Sheets[sheetName];
+            const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            if (!matrix || matrix.length === 0) continue;
+
+            let planHeaderIdx = -1;
+            for (let r = 0; r < Math.min(matrix.length, 30); r++) {
+              const rowU = matrix[r].map(c => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              if (rowU.includes("NOTIFYPARTY") && (rowU.includes("PINUMBER") || rowU.includes("PI"))) {
+                planHeaderIdx = r;
+                break;
+              }
+            }
+
+            if (planHeaderIdx !== -1) {
+              const headers = matrix[planHeaderIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              const iNotify = headers.indexOf("NOTIFYPARTY");
+              const iPI = headers.findIndex(h => ["PINUMBER", "PI", "PONUMBER"].includes(h));
+              const iStuff = headers.findIndex(h => ["STUFFINGDATE", "LOADINGDATE", "ETD"].includes(h));
+
+              let lastNotify = "";
+              let lastDest = "-";
+              for (let r = planHeaderIdx + 1; r < matrix.length; r++) {
+                const rowArr = matrix[r];
+                const joinedU = rowArr.join(" ").toUpperCase();
+                if (joinedU.includes("GRAND TOTAL") || joinedU.trim() === "") continue;
+                const rawNotifyCell = String(rowArr[iNotify] || "").trim();
+                const rawNotify = rawNotifyCell || lastNotify;
+                if (!rawNotify) continue;
+                if (rawNotifyCell) lastNotify = rawNotifyCell;
+
+                const piText = iPI !== -1 ? String(rowArr[iPI] || "").trim() : "";
+                if (!piText && rawNotify.toUpperCase().includes("TOTAL")) continue;
+                if (rawNotify.toUpperCase().includes("GRANDOME") || rawNotify.toUpperCase().includes("SHOWROOM") || piText.toUpperCase().includes("SHOWROOM") || rawNotify.toUpperCase().includes("VIVERE")) continue;
+
+                const client = normalizeClientName(rawNotify);
+                let dest = normalizeDest(client, joinedU + " " + rawNotify);
+                if (client === "SUNPAN") {
+                  if (dest && dest !== "-") lastDest = dest;
+                  else if (lastDest && lastDest !== "-") dest = lastDest;
+                }
+                const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
+                if (piText) {
+                  const fullCleaned = cleanPO(piText);
+                  extractPIKeys(piText).forEach(k => {
+                    if (stuff) stuffingMap[k] = stuff;
+                    if ((client === "SUNPAN" || rawNotify.toUpperCase().includes("SUNPAN")) && dest && dest !== "-") {
+                      destMap[k] = dest;
+                    }
+                    if (fullCleaned && fullCleaned.includes("/")) {
+                      poMap[k] = fullCleaned;
+                    }
+                  });
+                }
+
+                if (/GRANDOME|SHOWROOM|VIVERE/i.test(rawNotify + " " + piText)) continue;
+                totalImported++;
+              }
+              continue;
+            }
+
+            let metaClient = "", metaPO = "", metaWO = "", metaStuffing = "", headerRowIdx = -1;
+            for (let r = 0; r < Math.min(matrix.length, 30); r++) {
+              const rowArr = matrix[r].map(c => String(c ?? "").trim());
+              const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              for (let c = 0; c < rowArr.length; c++) {
+                const u = rowUpper[c];
+                const nextVal = rowArr[c + 1] ? rowArr[c + 1].replace(/^:\s*/, "").trim() : "";
+                if (!metaClient && u === "CUSTOMER" && nextVal) metaClient = nextVal;
+                if (!metaWO && u === "WORKINGORDER" && nextVal) metaWO = nextVal;
+                if (!metaPO && u === "PO" && nextVal) metaPO = nextVal;
+                if (!metaStuffing && (u === "STARTLOADINGDATE" || u === "STUFFINGDATE") && matrix[r][c + 1]) metaStuffing = formatExcelDate(matrix[r][c + 1]);
+                if (!metaClient && rowArr[c].toUpperCase().includes("CUSTOMER") && rowArr[c].includes(":")) metaClient = rowArr[c].split(":").slice(1).join(":").trim();
+                if (!metaPO && /^PO\s*:/i.test(rowArr[c])) metaPO = rowArr[c].split(":").slice(1).join(":").trim();
+                if (!metaWO && /^WORKING\s*ORDER\s*:/i.test(rowArr[c])) metaWO = rowArr[c].split(":").slice(1).join(":").trim();
+              }
+              const hasPOorPI = rowUpper.some(h => ["PI", "PO", "POPI", "NOPO", "PONUMBER"].includes(h));
+              const hasCode = rowUpper.some(h => ["CODE", "SKU", "CODESKU", "ITEMCODE", "2XLCODE"].includes(h));
+              const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY", "JUMLAH"].includes(h));
+              if (headerRowIdx === -1 && hasPOorPI && (hasCode || hasQty)) headerRowIdx = r;
+            }
+
+            if (headerRowIdx !== -1) {
+              const headers = matrix[headerRowIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              const colIdx = (names) => headers.findIndex(h => names.includes(h));
+              const iPI = colIdx(["PI", "PINUMBER", "PINO", "POPI", "NOPO", "PONUMBER"]);
+              const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
+              const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
+              const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
+              const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
+              const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
+              const iKet1 = colIdx(["KETERANGAN1", "KETERANGAN", "NOTES", "REMARKS", "CATATAN"]);
+              const iKet2 = colIdx(["KETERANGAN2"]);
+
+              const fileClient = normalizeClientName(file.name);
+              const metaClientNorm = normalizeClientName(metaClient);
+              const sheetClientNorm = normalizeClientName(sheetName);
+              const filePIMatch = String(file.name || "").toUpperCase().match(/(?:PI|PO)[#:\-\s]*(\d{6,})/);
+              const filePI = filePIMatch ? ("PI" + filePIMatch[1]) : "";
+              for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+                const rowArr = matrix[r];
+                const joinedU = rowArr.join(" ").toUpperCase();
+                if (
+                  joinedU.includes("GRAND TOTAL") ||
+                  joinedU.includes("TOTAL CBM") ||
+                  joinedU.includes("CREATED BY") ||
+                  joinedU.includes("APPROVED BY") ||
+                  joinedU.includes("CHECKED")
+                ) {
+                  break;
+                }
+                const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
+                if (!codeVal || /^\(.*\)$/.test(codeVal)) continue;
+                const parsedCode = splitSkuAndFinishing(codeVal);
+                const finColVal = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
+                const finVal = finColVal || parsedCode.finishing || "";
+                const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
+                const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
+                const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
+                if (qtyNum <= 0) continue;
+                const rawNotes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
+                const notes = cleanNotes(rawNotes);
+                const partPI = cleanPO(piVal || metaWO || filePI);
+                const partPO = cleanPO(poVal || metaPO);
+                const poParts = [];
+                if (partPI) poParts.push(partPI);
+                if (partPO && partPO !== partPI) poParts.push(partPO);
+                const poCombined = poParts.join(" / ") || "-";
+                const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "LAINNYA";
+                const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined + " " + file.name + " " + sheetName + " " + rawNotes;
+                const dest = normalizeDest(client, destRaw);
+                const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
+
+                if (/GRANDOME|SHOWROOM|VIVERE/i.test([metaClient, poCombined, codeVal, rawNotes].join(" "))) continue;
+
+                const dupKeyPo = String(poCombined || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const dupKeyPIOnly = String(partPI || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const dupKeySku = String(codeVal || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const existingRow = productionData.find(x => {
+                  if (String(x.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "") !== dupKeySku) return false;
+                  const existingPoClean = String(x.po || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  const existingPIPart = String(x.po || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  return (
+                    existingPoClean === dupKeyPo ||
+                    (dupKeyPIOnly.length >= 6 && existingPIPart === dupKeyPIOnly)
+                  );
+                });
+
+                if (existingRow) {
+                  existingRow.client = client;
+                  if (poCombined && poCombined !== "-") existingRow.po = poCombined;
+                  if (dest && dest !== "-") existingRow.dest = dest;
+                  if (resolvedStuffing) existingRow.stuffing = resolvedStuffing;
+                  if (finVal) existingRow.finishing = finVal;
+                  existingRow.qty = qtyNum;
+                  existingRow.packing = autoCalculatePacking(existingRow);
+                  if (notes) existingRow.notes = notes;
+                } else {
+                  productionData.push({
+                    id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                    client, dest,
+                    stuffing: resolvedStuffing,
+                    po: poCombined,
+                    sku: codeVal,
+                    finishing: finVal,
+                    qty: qtyNum,
+                    metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
+                    packing: String(qtyNum),
+                    shipped: "0",
+                    remaining: String(qtyNum),
+                    qcStatus: "",
+                    notes
+                  });
+                }
+                totalImported++;
+              }
+            }
+          }
+        } catch (err) {
+          console.error("Gagal baca file:", file.name, err);
+        }
+      }
+
+      saveStuffingMap();
+      saveDestMap();
+      savePoMap();
+      const syncedCount = syncStuffingFromPlan();
+      event.target.value = "";
+      const syncMsg = syncedCount > 0 ? ` • ${syncedCount} jadwal/PO tersambung otomatis` : "";
+      saveData(`Berhasil import ${totalImported} baris dari ${files.length} file (${totalSheets} tab)${syncMsg}`);
+      switchTab("po");
     }
 
     function exportToExcel() {
-      const rows = getFilteredData().map(r => {
-        const parsed = splitSkuAndFinishing(r.sku);
-        return {
-          Klien: r.client,
-          "PO / PI": r.po,
-          "Code / SKU": parsed.code,
-          Finishing: r.finishing || parsed.finishing || "",
-          Stuffing: r.stuffing || "",
-          QTY: num(r.qty),
-          MANUF: num(r.manuf),
-          S1: num(r.s1),
-          "S2/F": num(r.s2f),
-          METAL: num(r.metal),
-          MARMER: num(r.marmer),
-          ACC: num(r.acc),
-          UPH: num(r.uph),
-          PACK: num(r.pack),
-          LOADED: num(r.loaded),
-          PENDING: calcPending(r),
-          "QC Status": r.qcStatus || "WAIT QC",
-          Keterangan: r.note || ""
-        };
-      });
+      if (typeof XLSX === "undefined") return;
+      const rows = getFilteredData().map(r => ({
+        "KLIEN": (r.client === "SUNPAN" && r.dest && r.dest !== "-") ? `${r.client} ${r.dest}` : r.client,
+        "STUFFING": r.stuffing || "-",
+        "PI / PO": cleanPO(r.po) || "-",
+        "CODE / SKU": r.sku,
+        "QTY": parseNum(r.qty),
+        "METAL": r.metal,
+        "MARMER": r.marmer,
+        "MANUF": r.manuf,
+        "S1": r.s1,
+        "S2/F": r.s2f,
+        "ACC": r.acc,
+        "UPH": r.uph,
+        "PACKING": r.packing,
+        "LOADED": parseNum(r.shipped),
+        "PENDING": parseNum(autoCalculateRemaining(r)),
+        "QC STATUS": r.qcStatus || "-",
+        "KETERANGAN": cleanNotes(r.notes)
+      }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Status Produksi");
-      XLSX.writeFile(wb, "Status_Produksi_CNF.xlsx");
-      showToast("File Excel berhasil diekspor!");
+      XLSX.utils.book_append_sheet(wb, ws, "STATUS PRODUKSI");
+      XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
     }
 
-    // =========================================================================
-    // RESET DATA (ADMIN)
-    // =========================================================================
-    function openResetConfirm() {
-      document.getElementById("resetConfirmModal").classList.remove("hidden");
+    function openLoginModal() {
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("loginModal").classList.remove("hidden");
+      document.getElementById("loginModal").classList.add("flex");
     }
-    function closeResetConfirm() {
-      document.getElementById("resetConfirmModal").classList.add("hidden");
+    function closeLoginModal() {
+      document.getElementById("loginModal").classList.add("hidden");
+      document.getElementById("loginModal").classList.remove("flex");
     }
-    function confirmResetAll() {
-      productionData = [];
-      saveAllData(false);
-      closeResetConfirm();
+    function submitLogin() {
+      const pin = document.getElementById("pinInput").value.trim();
+      if (PIC_CONFIG[pin]) {
+        activePIC = PIC_CONFIG[pin];
+        document.getElementById("picBadgeText").textContent = activePIC.label;
+        closeLoginModal();
+        showToast("Login berhasil: " + activePIC.label);
+        renderAll();
+      } else {
+        const err = document.getElementById("loginError");
+        err.textContent = "PIN tidak dikenali.";
+        err.classList.remove("hidden");
+      }
+    }
+    function logoutPIC() {
+      activePIC = null;
+      document.getElementById("picBadgeText").textContent = "Mode Lihat Saja";
+      closeLoginModal();
+      showToast("Semua kolom dikunci kembali");
+      if (activeTab === "import") switchTab("po");
       renderAll();
-      showToast("Seluruh data telah direset.");
     }
 
-    // Inisialisasi saat halaman siap
-    updateRoleUI();
-    renderAll();
+    function openResetModal() {
+      if (!activePIC || activePIC.role !== "ADMIN") {
+        showToast("Hanya ADMIN yang dapat mereset data.");
+        return;
+      }
+      document.getElementById("resetModal").classList.remove("hidden");
+      document.getElementById("resetModal").classList.add("flex");
+    }
+    function closeResetModal() {
+      document.getElementById("resetModal").classList.add("hidden");
+      document.getElementById("resetModal").classList.remove("flex");
+    }
+    function confirmReset() {
+      if (!activePIC || activePIC.role !== "ADMIN") {
+        showToast("Hanya ADMIN yang dapat mereset data.");
+        closeResetModal();
+        return;
+      }
+      productionData = [];
+      stuffingMap = {};
+      destMap = {};
+      poMap = {};
+      saveStuffingMap();
+      saveDestMap();
+      savePoMap();
+      closeResetModal();
+      saveData("Data direset");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderAll();
+    });
   </script>
 </body>
 </html>
