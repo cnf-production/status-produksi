@@ -2013,14 +2013,14 @@
                 if (/GRANDOME|SHOWROOM|VIVERE/i.test([metaClient, poCombined, codeVal, rawNotes].join(" "))) continue;
 
                 const dupKeyPo = String(poCombined || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-                const dupKeyPIOnly = String(partPI || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const dupKeyPIOnly = String(partPI || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(PI|PO)/, "");
                 const dupKeySku = String(parsedCode.code || codeVal || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                 const existingRow = productionData.find(x => {
                   const xParsed = splitSkuAndFinishing(x.sku);
                   const xSkuKey = String(xParsed.code || x.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                   if (xSkuKey !== dupKeySku) return false;
                   const existingPoClean = String(x.po || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-                  const existingPIPart = String(x.po || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  const existingPIPart = String(x.po || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(PI|PO)/, "");
                   return (
                     existingPoClean === dupKeyPo ||
                     (dupKeyPIOnly.length >= 6 && existingPIPart === dupKeyPIOnly)
