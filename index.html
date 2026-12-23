@@ -1895,10 +1895,10 @@
               if (iDesc === -1) {
                 iDesc = colIdx(["SPESIFICATION", "SPECIFICATION", "SPEC"]);
               }
-              // Jika masih belum ketemu atau berada di kolom PRODUCT NAME, paksa cek kolom G (indeks 6)
+              // Jika header DESCRIPTION tidak terbaca (karena merge), gunakan posisi relatif dari kolom CODE (CODE=D, 2XL=E, PRODUCT=F, DESCRIPTION=G)
               const iProdName = headers.findIndex(h => h.includes("PRODUCTNAME") || h === "PRODUCT" || h === "NAME");
               if (iDesc === -1 || (iProdName !== -1 && iDesc === iProdName)) {
-                iDesc = 6; // Kolom G di Excel (A=0, B=1, C=2, D=3, E=4, F=5, G=6)
+                iDesc = (iCode !== -1) ? (iCode + 3) : 6;
               }
               const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
@@ -1928,8 +1928,16 @@
                 const parsedCode = splitSkuAndFinishing(codeVal);
                 const finColVal = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
                 const finVal = finColVal || parsedCode.finishing || "";
-                const descColVal = iDesc !== -1 ? String(rowArr[iDesc] ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim() : "";
-                const descVal = descColVal || String(rowArr[6] ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim() || finVal || "";
+                const prodNameVal = iProdName !== -1 ? String(rowArr[iProdName] ?? "").replace(/\r?\n/g, " ").replace(/\s+/g, " ").trim().toUpperCase() : "";
+                let descColVal = iDesc !== -1 ? String(rowArr[iDesc] ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim() : "";
+                // Cegah terbaca sebagai PRODUCT NAME (seperti BED, BEDSIDE, STOOL, MIRROR)
+                if (!descColVal || (prodNameVal && descColVal.toUpperCase() === prodNameVal) || descColVal.length <= 15) {
+                  const candidateRight = (iDesc !== -1 && rowArr[iDesc + 1] !== undefined) ? String(rowArr[iDesc + 1] ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim() : "";
+                  if (candidateRight && candidateRight.length > descColVal.length) {
+                    descColVal = candidateRight;
+                  }
+                }
+                const descVal = descColVal || finVal || "";
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
