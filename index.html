@@ -111,7 +111,7 @@
         <div>
           <p class="text-xs font-medium text-slate-500">Jumlah Klien Aktif</p>
           <p id="kpiClients" class="text-2xl font-extrabold mt-1">0 Klien</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">Dari filter saat ini</p>
+          <p id="kpiClientsSub" class="text-[11px] text-slate-400 mt-0.5">Dari filter saat ini</p>
         </div>
         <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
           <i data-lucide="users" class="w-5 h-5"></i>
@@ -401,7 +401,7 @@
       <!-- Keterangan Deskripsi -->
       <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Deskripsi</p>
-        <p id="historyModalFinishing" class="text-xs font-semibold text-slate-800 leading-relaxed">-</p>
+        <p id="historyModalDesc" class="text-xs font-semibold text-slate-800 leading-relaxed">-</p>
       </div>
       <div id="historyModalBody" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
       <div class="flex justify-end pt-2 border-t border-slate-200">
@@ -495,6 +495,7 @@
                 if (d.destMap) window.destMap = JSON.parse(d.destMap);
                 if (d.poMap) window.poMap = JSON.parse(d.poMap);
                 if (typeof window.syncStuffingFromPlan === "function") window.syncStuffingFromPlan();
+                if (typeof window.deduplicateProductionData === "function") window.deduplicateProductionData();
                 if (typeof window.renderAll === "function") window.renderAll();
                 setCloudStatus("Real-Time Aktif", "bg-emerald-400");
               } catch (err) {
@@ -708,6 +709,7 @@
             row.stuffing,
             findFullPOFromPlan(row.po) || cleanPO(row.po),
             row.sku,
+            row.description || "",
             cleanNotes(row.notes)
           ].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
@@ -779,7 +781,6 @@
         const digits = clean.replace(/^(PI|PO)/, "");
         if (digits.length >= 6) keys.add(digits);
       });
-      // Tangkap juga nomor PI murni tanpa awalan PI/PO (misal: 13260817 atau 121260736)
       const numMatches = raw.match(/\b\d{6,}\b/g) || [];
       numMatches.forEach(n => {
         keys.add(n);
@@ -908,6 +909,44 @@
         }
       });
       return synced;
+    }
+
+    function deduplicateProductionData() {
+      const seen = new Map();
+      let removed = 0;
+
+      for (const row of productionData) {
+        const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "")
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, "");
+        const piPart = String(cleanPO(row.po) || "")
+          .split("/")[0]
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, "");
+        if (!skuKey || !piPart) continue;
+
+        const key = `${piPart}__${skuKey}`;
+        if (!seen.has(key)) {
+          seen.set(key, row);
+        } else {
+          const keep = seen.get(key);
+          if (!keep.description && row.description) keep.description = row.description;
+          if (!keep.finishing && row.finishing) keep.finishing = row.finishing;
+          if (!keep.stuffing && row.stuffing) keep.stuffing = row.stuffing;
+          if (!keep.notes && row.notes) keep.notes = row.notes;
+          if (parseNum(row.shipped) > parseNum(keep.shipped)) {
+            keep.shipped = row.shipped;
+            keep.remaining = autoCalculateRemaining(keep);
+          }
+          row._removeDup = true;
+          removed++;
+        }
+      }
+
+      if (removed > 0) {
+        productionData = productionData.filter(r => !r._removeDup);
+      }
+      return removed;
     }
 
     function getClientDisplayLabel(row) {
@@ -1319,7 +1358,7 @@
       const title = document.getElementById("historyModalTitle");
       const sub = document.getElementById("historyModalSub");
       const body = document.getElementById("historyModalBody");
-      const finEl = document.getElementById("historyModalFinishing");
+      const descEl = document.getElementById("historyModalDesc");
       if (!modal || !body) return;
 
       const parsedSku = splitSkuAndFinishing(row.sku);
@@ -1328,7 +1367,7 @@
 
       if (title) title.textContent = `${skuCode} (${row.qty} pcs)`;
       if (sub) sub.textContent = `${getClientDisplayLabel(row)} • ${findFullPOFromPlan(row.po) || cleanPO(row.po) || "-"}`;
-      if (finEl) finEl.textContent = descText;
+      if (descEl) descEl.textContent = descText;
 
       const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
       const entries = TRACKED_STAGES
@@ -1848,8 +1887,8 @@
               const iPI = colIdx(["PI", "PINUMBER", "PINO", "POPI", "NOPO", "PONUMBER"]);
               const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
-              const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
               const iDesc = colIdx(["DESCRIPTION", "DESKRIPSI", "DESC", "SPESIFICATION", "SPECIFICATION", "SPEC"]);
+              const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
               const iKet1 = colIdx(["KETERANGAN1", "KETERANGAN", "NOTES", "REMARKS", "CATATAN"]);
@@ -1877,7 +1916,8 @@
                 const parsedCode = splitSkuAndFinishing(codeVal);
                 const finColVal = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
                 const finVal = finColVal || parsedCode.finishing || "";
-                const descVal = iDesc !== -1 ? String(rowArr[iDesc] ?? "").replace(/\s+/g, " ").trim() : "";
+                const descColVal = iDesc !== -1 ? String(rowArr[iDesc] ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim() : "";
+                const descVal = descColVal || finVal || "";
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
@@ -1901,8 +1941,9 @@
                 const dupKeyPIOnly = String(partPI || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                 const dupKeySku = String(parsedCode.code || codeVal || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                 const existingRow = productionData.find(x => {
-                  const xCode = splitSkuAndFinishing(x.sku).code || x.sku;
-                  if (String(xCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "") !== dupKeySku) return false;
+                  const xParsed = splitSkuAndFinishing(x.sku);
+                  const xSkuKey = String(xParsed.code || x.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  if (xSkuKey !== dupKeySku) return false;
                   const existingPoClean = String(x.po || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                   const existingPIPart = String(x.po || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
                   return (
@@ -1952,9 +1993,11 @@
       saveDestMap();
       savePoMap();
       const syncedCount = syncStuffingFromPlan();
+      const dupRemoved = deduplicateProductionData();
       event.target.value = "";
       const syncMsg = syncedCount > 0 ? ` • ${syncedCount} jadwal/PO tersambung otomatis` : "";
-      saveData(`Berhasil import ${totalImported} baris dari ${files.length} file (${totalSheets} tab)${syncMsg}`);
+      const dupMsg = dupRemoved > 0 ? ` • ${dupRemoved} duplikat digabung` : "";
+      saveData(`Berhasil import ${totalImported} baris dari ${files.length} file (${totalSheets} tab)${syncMsg}${dupMsg}`);
       switchTab("po");
     }
 
@@ -2048,6 +2091,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      deduplicateProductionData();
       renderAll();
     });
   </script>
