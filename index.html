@@ -917,10 +917,12 @@
         const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "")
           .toUpperCase()
           .replace(/[^A-Z0-9]/g, "");
+        // Hapus awalan PI/PO agar 01260203 dan PI01260203 dianggap sama
         const piPart = String(cleanPO(row.po) || "")
           .split("/")[0]
           .toUpperCase()
-          .replace(/[^A-Z0-9]/g, "");
+          .replace(/[^A-Z0-9]/g, "")
+          .replace(/^(PI|PO)/, "");
         if (!skuKey || !piPart) continue;
 
         const key = `${piPart}__${skuKey}`;
@@ -2034,7 +2036,10 @@
                   if (resolvedStuffing) existingRow.stuffing = resolvedStuffing;
                   if (finVal) existingRow.finishing = finVal;
                   if (descVal) {
-                    existingRow.description = descVal;
+                    const isShort = /^(BED|BEDSIDE|MIRROR|STOOL|TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE)$/i;
+                    if (!existingRow.description || isShort.test(String(existingRow.description).trim()) || descVal.length >= String(existingRow.description).length) {
+                      existingRow.description = descVal;
+                    }
                   }
                   existingRow.qty = qtyNum;
                   existingRow.packing = autoCalculatePacking(existingRow);
