@@ -1940,6 +1940,22 @@
               const sheetClientNorm = normalizeClientName(sheetName);
               const filePIMatch = String(file.name || "").toUpperCase().match(/(?:PI|PO)[#:\-\s]*(\d{6,})/);
               const filePI = filePIMatch ? ("PI" + filePIMatch[1]) : "";
+              const detectedSheetClient = metaClientNorm || fileClient || detectClientFromPI(metaWO || metaPO || filePI) || sheetClientNorm || "";
+
+   // Pemetaan pasti offset kolom DESCRIPTION dari kolom CODE untuk masing-masing 8 klien
+   const CLIENT_DESC_OFFSET = {
+     "AN STUDIO": 2,
+     "BARKER": 2,
+     "2XL": 3,
+     "LAMAISON": 3,
+     "PATINA": 3,
+     "PHILLIPS SCOTT": 3,
+     "SAPSA BEDDING": 3,
+     "SUNPAN": 4
+   };
+   if (iCode !== -1 && CLIENT_DESC_OFFSET[detectedSheetClient] !== undefined) {
+     iDesc = iCode + CLIENT_DESC_OFFSET[detectedSheetClient];
+   }
 
               const getCellTextExact = (rIdx, cIdx) => {
                 if (cIdx < 0) return "";
