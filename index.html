@@ -1981,6 +1981,16 @@
                 if (descColVal && prodNameVal && descColVal.toUpperCase() === prodNameVal) {
                   descColVal = "";
                 }
+                // Pengaman anti-meleset: jika sel yang terbaca masih pendek (seperti "Armchair"), cek 1-2 kolom di kanannya
+                if (!descColVal || descColVal.length < 15) {
+                  const next1 = (iDesc !== -1) ? getCellTextExact(r, iDesc + 1) : "";
+                  const next2 = (iDesc !== -1) ? getCellTextExact(r, iDesc + 2) : "";
+                  if (next1 && next1.length > descColVal.length && next1.toUpperCase() !== prodNameVal && !/^\d+(\.\d+)?$/.test(next1)) {
+                    descColVal = next1;
+                  } else if (next2 && next2.length > descColVal.length && next2.toUpperCase() !== prodNameVal && !/^\d+(\.\d+)?$/.test(next2)) {
+                    descColVal = next2;
+                  }
+                }
                 const descVal = descColVal || finVal || "";
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
