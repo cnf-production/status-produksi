@@ -1887,7 +1887,14 @@
               const iPI = colIdx(["PI", "PINUMBER", "PINO", "POPI", "NOPO", "PONUMBER"]);
               const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
-              const iDesc = colIdx(["DESCRIPTION", "DESKRIPSI", "DESC", "SPESIFICATION", "SPECIFICATION", "SPEC"]);
+              // Cari kolom DESCRIPTION secara khusus (bukan PRODUCT NAME)
+              let iDesc = headers.findIndex(h => h === "DESCRIPTION" || h === "DESKRIPSI" || h === "DESC");
+              if (iDesc === -1) {
+                iDesc = headers.findIndex(h => h.includes("DESCRIPTION") || h.includes("DESKRIPSI"));
+              }
+              if (iDesc === -1) {
+                iDesc = colIdx(["SPESIFICATION", "SPECIFICATION", "SPEC"]);
+              }
               const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
