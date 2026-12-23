@@ -1843,6 +1843,7 @@
               const iPI = colIdx(["PI", "PINUMBER", "PINO", "POPI", "NOPO", "PONUMBER"]);
               const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
+              const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
               const iKet1 = colIdx(["KETERANGAN1", "KETERANGAN", "NOTES", "REMARKS", "CATATAN"]);
@@ -1867,6 +1868,9 @@
                 }
                 const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
                 if (!codeVal || /^\(.*\)$/.test(codeVal)) continue;
+                const parsedCode = splitSkuAndFinishing(codeVal);
+                const finColVal = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
+                const finVal = finColVal || parsedCode.finishing || "";
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
@@ -1904,6 +1908,7 @@
                   if (poCombined && poCombined !== "-") existingRow.po = poCombined;
                   if (dest && dest !== "-") existingRow.dest = dest;
                   if (resolvedStuffing) existingRow.stuffing = resolvedStuffing;
+                  if (finVal) existingRow.finishing = finVal;
                   existingRow.qty = qtyNum;
                   existingRow.packing = autoCalculatePacking(existingRow);
                   if (notes) existingRow.notes = notes;
@@ -1914,6 +1919,7 @@
                     stuffing: resolvedStuffing,
                     po: poCombined,
                     sku: codeVal,
+                    finishing: finVal,
                     qty: qtyNum,
                     metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
                     packing: String(qtyNum),
