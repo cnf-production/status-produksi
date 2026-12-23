@@ -1955,6 +1955,7 @@
    };
    if (iCode !== -1 && CLIENT_DESC_OFFSET[detectedSheetClient] !== undefined) {
      iDesc = iCode + CLIENT_DESC_OFFSET[detectedSheetClient];
+     console.log("[CEK]", detectedSheetClient, { iCode, iDesc, headerDesc: matrix[headerRowIdx][iDesc], sample: matrix[headerRowIdx + 1]?.[iDesc] });
    }
 
               const getCellTextExact = (rIdx, cIdx) => {
