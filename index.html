@@ -928,7 +928,10 @@
           seen.set(key, row);
         } else {
           const keep = seen.get(key);
-          if (!keep.description && row.description) keep.description = row.description;
+          const isShortProdName = (s) => /^(BED|BEDSIDE|MIRROR|STOOL|TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE)$/i.test(String(s || "").trim());
+          if (row.description && (!keep.description || isShortProdName(keep.description) || (row.description.length > keep.description.length && !isShortProdName(row.description)))) {
+            keep.description = row.description;
+          }
           if (!keep.finishing && row.finishing) keep.finishing = row.finishing;
           if (!keep.stuffing && row.stuffing) keep.stuffing = row.stuffing;
           if (!keep.notes && row.notes) keep.notes = row.notes;
@@ -1990,9 +1993,6 @@
                   || candidates.sort((a, b) => b.length - a.length)[0]
                   || "";
                 const descVal = descColVal || finVal || "";
-                if (/OREXA/i.test(codeVal)) {
-                  console.log("[DEBUG DESC]", { codeVal, iCode, iProdName, iDesc, rowOffset, colOffset, candidates, descVal, rawRow: rowArr });
-                }
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
