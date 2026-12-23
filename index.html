@@ -1320,104 +1320,35 @@
     };
     const TRACKED_STAGES = Object.keys(STAGE_LABELS);
 
-   // Kurangi angka divisi sebelumnya sebesar selisih penambahan (estafet antar divisi)
+  // Kurangi angka divisi sebelumnya sebesar selisih penambahan (estafet antar divisi)
+    // METAL, MARMER, dan MANUF adalah 3 jalur awal paralel sehingga tidak saling memotong.
     function deductFromPreviousStages(row, field, delta) {
       if (delta <= 0) return;
-      const idx = TRACKED_STAGES.indexOf(field);
-      if (idx <= 0) return;
+
+      const PARALLEL_ORIGINS = ["metal", "marmer", "manuf"];
+      if (PARALLEL_ORIGINS.includes(field)) return;
+
+      const PREVIOUS_STAGE_MAP = {
+        s1: ["manuf"],
+        s2f: ["s1", "manuf"],
+        acc: ["s2f", "s1"],
+        uph: ["acc"],
+        packing: ["uph", "acc"],
+        shipped: ["packing"]
+      };
+
+      const candidates = PREVIOUS_STAGE_MAP[field];
+      if (!candidates || candidates.length === 0) return;
+
       let remainingToDeduct = delta;
-      for (let i = idx - 1; i >= 0 && remainingToDeduct > 0; i--) {
-        const prevField = TRACKED_STAGES[i];
+      for (const prevField of candidates) {
+        if (remainingToDeduct <= 0) break;
         const prevVal = parseNum(row[prevField]);
         if (prevVal <= 0) continue;
         const take = Math.min(prevVal, remainingToDeduct);
         row[prevField] = String(prevVal - take);
         remainingToDeduct -= take;
         recordStageTimestamp(row, prevField, row[prevField]);
-      }
-    }
-
-    function formatDurationMs(ms) {
-      if (ms === null || ms === undefined || isNaN(ms) || ms < 0) return "-";
-      const totalMins = Math.floor(ms / 60000);
-      if (totalMins < 1) return "< 1 mnt";
-      const days = Math.floor(totalMins / (60 * 24));
-      const hours = Math.floor((totalMins % (60 * 24)) / 60);
-      const mins = totalMins % 60;
-      if (days > 0) return `${days} hr ${hours} jam`;
-      if (hours > 0) return `${hours} jam ${mins} mnt`;
-      return `${mins} mnt`;
-    }
-
-    function formatDateTimeID(ts) {
-      if (!ts) return "-";
-      const d = new Date(ts);
-      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-      const hh = String(d.getHours()).padStart(2, "0");
-      const mm = String(d.getMinutes()).padStart(2, "0");
-      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${hh}:${mm}`;
-    }
-
-    function openHistoryModal(rowId) {
-      const row = productionData.find(r => r.id === rowId);
-      if (!row) return;
-      const modal = document.getElementById("historyModal");
-      const title = document.getElementById("historyModalTitle");
-      const sub = document.getElementById("historyModalSub");
-      const body = document.getElementById("historyModalBody");
-      const descEl = document.getElementById("historyModalDesc");
-      if (!modal || !body) return;
-
-      const parsedSku = splitSkuAndFinishing(row.sku);
-      const skuCode = parsedSku.code || row.sku;
-      const descText = String(row.description || row.finishing || parsedSku.finishing || "-").trim();
-
-      if (title) title.textContent = `${skuCode} (${row.qty} pcs)`;
-      if (sub) sub.textContent = `${getClientDisplayLabel(row)} • ${findFullPOFromPlan(row.po) || cleanPO(row.po) || "-"}`;
-      if (descEl) descEl.textContent = descText;
-
-      const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
-      const entries = TRACKED_STAGES
-        .filter(k => log[k] && log[k].lastAt)
-        .map(k => ({ key: k, label: STAGE_LABELS[k], firstAt: log[k].firstAt || log[k].lastAt, lastAt: log[k].lastAt, val: log[k].val }))
-        .sort((a, b) => a.firstAt - b.firstAt);
-
-      if (!entries.length) {
-        body.innerHTML = `<div class="p-4 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-200">
-          Belum ada catatan waktu untuk baris ini.<br/>Waktu akan otomatis tercatat saat PIC mulai mengupdate angka.
-        </div>`;
-      } else {
-        body.innerHTML = entries.map((e, i) => {
-          const prev = i > 0 ? entries[i - 1] : null;
-          const waitMs = prev ? Math.max(0, e.firstAt - prev.firstAt) : null;
-          return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-            <div>
-              <span class="inline-block px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[10px] mr-1.5">${e.label}</span>
-              <span class="font-bold text-slate-800">${e.val} pcs</span>
-              <p class="text-[11px] text-slate-500 mt-1">Masuk: ${formatDateTimeID(e.firstAt)}</p>
-              ${e.lastAt !== e.firstAt ? `<p class="text-[10px] text-slate-400">Update terakhir: ${formatDateTimeID(e.lastAt)}</p>` : ""}
-            </div>
-            <div class="text-right shrink-0">
-              ${waitMs !== null
-                ? `<span class="block text-[10px] text-slate-400">Dari ${prev.label}</span>
-                   <span class="inline-block mt-0.5 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">${formatDurationMs(waitMs)}</span>`
-                : `<span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[10px]">Titik Awal</span>`
-              }
-            </div>
-          </div>`;
-        }).join("");
-      }
-
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      if (typeof lucide !== "undefined") lucide.createIcons();
-    }
-
-    function closeHistoryModal() {
-      const modal = document.getElementById("historyModal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
       }
     }
 
@@ -1428,6 +1359,7 @@
       const prevNumericVal = numericFields.includes(field) ? parseNum(row[field]) : 0;
       const maxQty = parseNum(row.qty);
       let clamped = false;
+
       if (numericFields.includes(field)) {
         const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
         let numVal = cleaned === "" ? 0 : parseInt(cleaned, 10);
@@ -1439,6 +1371,7 @@
       } else {
         row[field] = value;
       }
+
       if (TRACKED_STAGES.includes(field)) {
         const delta = parseNum(row[field]) - prevNumericVal;
         if (delta > 0) deductFromPreviousStages(row, field, delta);
@@ -1451,6 +1384,54 @@
       }
       recordStageTimestamp(row, field, row[field]);
       saveData(clamped ? `Maksimal input adalah QTY (${maxQty})` : "Tersimpan");
+    }
+
+    function saveRowNow(id) {
+      const tr = document.querySelector(`tr[data-row-id="${id}"]`);
+      let clamped = false;
+      let maxQty = 0;
+
+      if (tr) {
+        const row = productionData.find(r => r.id === id);
+        if (row) maxQty = parseNum(row.qty);
+
+        tr.querySelectorAll("input[data-field], select[data-field]").forEach(el => {
+          const field = el.getAttribute("data-field");
+          if (!field || el.disabled || !row) return;
+          const prevNumericVal = TRACKED_STAGES.includes(field) ? parseNum(row[field]) : 0;
+
+          if (field === "po") {
+            row[field] = cleanPO(el.value);
+          } else if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped", "qty"].includes(field)) {
+            const cleaned = String(el.value ?? "").replace(/[^0-9]/g, "");
+            let numVal = cleaned === "" ? 0 : parseInt(cleaned, 10);
+            if (field !== "qty" && maxQty > 0 && numVal > maxQty) {
+              numVal = maxQty;
+              el.value = String(maxQty);
+              clamped = true;
+            }
+            row[field] = String(numVal);
+          } else {
+            row[field] = el.value;
+          }
+
+          if (TRACKED_STAGES.includes(field)) {
+            const delta = parseNum(row[field]) - prevNumericVal;
+            if (delta > 0) deductFromPreviousStages(row, field, delta);
+          }
+          recordStageTimestamp(row, field, row[field]);
+        });
+
+        if (row) {
+          if (["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"].some(f => canEditField(f))) {
+            row.packing = autoCalculatePacking(row);
+          }
+          if (canEditField("shipped")) {
+            row.remaining = autoCalculateRemaining(row);
+          }
+        }
+      }
+      saveData(clamped ? `Maksimal input adalah QTY (${maxQty})` : "Baris tersimpan!");
     }
 
     function saveRowNow(id) {
