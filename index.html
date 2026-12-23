@@ -653,17 +653,14 @@
     function splitSkuAndFinishing(rawSku) {
       const s = String(rawSku ?? "").trim();
       if (!s) return { code: "", finishing: "" };
-      // Pisahkan jika formatnya "FON124 MW04", "FON124 - MW04", "FON124 / MW04", atau "FON124_MW04"
       const parts = s.split(/\s*(?:[-–/_]\s*|\s+)\s*/).filter(Boolean);
       if (parts.length >= 2) {
         const tail = parts.slice(1).join(" ").trim();
-        // Jika bagian belakang hanya berupa angka (misal: -120, -160, -180, -200, -10, -20, -25, -30, -35, -40), tetap menyatu dengan kode
         if (/^\d+$/.test(tail)) {
           return { code: s, finishing: "" };
         }
         return { code: parts[0], finishing: tail };
       }
-      // Tangkap kasus tanpa spasi seperti "FON124MW04"
       const glued = s.match(/^([A-Za-z]+\d+)([A-Za-z]{2,}\d+)$/);
       if (glued) {
         return { code: glued[1], finishing: glued[2] };
@@ -675,8 +672,8 @@
     let activePIC = null;
     let activeTab = "po";
     let clientFilter = "SEMUA";
-    let statusFilterMode = "ALL"; // "ALL" | "LOADED" | "PENDING"
-    let stuffingSortMode = "DEFAULT"; // "DEFAULT" | "ASC" | "DESC"
+    let statusFilterMode = "ALL";
+    let stuffingSortMode = "DEFAULT";
     let groupByPO = true;
 
     function setClientFilter(c) {
@@ -1305,6 +1302,7 @@
       });
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
+
     const STAGE_LABELS = {
       metal: "METAL",
       marmer: "MARMER",
@@ -1893,7 +1891,6 @@
               const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
 
-              // Cari kolom PRODUCT NAME untuk dihindari sebagai deskripsi (cek baris header, atas, dan bawah)
               let iProdName = -1;
               for (const rr of [headerRowIdx, headerRowIdx - 1, headerRowIdx + 1]) {
                 if (rr < 0 || rr >= matrix.length) continue;
@@ -1905,7 +1902,6 @@
                 }
               }
 
-              // Cari kolom DESCRIPTION dari baris header, 1 baris di atas, atau 1 baris di bawah (untuk sel merge)
               let iDesc = -1;
               for (const rr of [headerRowIdx, headerRowIdx - 1, headerRowIdx + 1]) {
                 if (rr < 0 || rr >= matrix.length) continue;
@@ -1940,6 +1936,23 @@
               const sheetClientNorm = normalizeClientName(sheetName);
               const filePIMatch = String(file.name || "").toUpperCase().match(/(?:PI|PO)[#:\-\s]*(\d{6,})/);
               const filePI = filePIMatch ? ("PI" + filePIMatch[1]) : "";
+
+              const getCellTextExact = (rIdx, cIdx) => {
+                if (cIdx < 0) return "";
+                try {
+                  const addr = XLSX.utils.encode_cell({ r: rIdx + rowOffset, c: cIdx + colOffset });
+                  const cell = ws[addr];
+                  if (cell && cell.v !== undefined && cell.v !== null && String(cell.v).trim() !== "") {
+                    return String(cell.w !== undefined && cell.w !== null ? cell.w : cell.v)
+                      .replace(/\r?\n/g, ", ")
+                      .replace(/\s+/g, " ")
+                      .trim();
+                  }
+                } catch (e) {}
+                const fallback = matrix[rIdx] && matrix[rIdx][cIdx] !== undefined ? matrix[rIdx][cIdx] : "";
+                return String(fallback ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim();
+              };
+
               for (let r = headerRowIdx + 1; r < matrix.length; r++) {
                 const rowArr = matrix[r];
                 const joinedU = rowArr.join(" ").toUpperCase();
@@ -1959,7 +1972,6 @@
                 const finVal = finColVal || parsedCode.finishing || "";
                 const prodNameVal = iProdName !== -1 ? getCellTextExact(r, iProdName).toUpperCase() : "";
 
-                // Kumpulkan kandidat deskripsi dari kolom DESCRIPTION dan kolom-kolom setelah CODE
                 const candidates = [
                   getCellTextExact(r, iDesc),
                   getCellTextExact(r, iCode !== -1 ? iCode + 3 : -1),
