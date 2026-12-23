@@ -398,10 +398,10 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <!-- Keterangan Finishing -->
-      <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
-        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Finishing</p>
-        <p id="historyModalFinishing" class="text-sm font-extrabold text-slate-900">-</p>
+      <!-- Keterangan Deskripsi -->
+      <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Deskripsi</p>
+        <p id="historyModalDesc" class="text-xs font-semibold text-slate-800 leading-relaxed">-</p>
       </div>
       <div id="historyModalBody" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
       <div class="flex justify-end pt-2 border-t border-slate-200">
@@ -708,6 +708,7 @@
             row.stuffing,
             findFullPOFromPlan(row.po) || cleanPO(row.po),
             row.sku,
+            row.description || "",
             cleanNotes(row.notes)
           ].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
@@ -779,7 +780,6 @@
         const digits = clean.replace(/^(PI|PO)/, "");
         if (digits.length >= 6) keys.add(digits);
       });
-      // Tangkap juga nomor PI murni tanpa awalan PI/PO (misal: 13260817 atau 121260736)
       const numMatches = raw.match(/\b\d{6,}\b/g) || [];
       numMatches.forEach(n => {
         keys.add(n);
@@ -1319,16 +1319,16 @@
       const title = document.getElementById("historyModalTitle");
       const sub = document.getElementById("historyModalSub");
       const body = document.getElementById("historyModalBody");
-      const finEl = document.getElementById("historyModalFinishing");
+      const descEl = document.getElementById("historyModalDesc");
       if (!modal || !body) return;
 
       const parsedSku = splitSkuAndFinishing(row.sku);
       const skuCode = parsedSku.code || row.sku;
-      const finishingText = row.finishing || parsedSku.finishing || "-";
+      const descText = row.description || row.finishing || parsedSku.finishing || "-";
 
       if (title) title.textContent = `${skuCode} (${row.qty} pcs)`;
       if (sub) sub.textContent = `${getClientDisplayLabel(row)} • ${findFullPOFromPlan(row.po) || cleanPO(row.po) || "-"}`;
-      if (finEl) finEl.textContent = finishingText;
+      if (descEl) descEl.textContent = descText;
 
       const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
       const entries = TRACKED_STAGES
@@ -1553,7 +1553,7 @@
                   : `<span class="block truncate px-1.5">${poDisplay}</span>`}
               </td>
               <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[405px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate" title="${row.sku}">
-                <button type="button" onclick="openHistoryModal('${row.id}')" class="text-left hover:text-blue-700 hover:underline transition" title="Klik untuk lihat finishing &amp; riwayat waktu">${skuDisplay}</button>
+                <button type="button" onclick="openHistoryModal('${row.id}')" class="text-left hover:text-blue-700 hover:underline transition" title="Klik untuk lihat deskripsi &amp; riwayat waktu">${skuDisplay}</button>
               </td>
               <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900 md:sticky md:left-[525px] md:z-10 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-200 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]">${row.qty}</td>
               ${stageFields.map(f => {
@@ -1848,6 +1848,7 @@
               const iPI = colIdx(["PI", "PINUMBER", "PINO", "POPI", "NOPO", "PONUMBER"]);
               const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
               const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE"]);
+              const iDesc = colIdx(["DESCRIPTION", "DESKRIPSI", "DESC", "SPESIFICATION", "SPECIFICATION", "SPEC", "PRODUCTNAME"]);
               const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
               const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
               const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
@@ -1874,8 +1875,10 @@
                 const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
                 if (!codeVal || /^\(.*\)$/.test(codeVal)) continue;
                 const parsedCode = splitSkuAndFinishing(codeVal);
+                const descColVal = iDesc !== -1 ? String(rowArr[iDesc] ?? "").replace(/\s+/g, " ").trim() : "";
                 const finColVal = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
                 const finVal = finColVal || parsedCode.finishing || "";
+                const descVal = descColVal || finVal || "";
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
                 const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
@@ -1897,9 +1900,11 @@
 
                 const dupKeyPo = String(poCombined || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                 const dupKeyPIOnly = String(partPI || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-                const dupKeySku = String(codeVal || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const dupKeySku = String(parsedCode.code || codeVal || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                 const existingRow = productionData.find(x => {
-                  if (String(x.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "") !== dupKeySku) return false;
+                  const xParsed = splitSkuAndFinishing(x.sku);
+                  const xSkuKey = String(xParsed.code || x.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  if (xSkuKey !== dupKeySku) return false;
                   const existingPoClean = String(x.po || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
                   const existingPIPart = String(x.po || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
                   return (
@@ -1914,6 +1919,7 @@
                   if (dest && dest !== "-") existingRow.dest = dest;
                   if (resolvedStuffing) existingRow.stuffing = resolvedStuffing;
                   if (finVal) existingRow.finishing = finVal;
+                  if (descVal) existingRow.description = descVal;
                   existingRow.qty = qtyNum;
                   existingRow.packing = autoCalculatePacking(existingRow);
                   if (notes) existingRow.notes = notes;
@@ -1925,6 +1931,7 @@
                     po: poCombined,
                     sku: codeVal,
                     finishing: finVal,
+                    description: descVal,
                     qty: qtyNum,
                     metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
                     packing: String(qtyNum),
