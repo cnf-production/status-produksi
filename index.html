@@ -133,6 +133,10 @@
                   class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
             Rekap Per Barang (SKU)
           </button>
+          <button id="tab-duration" onclick="switchTab('duration')"
+                  class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+            Durasi Divisi
+          </button>
           <button id="tab-import" onclick="switchTab('import')"
                   class="hidden whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
             Tambah Data / Import PO
@@ -255,6 +259,38 @@
         </div>
       </div>
 
+      <!-- PANEL 2B: DURASI / LEAD TIME PER DIVISI -->
+      <div id="panel-duration" class="p-4 hidden space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900">Analisis Waktu Tunggu &amp; Pengerjaan Per Divisi</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Waktu tercatat otomatis sejak PIC pertama kali mengupdate angka di divisi tersebut. Klik baris SKU di tabel utama atau di bawah untuk melihat riwayat jam/tanggalnya.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold text-[11px]">Merah = Paling Lama</span>
+        </div>
+
+        <!-- Ringkasan Rata-rata Durasi per Divisi -->
+        <div id="durationSummaryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+
+        <!-- Tabel Detail Durasi per Baris -->
+        <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-left border-collapse min-w-[780px]">
+            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-3 py-3">Klien</th>
+                <th class="px-3 py-3">PI / PO</th>
+                <th class="px-3 py-3">Code / SKU</th>
+                <th class="px-3 py-3 text-center">Divisi Awal</th>
+                <th class="px-3 py-3 text-center">Update Terakhir</th>
+                <th class="px-3 py-3 text-center bg-amber-900">Total Durasi</th>
+                <th class="px-3 py-3 text-center">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="durationTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- PANEL 3: TAMBAH DATA / IMPORT PO -->
       <div id="panel-import" class="p-4 hidden space-y-5">
         <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50 hover:border-slate-500 transition">
@@ -322,9 +358,9 @@
         <span id="editCalMonthYear" class="text-sm font-bold text-white">December 2026</span>
         <div class="flex items-center gap-1">
           <button type="button" onclick="changeEditCalMonth(-1)"
-                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs">▲</button>
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan sebelumnya">▲</button>
           <button type="button" onclick="changeEditCalMonth(1)"
-                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs">▼</button>
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan berikutnya">▼</button>
         </div>
       </div>
 
@@ -336,9 +372,35 @@
 
       <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
         <button type="button" onclick="clearEditStuffingDate()"
-                class="text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition">Hapus Tgl</button>
-        <button type="button" onclick="saveEditStuffingDate()"
-                class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold transition">Terapkan</button>
+                class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 transition">Hapus</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="closeEditDateModal()"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition">Batal</button>
+          <button type="button" onclick="saveEditStuffingDate()"
+                  class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold transition">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RIWAYAT WAKTU / DURASI DIVISI -->
+  <div id="historyModal" onclick="if(event.target===this) closeHistoryModal()"
+       class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div onclick="event.stopPropagation()"
+         class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Riwayat Waktu Per Divisi</p>
+          <h3 id="historyModalTitle" class="text-base font-extrabold text-slate-900 mt-0.5">-</h3>
+          <p id="historyModalSub" class="text-xs text-slate-500 mt-0.5">-</p>
+        </div>
+        <button type="button" onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="historyModalBody" class="space-y-2 max-h-72 overflow-y-auto pr-1 text-xs"></div>
+      <div class="flex justify-end pt-2 border-t border-slate-200">
+        <button type="button" onclick="closeHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Tutup</button>
       </div>
     </div>
   </div>
@@ -588,6 +650,45 @@
     let statusFilterMode = "ALL"; // "ALL" | "LOADED" | "PENDING"
     let stuffingSortMode = "DEFAULT"; // "DEFAULT" | "ASC" | "DESC"
     let groupByPO = true;
+
+    function setClientFilter(c) {
+      clientFilter = c;
+      renderAll();
+    }
+
+    function getFilteredData() {
+      const q = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+      const fromVal = document.getElementById("dateFrom")?.value || "";
+      const toVal = document.getElementById("dateTo")?.value || "";
+      const fromDate = fromVal ? new Date(fromVal + "T00:00:00") : null;
+      const toDate = toVal ? new Date(toVal + "T23:59:59") : null;
+
+      return productionData.filter(row => {
+        if (isLocalOrder(row)) return false;
+        if (clientFilter !== "SEMUA" && row.client !== clientFilter) return false;
+        if (statusFilterMode === "LOADED" && parseNum(autoCalculateRemaining(row)) > 0) return false;
+        if (statusFilterMode === "PENDING" && parseNum(autoCalculateRemaining(row)) <= 0) return false;
+
+        if (fromDate || toDate) {
+          const sd = parseStuffingDate(row.stuffing);
+          if (!sd) return false;
+          if (fromDate && sd < fromDate) return false;
+          if (toDate && sd > toDate) return false;
+        }
+
+        if (q) {
+          const hay = [
+            getClientDisplayLabel(row),
+            row.stuffing,
+            findFullPOFromPlan(row.po) || cleanPO(row.po),
+            row.sku,
+            cleanNotes(row.notes)
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
 
     function toggleStuffingSort() {
       if (stuffingSortMode === "DEFAULT") stuffingSortMode = "ASC";
@@ -1122,7 +1223,7 @@
         return;
       }
       activeTab = tab;
-      ["po", "sku", "import"].forEach(t => {
+      ["po", "sku", "duration", "import"].forEach(t => {
         const panel = document.getElementById("panel-" + t);
         const btn = document.getElementById("tab-" + t);
         if (panel) panel.classList.toggle("hidden", t !== tab);
@@ -1138,46 +1239,108 @@
       });
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
+    const STAGE_LABELS = {
+      metal: "METAL",
+      marmer: "MARMER",
+      manuf: "MANUF",
+      s1: "S1",
+      s2f: "S2/F",
+      acc: "ACC",
+      uph: "UPH",
+      packing: "PACKING",
+      shipped: "LOADED"
+    };
+    const TRACKED_STAGES = Object.keys(STAGE_LABELS);
 
-    function setClientFilter(c) {
-      clientFilter = c;
-      renderAll();
+    function recordStageTimestamp(row, field, newVal) {
+      if (!TRACKED_STAGES.includes(field)) return;
+      if (!row.stageLog || typeof row.stageLog !== "object") row.stageLog = {};
+      const now = Date.now();
+      const prev = row.stageLog[field];
+      if (!prev) {
+        row.stageLog[field] = { firstAt: now, lastAt: now, val: String(newVal) };
+      } else if (String(prev.val) !== String(newVal)) {
+        prev.lastAt = now;
+        prev.val = String(newVal);
+      }
     }
 
-    function getFilteredData() {
-      const fromEl = document.getElementById("dateFrom");
-      const toEl = document.getElementById("dateTo");
-      const searchEl = document.getElementById("searchInput");
+    function formatDurationMs(ms) {
+      if (ms === null || ms === undefined || isNaN(ms) || ms < 0) return "-";
+      const totalMins = Math.floor(ms / 60000);
+      if (totalMins < 1) return "< 1 mnt";
+      const days = Math.floor(totalMins / (60 * 24));
+      const hours = Math.floor((totalMins % (60 * 24)) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return `${days} hr ${hours} jam`;
+      if (hours > 0) return `${hours} jam ${mins} mnt`;
+      return `${mins} mnt`;
+    }
 
-      const fromDate = (fromEl && fromEl.value) ? new Date(fromEl.value + "T00:00:00") : null;
-      const toDate = (toEl && toEl.value) ? new Date(toEl.value + "T23:59:59") : null;
-      const statusVal = statusFilterMode;
-      const q = (searchEl ? searchEl.value : "").toLowerCase().trim();
+    function formatDateTimeID(ts) {
+      if (!ts) return "-";
+      const d = new Date(ts);
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${hh}:${mm}`;
+    }
 
-      return productionData.filter(row => {
-        if (isLocalOrder(row)) return false;
-        const rowClientNorm = String(row.client || "").toUpperCase().replace(/\s+/g, "");
-        const filterClientNorm = String(clientFilter || "").toUpperCase().replace(/\s+/g, "");
-        if (clientFilter !== "SEMUA" && rowClientNorm !== filterClientNorm) return false;
+    function openHistoryModal(rowId) {
+      const row = productionData.find(r => r.id === rowId);
+      if (!row) return;
+      const modal = document.getElementById("historyModal");
+      const title = document.getElementById("historyModalTitle");
+      const sub = document.getElementById("historyModalSub");
+      const body = document.getElementById("historyModalBody");
+      if (!modal || !body) return;
 
-        if (fromDate || toDate) {
-          const rowDate = parseStuffingDate(row.stuffing);
-          if (!rowDate) return false;
-          if (fromDate && rowDate < fromDate) return false;
-          if (toDate && rowDate > toDate) return false;
-        }
+      if (title) title.textContent = `${row.sku} (${row.qty} pcs)`;
+      if (sub) sub.textContent = `${getClientDisplayLabel(row)} • ${findFullPOFromPlan(row.po) || cleanPO(row.po) || "-"}`;
 
-        if (statusVal !== "ALL") {
-          const rem = parseNum(autoCalculateRemaining(row));
-          if (statusVal === "PENDING" && rem <= 0) return false;
-          if (statusVal === "LOADED" && rem > 0) return false;
-        }
-        if (q) {
-          const hay = [row.client, row.dest, row.stuffing, cleanPO(row.po), row.sku, row.qcStatus, cleanNotes(row.notes)].join(" ").toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
+      const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
+      const entries = TRACKED_STAGES
+        .filter(k => log[k] && log[k].lastAt)
+        .map(k => ({ key: k, label: STAGE_LABELS[k], firstAt: log[k].firstAt || log[k].lastAt, lastAt: log[k].lastAt, val: log[k].val }))
+        .sort((a, b) => a.firstAt - b.firstAt);
+
+      if (!entries.length) {
+        body.innerHTML = `<div class="p-4 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-200">
+          Belum ada catatan waktu untuk baris ini.<br/>Waktu akan otomatis tercatat saat PIC mulai mengupdate angka.
+        </div>`;
+      } else {
+        body.innerHTML = entries.map((e, i) => {
+          const prev = i > 0 ? entries[i - 1] : null;
+          const waitMs = prev ? Math.max(0, e.firstAt - prev.firstAt) : null;
+          return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[10px] mr-1.5">${e.label}</span>
+              <span class="font-bold text-slate-800">${e.val} pcs</span>
+              <p class="text-[11px] text-slate-500 mt-1">Masuk: ${formatDateTimeID(e.firstAt)}</p>
+              ${e.lastAt !== e.firstAt ? `<p class="text-[10px] text-slate-400">Update terakhir: ${formatDateTimeID(e.lastAt)}</p>` : ""}
+            </div>
+            <div class="text-right shrink-0">
+              ${waitMs !== null
+                ? `<span class="block text-[10px] text-slate-400">Dari ${prev.label}</span>
+                   <span class="inline-block mt-0.5 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">${formatDurationMs(waitMs)}</span>`
+                : `<span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[10px]">Titik Awal</span>`
+              }
+            </div>
+          </div>`;
+        }).join("");
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    }
+
+    function closeHistoryModal() {
+      const modal = document.getElementById("historyModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
     }
 
     function updateField(id, field, value) {
@@ -1196,6 +1359,7 @@
       if (field === "shipped" || field === "qty") {
         row.remaining = autoCalculateRemaining(row);
       }
+      recordStageTimestamp(row, field, row[field]);
       saveData("Tersimpan");
     }
 
@@ -1215,6 +1379,7 @@
           } else {
             row[field] = el.value;
           }
+          recordStageTimestamp(row, field, row[field]);
         });
         const row = productionData.find(r => r.id === id);
         if (row) {
@@ -1352,10 +1517,11 @@
                 ${poEditable
                   ? `<input type="text" data-field="po" value="${poDisplay}" onchange="updateField('${row.id}', 'po', cleanPO(this.value))"
                       class="w-full px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-slate-900 bg-transparent focus:bg-white text-xs font-medium text-slate-800 focus:outline-none" />`
-                  : `<span class="block truncate px-1">${poDisplay}</span>`
-                }
+                  : `<span class="block truncate px-1.5">${poDisplay}</span>`}
               </td>
-              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[405px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate" title="${row.sku}">${row.sku}</td>
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[405px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate" title="${row.sku}">
+                <button type="button" onclick="openHistoryModal('${row.id}')" class="text-left hover:text-blue-700 hover:underline transition" title="Klik untuk lihat riwayat waktu per divisi">${row.sku}</button>
+              </td>
               <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900 md:sticky md:left-[525px] md:z-10 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-200 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]">${row.qty}</td>
               ${stageFields.map(f => {
                 const editable = canEditField(f);
@@ -1443,6 +1609,8 @@
           : `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
       }
 
+      renderDurationReport(filtered);
+
       const resetBtn = document.getElementById("resetBtn");
       if (resetBtn) {
         const isAdmin = activePIC && activePIC.role === "ADMIN";
@@ -1462,12 +1630,90 @@
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
-    async function handleExcelImport(event) {
-      if (!canImportData()) {
-        if (event && event.target) event.target.value = "";
-        showToast("Akses ditolak! Hanya ADMIN & EXIM yang bisa import Excel.");
+    function renderDurationReport(rows) {
+      const cardsEl = document.getElementById("durationSummaryCards");
+      const tbody = document.getElementById("durationTableBody");
+      if (!cardsEl || !tbody) return;
+
+      const stageStats = {};
+      TRACKED_STAGES.forEach(k => { stageStats[k] = { totalMs: 0, count: 0 }; });
+
+      const trackedRows = [];
+      rows.forEach(row => {
+        const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
+        const entries = TRACKED_STAGES
+          .filter(k => log[k] && log[k].firstAt)
+          .map(k => ({ key: k, label: STAGE_LABELS[k], firstAt: log[k].firstAt || log[k].lastAt, lastAt: log[k].lastAt }))
+          .sort((a, b) => a.firstAt - b.firstAt);
+
+        if (!entries.length) return;
+
+        for (let i = 1; i < entries.length; i++) {
+          const diff = Math.max(0, entries[i].firstAt - entries[i - 1].firstAt);
+          stageStats[entries[i].key].totalMs += diff;
+          stageStats[entries[i].key].count += 1;
+        }
+
+        const first = entries[0];
+        const last = entries[entries.length - 1];
+        const totalSpan = Math.max(0, last.lastAt - first.firstAt);
+        trackedRows.push({ row, first, last, totalSpan });
+      });
+
+      let maxAvg = -1;
+      let maxKey = "";
+      TRACKED_STAGES.forEach(k => {
+        const st = stageStats[k];
+        if (st.count > 0) {
+          const avg = st.totalMs / st.count;
+          if (avg > maxAvg) { maxAvg = avg; maxKey = k; }
+        }
+      });
+
+      cardsEl.innerHTML = TRACKED_STAGES.map(k => {
+        const st = stageStats[k];
+        const avg = st.count > 0 ? st.totalMs / st.count : null;
+        const isSlowest = k === maxKey && avg !== null;
+        return `<div class="rounded-xl p-3 border ${isSlowest ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-white"} shadow-sm">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider ${isSlowest ? "text-rose-700" : "text-slate-500"}">${STAGE_LABELS[k]}</span>
+            ${isSlowest ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white">Lama</span>` : ""}
+          </div>
+          <p class="text-sm font-extrabold mt-1 ${isSlowest ? "text-rose-900" : "text-slate-900"}">${avg !== null ? formatDurationMs(avg) : "-"}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">${st.count} perpindahan</p>
+        </div>`;
+      }).join("");
+
+      if (!trackedRows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400 text-xs">
+          Belum ada catatan waktu perpindahan divisi.<br/>Begitu PIC mulai mengupdate angka di tabel utama, durasi akan otomatis muncul di sini.
+        </td></tr>`;
         return;
       }
+
+      trackedRows.sort((a, b) => b.totalSpan - a.totalSpan);
+      tbody.innerHTML = trackedRows.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold text-slate-900">${getClientDisplayLabel(item.row)}</td>
+          <td class="px-3 py-2 text-slate-700">${findFullPOFromPlan(item.row.po) || cleanPO(item.row.po) || "-"}</td>
+          <td class="px-3 py-2 font-bold text-slate-900">${item.row.sku}</td>
+          <td class="px-3 py-2 text-center">
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">${item.first.label}</span>
+          </td>
+          <td class="px-3 py-2 text-center">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px]">${item.last.label}</span>
+          </td>
+          <td class="px-3 py-2 text-center font-extrabold bg-amber-50 text-amber-900">${formatDurationMs(item.totalSpan)}</td>
+          <td class="px-3 py-2 text-center">
+            <button type="button" onclick="openHistoryModal('${item.row.id}')"
+                    class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[10px] font-semibold transition">
+              Lihat Riwayat
+            </button>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function handleExcelImport(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length || typeof XLSX === "undefined") return;
 
