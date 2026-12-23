@@ -651,10 +651,15 @@
     function splitSkuAndFinishing(rawSku) {
       const s = String(rawSku ?? "").trim();
       if (!s) return { code: "", finishing: "" };
-      // Pisahkan jika formatnya "FON124 MW04", "FON124 - MW04", atau "FON124 / MW04"
-      const parts = s.split(/\s*(?:[-–/]\s*|\s+)\s*/).filter(Boolean);
+      // Pisahkan jika formatnya "FON124 MW04", "FON124 - MW04", "FON124 / MW04", atau "FON124_MW04"
+      const parts = s.split(/\s*(?:[-–/_]\s*|\s+)\s*/).filter(Boolean);
       if (parts.length >= 2) {
         return { code: parts[0], finishing: parts.slice(1).join(" ") };
+      }
+      // Tangkap kasus tanpa spasi seperti "FON124MW04"
+      const glued = s.match(/^([A-Za-z]+\d+)([A-Za-z]{2,}\d+)$/);
+      if (glued) {
+        return { code: glued[1], finishing: glued[2] };
       }
       return { code: s, finishing: "" };
     }
@@ -1457,7 +1462,7 @@
       }
 
       const poSet = new Set(filtered.map(r => cleanPO(r.po)));
-      const skuSet = new Set(filtered.map(r => r.sku));
+      const skuSet = new Set(filtered.map(r => splitSkuAndFinishing(r.sku).code || r.sku));
       const clientSet = new Set(filtered.map(r => r.client));
       const totalQty = filtered.reduce((s, r) => s + parseNum(r.qty), 0);
       const totalPacked = filtered.reduce((s, r) => s + parseNum(r.packing), 0);
@@ -1613,11 +1618,12 @@
       if (skuBody) {
         const map = {};
         filtered.forEach(r => {
-          if (!map[r.sku]) map[r.sku] = { sku: r.sku, qty: 0, packing: 0, shipped: 0, remaining: 0 };
-          map[r.sku].qty += parseNum(r.qty);
-          map[r.sku].packing += parseNum(r.packing);
-          map[r.sku].shipped += parseNum(r.shipped);
-          map[r.sku].remaining += parseNum(autoCalculateRemaining(r));
+          const baseSku = splitSkuAndFinishing(r.sku).code || r.sku;
+          if (!map[baseSku]) map[baseSku] = { sku: baseSku, qty: 0, packing: 0, shipped: 0, remaining: 0 };
+          map[baseSku].qty += parseNum(r.qty);
+          map[baseSku].packing += parseNum(r.packing);
+          map[baseSku].shipped += parseNum(r.shipped);
+          map[baseSku].remaining += parseNum(autoCalculateRemaining(r));
         });
         const list = Object.values(map);
         skuBody.innerHTML = list.length
@@ -1719,7 +1725,7 @@
         <tr class="hover:bg-slate-50">
           <td class="px-3 py-2 font-bold text-slate-900">${getClientDisplayLabel(item.row)}</td>
           <td class="px-3 py-2 text-slate-700">${findFullPOFromPlan(item.row.po) || cleanPO(item.row.po) || "-"}</td>
-          <td class="px-3 py-2 font-bold text-slate-900">${item.row.sku}</td>
+          <td class="px-3 py-2 font-bold text-slate-900">${splitSkuAndFinishing(item.row.sku).code || item.row.sku}</td>
           <td class="px-3 py-2 text-center">
             <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">${item.first.label}</span>
           </td>
