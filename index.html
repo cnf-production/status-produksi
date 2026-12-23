@@ -1976,23 +1976,11 @@
                 const finVal = finColVal || parsedCode.finishing || "";
                 const prodNameVal = iProdName !== -1 ? getCellTextExact(r, iProdName).toUpperCase() : "";
 
-                const candidates = [
-                  getCellTextExact(r, iDesc),
-                  getCellTextExact(r, iCode !== -1 ? iCode + 3 : -1),
-                  getCellTextExact(r, iDesc + 1),
-                  getCellTextExact(r, iCode !== -1 ? iCode + 4 : -1),
-                  getCellTextExact(r, iCode !== -1 ? iCode + 2 : -1)
-                ].filter(t => {
-                  if (!t) return false;
-                  const u = t.toUpperCase();
-                  if (prodNameVal && u === prodNameVal) return false;
-                  if (/^(BED|BEDSIDE|MIRROR|STOOL|TABLE|SIDE\s*TABLE|COFFEE\s*TABLE|DINING\s*TABLE|END\s*TABLE|CONSOLE\s*TABLE|ACCENT\s*TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE|SIDEBOARD.*|BOOKCASE.*|WARDROBE.*|SHELF.*|TV\s*STAND.*|BUFFET.*|VANITY.*)$/i.test(u)) return false;
-                  return true;
-                });
-
-                let descColVal = candidates.find(t => /SOLID|MAHOGANY|OAK|TEAK|VENEER|MARBLE|FABRIC|FINISHING|TOP\s+MARBLE|WOOD|FOAM|LEATHER|METAL|RATTAN|GLASS/i.test(t))
-                  || candidates.sort((a, b) => b.length - a.length)[0]
-                  || "";
+                // Ambil langsung dari kolom DESCRIPTION yang sudah terdeteksi dari header (akurat untuk semua 8 klien)
+                let descColVal = (iDesc !== -1) ? getCellTextExact(r, iDesc) : "";
+                if (descColVal && prodNameVal && descColVal.toUpperCase() === prodNameVal) {
+                  descColVal = "";
+                }
                 const descVal = descColVal || finVal || "";
                 const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
                 const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
@@ -2035,10 +2023,7 @@
                   if (resolvedStuffing) existingRow.stuffing = resolvedStuffing;
                   if (finVal) existingRow.finishing = finVal;
                   if (descVal) {
-                    const isShort = /^(BED|BEDSIDE|MIRROR|STOOL|TABLE|SIDE\s*TABLE|COFFEE\s*TABLE|DINING\s*TABLE|END\s*TABLE|CONSOLE\s*TABLE|ACCENT\s*TABLE|MAKE\s*UP\s*TABLE|CHAIR|SOFA|CABINET|DESK|BENCH|DRESSER|NIGHTSTAND|CREDENZA|CONSOLE|SIDEBOARD.*|BOOKCASE.*|WARDROBE.*|SHELF.*|TV\s*STAND.*|BUFFET.*|VANITY.*)$/i;
-                    if (!existingRow.description || isShort.test(String(existingRow.description).trim()) || descVal.length >= String(existingRow.description).length) {
-                      existingRow.description = descVal;
-                    }
+                    existingRow.description = descVal;
                   }
                   existingRow.qty = qtyNum;
                   existingRow.packing = autoCalculatePacking(existingRow);
