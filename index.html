@@ -65,7 +65,7 @@
         <button id="resetBtn" onclick="openResetModal()"
                 class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-          <span>Reset</span>
+          <span>Full Reset</span>
         </button>
       </div>
     </div>
@@ -222,7 +222,7 @@
                   <span class="inline-flex items-center justify-center gap-1">PENDING <span id="iconPending" class="text-xs font-extrabold opacity-90">↕</span></span>
                 </th>
                 <th class="px-2 py-3 font-semibold text-center min-w-[132px] bg-purple-900">QC STATUS</th>
-                <th class="px-3 py-3 font-semibold min-w-[180px]">Keterangan &amp; Log</th>
+                <th class="px-3 py-3 font-semibold min-w-[190px]">Keterangan &amp; Log</th>
               </tr>
             </thead>
             <tbody id="poTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -307,7 +307,7 @@
         <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-4">
           <div>
             <p class="text-xs font-bold text-slate-900">Pulihkan Data Contoh</p>
-            <p class="text-[11px] text-slate-500">Muat ulang data contoh termasuk PHILLIPS SCOTT PI13260817 / #216 (7 SKU), LACERTA257, dan KOMPAS367.</p>
+            <p class="text-[11px] text-slate-500">Muat ulang data contoh termasuk PHILLIPS SCOTT 13260817 / #216 (7 SKU), LACERTA257, dan KOMPAS367.</p>
           </div>
           <button type="button" onclick="loadSampleData()"
                   class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
@@ -336,14 +336,14 @@
     </div>
   </div>
 
-  <!-- MODAL RESET -->
+  <!-- MODAL FULL RESET (KHUSUS ADMIN) -->
   <div id="resetModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
-      <h3 class="text-base font-bold text-slate-900">Reset Semua Data?</h3>
-      <p class="text-xs text-slate-600">Tindakan ini akan mengosongkan seluruh data di tabel (termasuk cloud).</p>
+      <h3 class="text-base font-bold text-slate-900">Full Reset Semua Data?</h3>
+      <p class="text-xs text-slate-600">Tindakan ini akan mengosongkan <b>seluruh data</b> di tabel (lokal &amp; cloud). Hanya dapat dilakukan oleh <b>ADMIN</b>.</p>
       <div class="flex gap-2 justify-end">
         <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
-        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">Ya, Reset</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">Ya, Full Reset</button>
       </div>
     </div>
   </div>
@@ -563,7 +563,7 @@
   <!-- Firebase SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const MANUAL_FIREBASE_CONFIG = {
@@ -629,8 +629,18 @@
             if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
             if (d.destMap) window.destMap = JSON.parse(d.destMap);
             if (d.poMap) window.poMap = JSON.parse(d.poMap);
-            if (Array.isArray(window.productionData)) window.productionData.forEach(r => window.clampStagesToQty(r));
-            if (typeof window.syncStuffingFromPlan === "function") window.syncStuffingFromPlan();
+            if (Array.isArray(window.productionData)) {
+              window.productionData.forEach(r => {
+                r.po = window.cleanPO(r.po);
+                window.clampStagesToQty(r);
+              });
+            }
+            if (typeof window.mergeDuplicateRows === "function") {
+              const merged = window.mergeDuplicateRows();
+              if (merged > 0) {
+                localStorage.setItem("cnf_production_data_v4", JSON.stringify(window.productionData));
+              }
+            }
             if (typeof window.deduplicateProductionData === "function") window.deduplicateProductionData();
             if (typeof window.renderAll === "function") window.renderAll();
             setCloudStatus("Real-Time Aktif", "bg-emerald-400");
@@ -716,10 +726,8 @@
     let clientFilter = "SEMUA";
     let statusFilterMode = "ALL";
     let stuffingSortMode = "DEFAULT";
-    let groupByPO = true;
     let currentPreviewPo = null;
     let currentReworkRowId = null;
-    let currentHistoryRowId = null;
 
     let calViewYear = 2026, calViewMonth = 11, calStart = null, calEnd = null;
     let editRowId = null, editCalYear = 2026, editCalMonth = 11, editSelectedDate = null;
@@ -762,6 +770,113 @@
       window.productionData.forEach(r => window.clampStagesToQty(r));
       saveData("Data contoh berhasil dimuat ulang.");
       switchTab("po");
+    };
+
+    window.cleanPO = function (raw) {
+      return String(raw ?? "")
+        .replace(/\b20\d{2}\s*[-_/\s]*WEEK\b\s*\/?\s*/gi, "")
+        .replace(/\bWEEK\s*\d*\b\s*\/?\s*/gi, "")
+        // Hapus awalan PI / PO meskipun menempel langsung dengan angka (PI01260206 -> 01260206)
+        .replace(/(^|[\s\/])(?:PI|PO)\s*#?\s*[:\-]?\s*(?=\d)/gi, "$1")
+        .replace(/\s*\/\s*/g, " / ")
+        .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    };
+    const cleanPO = window.cleanPO;
+
+    function cleanNotes(raw) { return String(raw ?? "").trim(); }
+
+    function splitSkuAndFinishing(rawSku) {
+      const s = String(rawSku ?? "").trim();
+      if (!s) return { code: "", finishing: "" };
+      const parts = s.split(/\s*(?:[-–/_]\s*|\s+)\s*/).filter(Boolean);
+      if (parts.length >= 2 && !/^\d+$/.test(parts.slice(1).join(" "))) {
+        return { code: parts[0], finishing: parts.slice(1).join(" ") };
+      }
+      return { code: s, finishing: "" };
+    }
+
+    function getRowUniqueKey(piPart, skuCode, descOrFin) {
+      const piKey = String(piPart || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const skuKey = String(skuCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const finKey = String(descOrFin || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      return `${piKey}__${skuKey}__${finKey}`;
+    }
+
+    window.mergeDuplicateRows = function () {
+      const byPiSkuQty = new Map();
+      let mergedCount = 0;
+
+      for (const row of window.productionData) {
+        row.po = cleanPO(row.po);
+        const piKey = cleanPO(row.po).split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const qtyVal = parseNum(row.qty);
+        if (!piKey || !skuKey) continue;
+
+        const key = `${piKey}__${skuKey}__${qtyVal}`;
+        if (!byPiSkuQty.has(key)) {
+          byPiSkuQty.set(key, [row]);
+          continue;
+        }
+
+        const list = byPiSkuQty.get(key);
+        const target = list.find(existing => {
+          const exHasStuff = !!(existing.stuffing && existing.stuffing !== "-");
+          const rwHasStuff = !!(row.stuffing && row.stuffing !== "-");
+          const exDesc = String(existing.description || "").trim();
+          const rwDesc = String(row.description || "").trim();
+          const oneMissingStuff = exHasStuff !== rwHasStuff;
+          const sameDesc = exDesc.toUpperCase() === rwDesc.toUpperCase();
+          const oneShortDesc = exDesc.length < 25 || rwDesc.length < 25;
+          return oneMissingStuff || sameDesc || oneShortDesc;
+        });
+
+        if (!target) {
+          list.push(row);
+          continue;
+        }
+
+        if ((!target.stuffing || target.stuffing === "-") && row.stuffing) target.stuffing = row.stuffing;
+        if (!target.releaseDate && row.releaseDate) target.releaseDate = row.releaseDate;
+        if (!target.clientCode && row.clientCode) target.clientCode = row.clientCode;
+        if (!target.productName && row.productName) target.productName = row.productName;
+        if (!target.finishing && row.finishing) target.finishing = row.finishing;
+        if (!target.sizeL && row.sizeL) target.sizeL = row.sizeL;
+        if (!target.sizeD && row.sizeD) target.sizeD = row.sizeD;
+        if (!target.sizeH && row.sizeH) target.sizeH = row.sizeH;
+        if (!target.cbmUnit && row.cbmUnit) target.cbmUnit = row.cbmUnit;
+        if (!target.cbmTotal && row.cbmTotal) target.cbmTotal = row.cbmTotal;
+        if (String(row.description || "").length > String(target.description || "").length) target.description = row.description;
+        target.hasMetal = !!(target.hasMetal || row.hasMetal);
+        target.hasMarmer = !!(target.hasMarmer || row.hasMarmer);
+        target.hasUph = !!(target.hasUph || row.hasUph);
+        target.po = cleanPO(target.po);
+
+        row._removeDup = true;
+        mergedCount++;
+      }
+
+      if (mergedCount > 0) window.productionData = window.productionData.filter(r => !r._removeDup);
+      return mergedCount;
+    };
+
+    window.deduplicateProductionData = function () {
+      const seen = new Map();
+      let removed = 0;
+      for (const row of window.productionData) {
+        row.po = cleanPO(row.po);
+        const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const piPart = String(cleanPO(row.po) || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const descOrFin = String(row.description || row.finishing || "").trim();
+        if (!skuKey || !piPart) continue;
+        const key = getRowUniqueKey(piPart, skuKey, descOrFin);
+        if (!seen.has(key)) seen.set(key, row);
+        else { row._removeDup = true; removed++; }
+      }
+      if (removed > 0) window.productionData = window.productionData.filter(r => !r._removeDup);
+      return removed;
     };
 
     window.detectComponentsFromDesc = function (descText) {
@@ -847,58 +962,11 @@
       return "";
     }
 
-    function cleanPO(raw) {
-      return String(raw ?? "")
-        .replace(/\b20\d{2}\s*[-_/\s]*WEEK\b\s*\/?\s*/gi, "")
-        .replace(/\bWEEK\s*\d*\b\s*\/?\s*/gi, "")
-        .replace(/\b(?:PI|PO)\s*#?\s*[:\-]?\s*/gi, "")
-        .replace(/\s*\/\s*/g, " / ")
-        .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function cleanNotes(raw) { return String(raw ?? "").trim(); }
-
-    function splitSkuAndFinishing(rawSku) {
-      const s = String(rawSku ?? "").trim();
-      if (!s) return { code: "", finishing: "" };
-      const parts = s.split(/\s*(?:[-–/_]\s*|\s+)\s*/).filter(Boolean);
-      if (parts.length >= 2 && !/^\d+$/.test(parts.slice(1).join(" "))) {
-        return { code: parts[0], finishing: parts.slice(1).join(" ") };
-      }
-      return { code: s, finishing: "" };
-    }
-
-    function getRowUniqueKey(piPart, skuCode, descOrFin) {
-      const piKey = String(piPart || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-      const skuKey = String(skuCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-      const finKey = String(descOrFin || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-      return `${piKey}__${skuKey}__${finKey}`;
-    }
-
-    window.deduplicateProductionData = function () {
-      const seen = new Map();
-      let removed = 0;
-      for (const row of window.productionData) {
-        const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-        const piPart = String(cleanPO(row.po) || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
-        const descOrFin = String(row.description || row.finishing || "").trim();
-        if (!skuKey || !piPart) continue;
-        const key = getRowUniqueKey(piPart, skuKey, descOrFin);
-        if (!seen.has(key)) seen.set(key, row);
-        else { row._removeDup = true; removed++; }
-      }
-      if (removed > 0) window.productionData = window.productionData.filter(r => !r._removeDup);
-      return removed;
-    };
-
-    window.syncStuffingFromPlan = function () { return 0; };
-    function getClientDisplayLabel(row) { return row.client || "-"; }
     function autoCalculateRemaining(row) { return String(Math.max(0, parseNum(row.qty) - parseNum(row.shipped))); }
     function canEditField(field) { return !!(activePIC && activePIC.fields.includes(field)); }
     function canImportData() { return !!(activePIC && (activePIC.role === "ADMIN" || activePIC.role === "EXIM")); }
     function canDoRework() { return !!(activePIC && (activePIC.role === "QC" || activePIC.role === "ADMIN")); }
+    function isAdminUser() { return !!(activePIC && activePIC.role === "ADMIN"); }
 
     function parseStuffingDate(str) {
       const s = String(str || "").trim();
@@ -933,18 +1001,6 @@
       const prev = row.stageLog[field];
       if (!prev) row.stageLog[field] = { firstAt: now, lastAt: now, val: String(newVal) };
       else if (String(prev.val) !== String(newVal)) { prev.lastAt = now; prev.val = String(newVal); }
-    }
-
-    function formatDurationMs(ms) {
-      if (!ms || ms < 0) return "-";
-      const totalMins = Math.floor(ms / 60000);
-      if (totalMins < 1) return "< 1 mnt";
-      const days = Math.floor(totalMins / (60 * 24));
-      const hours = Math.floor((totalMins % (60 * 24)) / 60);
-      const mins = totalMins % 60;
-      if (days > 0) return `${days} hr ${hours} jam`;
-      if (hours > 0) return `${hours} jam ${mins} mnt`;
-      return `${mins} mnt`;
     }
 
     function formatDateTimeID(ts) {
@@ -1051,6 +1107,16 @@
         row.remaining = autoCalculateRemaining(row);
       }
       saveData("Baris tersimpan!");
+    };
+
+    window.deleteSingleRow = function (rowId) {
+      if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat menghapus baris."); return; }
+      const row = window.productionData.find(r => r.id === rowId);
+      if (!row) return;
+      const ok = confirm(`Hapus 1 baris ini?\n\nPO: ${row.po}\nSKU: ${row.sku}\nDeskripsi: ${row.description || "-"}`);
+      if (!ok) return;
+      window.productionData = window.productionData.filter(r => r.id !== rowId);
+      saveData(`Baris ${row.sku} berhasil dihapus.`);
     };
 
     window.openPoPreview = function (poNumber) {
@@ -1182,7 +1248,6 @@
     window.openHistoryModal = function (rowId) {
       const row = window.productionData.find(r => r.id === rowId);
       if (!row) return;
-      currentHistoryRowId = rowId;
       document.getElementById("historyModalTitle").textContent = `${row.sku} (${row.qty} pcs)`;
       document.getElementById("historyModalSub").textContent = `${row.client} • ${row.po}`;
       document.getElementById("historyModalDesc").textContent = row.description || "-";
@@ -1219,181 +1284,141 @@
       document.getElementById("excelDropZone")?.classList.remove("border-slate-900", "bg-slate-100");
       if (event.dataTransfer?.files?.length) window.handleExcelImport({ target: { files: event.dataTransfer.files, value: "" } });
     };
-window.handleExcelImport = async function (event) {
-  const files = Array.from(event.target?.files || []);
-  const dbg = document.getElementById("importDebugMsg");
-  if (!files.length) return;
-  if (typeof XLSX === "undefined") {
-    showToast("Library SheetJS (XLSX) belum termuat.");
-    return;
-  }
-  if (dbg) {
-    dbg.textContent = `Membaca ${files.length} file...`;
-    dbg.classList.remove("hidden");
-  }
 
-  let count = 0;
+    window.handleExcelImport = async function (event) {
+      const files = Array.from(event.target?.files || []);
+      const dbg = document.getElementById("importDebugMsg");
+      if (!files.length) return;
+      if (typeof XLSX === "undefined") { showToast("Library SheetJS (XLSX) belum termuat."); return; }
+      if (dbg) { dbg.textContent = `Membaca ${files.length} file...`; dbg.classList.remove("hidden"); }
 
-  for (const file of files) {
-    const data = await file.arrayBuffer();
-    const wb = XLSX.read(data, { type: "array" });
+      let count = 0;
+      for (const file of files) {
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(data, { type: "array" });
 
-    for (const sheetName of wb.SheetNames) {
-      const ws = wb.Sheets[sheetName];
-      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-      if (!matrix || !matrix.length) continue;
+        for (const sheetName of wb.SheetNames) {
+          const ws = wb.Sheets[sheetName];
+          const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+          if (!matrix || !matrix.length) continue;
 
-      // 1. Ambil metadata header kuning (CUSTOMER, WORKING ORDER, PO, RELEASE DATE, LOADING DATE)
-      let metaClient = "", metaWO = "", metaPO = "", metaRelease = "", metaLoading = "";
-      let headerIdx = -1;
+          let metaClient = "", metaWO = "", metaPO = "", metaRelease = "", metaLoading = "";
+          let headerIdx = -1;
 
-      for (let r = 0; r < Math.min(25, matrix.length); r++) {
-        const rowArr = matrix[r].map(c => String(c ?? "").trim());
-        const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+          for (let r = 0; r < Math.min(25, matrix.length); r++) {
+            const rowArr = matrix[r].map(c => String(c ?? "").trim());
+            const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
 
-        for (let c = 0; c < rowArr.length; c++) {
-          const u = rowUpper[c];
-          const next = rowArr[c + 1] ? rowArr[c + 1].replace(/^:\s*/, "").trim() : "";
-          const next2 = rowArr[c + 2] ? rowArr[c + 2].replace(/^:\s*/, "").trim() : "";
-          const val = next || next2;
+            for (let c = 0; c < rowArr.length; c++) {
+              const u = rowUpper[c];
+              const next = rowArr[c + 1] ? rowArr[c + 1].replace(/^:\s*/, "").trim() : "";
+              const next2 = rowArr[c + 2] ? rowArr[c + 2].replace(/^:\s*/, "").trim() : "";
+              const val = next || next2;
+              if (!metaClient && u === "CUSTOMER" && val) metaClient = val;
+              if (!metaWO && u === "WORKINGORDER" && val) metaWO = val;
+              if (!metaPO && u === "PO" && val) metaPO = val;
+              if (!metaRelease && u === "RELEASEDATE" && val) metaRelease = val;
+              if (!metaLoading && (u === "STARTLOADINGDATE" || u === "LOADINGDATE" || u === "STUFFINGDATE") && val) metaLoading = val;
+            }
 
-          if (!metaClient && u === "CUSTOMER" && val) metaClient = val;
-          if (!metaWO && u === "WORKINGORDER" && val) metaWO = val;
-          if (!metaPO && u === "PO" && val) metaPO = val;
-          if (!metaRelease && u === "RELEASEDATE" && val) metaRelease = val;
-          if (!metaLoading && (u === "STARTLOADINGDATE" || u === "LOADINGDATE" || u === "STUFFINGDATE") && val) {
-            metaLoading = val;
+            const hasCode = rowUpper.some(h => ["CODE", "SKU", "ITEMCODE"].includes(h));
+            const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY"].includes(h));
+            if (headerIdx === -1 && hasCode && hasQty) headerIdx = r;
+          }
+
+          if (headerIdx === -1) continue;
+
+          const hRow1 = matrix[headerIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+          const hRow2 = (matrix[headerIdx + 1] || []).map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+          const findCol = (names) => hRow1.findIndex(h => names.includes(h));
+
+          const iPI = findCol(["PI", "PINUMBER", "PINO"]);
+          const iCode = findCol(["CODE", "SKU", "ITEMCODE"]);
+          const iClientCode = hRow1.findIndex(h => h.includes("CODE") && h !== "CODE" && h !== "ITEMCODE");
+          const iProdName = hRow1.findIndex(h => h.includes("PRODUCTNAME") || h === "PRODUCT" || h === "NAME");
+          const iFin = hRow1.findIndex(h => h.includes("FINISHING") || h.includes("FABRIC") || h.includes("SPESIFICATION"));
+          const iQty = findCol(["TOTALQTY", "QTY", "QUANTITY"]);
+          const iSize = hRow1.findIndex(h => h.includes("SIZE"));
+          const iCbm = hRow1.findIndex(h => h.includes("CBM"));
+          const iKet1 = findCol(["KETERANGAN1", "KETERANGAN", "NOTES"]);
+          const iKet2 = findCol(["KETERANGAN2"]);
+
+          const iL = iSize !== -1 ? iSize : hRow2.findIndex(h => h === "L");
+          const iD = iSize !== -1 ? iSize + 1 : hRow2.findIndex(h => h === "D" || h === "W");
+          const iH = iSize !== -1 ? iSize + 2 : hRow2.findIndex(h => h === "H" || h === "P");
+          const iCbmUnit = iCbm !== -1 ? iCbm : -1;
+          const iCbmTotal = iCbm !== -1 ? iCbm + 1 : -1;
+
+          const client = normalizeClientName(metaClient) || normalizeClientName(file.name) || normalizeClientName(sheetName) || "LAINNYA";
+          const offset = CLIENT_DESC_OFFSET[client] || 3;
+
+          for (let r = headerIdx + 1; r < matrix.length; r++) {
+            const rowArr = matrix[r];
+            const joinedU = rowArr.join(" ").toUpperCase();
+            if (joinedU.includes("GRAND TOTAL") || joinedU.includes("TOTAL CBM") || joinedU.includes("CREATED BY") || joinedU.includes("APPROVED BY")) break;
+
+            const code = String(rowArr[iCode] ?? "").trim();
+            const qty = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
+            if (!code || qty <= 0) continue;
+
+            const piVal = iPI !== -1 ? cleanPO(rowArr[iPI]) : "";
+            const partPI = cleanPO(piVal || metaWO || file.name.replace(/\.(xlsx|xls|csv)$/i, ""));
+            const partPO = cleanPO(metaPO);
+            const poCombined = partPO && partPO !== partPI ? `${partPI} / ${partPO}` : partPI;
+
+            const desc = String(rowArr[iCode + offset] ?? "").trim();
+            const clientCode = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
+            const productName = iProdName !== -1 ? String(rowArr[iProdName] ?? "").trim() : "";
+            const finishing = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
+            const sizeL = iL !== -1 ? String(rowArr[iL] ?? "").trim() : "";
+            const sizeD = iD !== -1 ? String(rowArr[iD] ?? "").trim() : "";
+            const sizeH = iH !== -1 ? String(rowArr[iH] ?? "").trim() : "";
+            const cbmUnit = iCbmUnit !== -1 ? parseNum(rowArr[iCbmUnit]) : 0;
+            const cbmTotal = iCbmTotal !== -1 ? parseNum(rowArr[iCbmTotal]) : cbmUnit * qty;
+            const notes = iKet1 !== -1 ? String(rowArr[iKet1] ?? "").trim() : "";
+            const notes2 = iKet2 !== -1 ? String(rowArr[iKet2] ?? "").trim() : "";
+            const comps = window.detectComponentsFromDesc(desc);
+
+            const key = getRowUniqueKey(partPI, code, desc || finishing);
+            const existing = window.productionData.find(x => getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing) === key);
+
+            if (existing) {
+              existing.po = poCombined;
+              existing.releaseDate = metaRelease || existing.releaseDate || "";
+              existing.stuffing = metaLoading || existing.stuffing || "";
+              existing.clientCode = clientCode || existing.clientCode || "";
+              existing.productName = productName || existing.productName || "";
+              existing.finishing = finishing || existing.finishing || "";
+              existing.sizeL = sizeL || existing.sizeL || "";
+              existing.sizeD = sizeD || existing.sizeD || "";
+              existing.sizeH = sizeH || existing.sizeH || "";
+              existing.cbmUnit = cbmUnit || existing.cbmUnit || 0;
+              existing.cbmTotal = cbmTotal || existing.cbmTotal || 0;
+              existing.notes = notes || existing.notes || "";
+              existing.notes2 = notes2 || existing.notes2 || "";
+              Object.assign(existing, comps);
+            } else {
+              window.productionData.push({
+                id: "imp_" + Date.now() + "_" + r + "_" + Math.random().toString(36).slice(2, 5),
+                client, dest: "-", stuffing: metaLoading || "", releaseDate: metaRelease || "",
+                po: poCombined, sku: code, clientCode, productName, description: desc, finishing, qty,
+                sizeL, sizeD, sizeH, cbmUnit, cbmTotal,
+                metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
+                packing: "0", shipped: "0", remaining: String(qty), qcStatus: "", notes, notes2,
+                reworkLog: [], stageLog: {}, ...comps
+              });
+            }
+            count++;
           }
         }
-
-        const hasCode = rowUpper.some(h => ["CODE", "SKU", "ITEMCODE"].includes(h));
-        const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY"].includes(h));
-        if (headerIdx === -1 && hasCode && hasQty) headerIdx = r;
       }
 
-      if (headerIdx === -1) continue;
-
-      // 2. Gabungkan header baris utama + sub-header (baris bawahnya untuk L, D, H, UNIT, TOTAL)
-      const hRow1 = matrix[headerIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
-      const hRow2 = (matrix[headerIdx + 1] || []).map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
-
-      const findCol = (names) => hRow1.findIndex(h => names.includes(h));
-      const iPI = findCol(["PI", "PINUMBER", "PINO"]);
-      const iCode = findCol(["CODE", "SKU", "ITEMCODE"]);
-      const iClientCode = hRow1.findIndex(h => h.includes("CODE") && h !== "CODE" && h !== "ITEMCODE");
-      const iProdName = hRow1.findIndex(h => h.includes("PRODUCTNAME") || h === "PRODUCT" || h === "NAME");
-      const iFin = hRow1.findIndex(h => h.includes("FINISHING") || h.includes("FABRIC") || h.includes("SPESIFICATION"));
-      const iQty = findCol(["TOTALQTY", "QTY", "QUANTITY"]);
-      const iSize = hRow1.findIndex(h => h.includes("SIZE"));
-      const iCbm = hRow1.findIndex(h => h.includes("CBM"));
-      const iKet1 = findCol(["KETERANGAN1", "KETERANGAN", "NOTES"]);
-      const iKet2 = findCol(["KETERANGAN2"]);
-
-      // Sub-kolom L, D, H dan CBM UNIT / TOTAL
-      const iL = iSize !== -1 ? iSize : hRow2.findIndex(h => h === "L");
-      const iD = iSize !== -1 ? iSize + 1 : hRow2.findIndex(h => h === "D" || h === "W");
-      const iH = iSize !== -1 ? iSize + 2 : hRow2.findIndex(h => h === "H" || h === "P");
-      const iCbmUnit = iCbm !== -1 ? iCbm : -1;
-      const iCbmTotal = iCbm !== -1 ? iCbm + 1 : -1;
-
-      const client = normalizeClientName(metaClient) || normalizeClientName(file.name) || normalizeClientName(sheetName) || "LAINNYA";
-      const offset = CLIENT_DESC_OFFSET[client] || 3;
-
-      // 3. Baca setiap baris barang (lewati baris sub-header jika ada)
-      for (let r = headerIdx + 1; r < matrix.length; r++) {
-        const rowArr = matrix[r];
-        const joinedU = rowArr.join(" ").toUpperCase();
-        if (
-          joinedU.includes("GRAND TOTAL") ||
-          joinedU.includes("TOTAL CBM") ||
-          joinedU.includes("CREATED BY") ||
-          joinedU.includes("APPROVED BY")
-        ) break;
-
-        const code = String(rowArr[iCode] ?? "").trim();
-        const qty = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
-        if (!code || qty <= 0) continue;
-
-        const piVal = iPI !== -1 ? cleanPO(rowArr[iPI]) : "";
-        const partPI = cleanPO(piVal || metaWO || file.name.replace(/\.(xlsx|xls|csv)$/i, ""));
-        const partPO = cleanPO(metaPO);
-        const poCombined = partPO && partPO !== partPI ? `${partPI} / ${partPO}` : partPI;
-
-        const desc = String(rowArr[iCode + offset] ?? "").trim();
-        const clientCode = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
-        const productName = iProdName !== -1 ? String(rowArr[iProdName] ?? "").trim() : "";
-        const finishing = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
-        const sizeL = iL !== -1 ? String(rowArr[iL] ?? "").trim() : "";
-        const sizeD = iD !== -1 ? String(rowArr[iD] ?? "").trim() : "";
-        const sizeH = iH !== -1 ? String(rowArr[iH] ?? "").trim() : "";
-        const cbmUnit = iCbmUnit !== -1 ? parseNum(rowArr[iCbmUnit]) : 0;
-        const cbmTotal = iCbmTotal !== -1 ? parseNum(rowArr[iCbmTotal]) : cbmUnit * qty;
-        const notes = iKet1 !== -1 ? String(rowArr[iKet1] ?? "").trim() : "";
-        const notes2 = iKet2 !== -1 ? String(rowArr[iKet2] ?? "").trim() : "";
-        const comps = window.detectComponentsFromDesc(desc);
-
-        // Cek apakah baris dengan PI + CODE + DESC yang sama sudah ada
-        const key = getRowUniqueKey(partPI, code, desc || finishing);
-        const existing = window.productionData.find(x =>
-          getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing) === key
-        );
-
-        if (existing) {
-          existing.po = poCombined;
-          existing.releaseDate = metaRelease || existing.releaseDate || "";
-          existing.stuffing = metaLoading || existing.stuffing || "";
-          existing.clientCode = clientCode || existing.clientCode || "";
-          existing.productName = productName || existing.productName || "";
-          existing.finishing = finishing || existing.finishing || "";
-          existing.sizeL = sizeL || existing.sizeL || "";
-          existing.sizeD = sizeD || existing.sizeD || "";
-          existing.sizeH = sizeH || existing.sizeH || "";
-          existing.cbmUnit = cbmUnit || existing.cbmUnit || 0;
-          existing.cbmTotal = cbmTotal || existing.cbmTotal || 0;
-          existing.notes = notes || existing.notes || "";
-          existing.notes2 = notes2 || existing.notes2 || "";
-          Object.assign(existing, comps);
-        } else {
-          window.productionData.push({
-            id: "imp_" + Date.now() + "_" + r + "_" + Math.random().toString(36).slice(2, 5),
-            client,
-            dest: "-",
-            stuffing: metaLoading || "",
-            releaseDate: metaRelease || "",
-            po: poCombined,
-            sku: code,
-            clientCode,
-            productName,
-            description: desc,
-            finishing,
-            qty,
-            sizeL,
-            sizeD,
-            sizeH,
-            cbmUnit,
-            cbmTotal,
-            metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
-            packing: "0",
-            shipped: "0",
-            remaining: String(qty),
-            qcStatus: "",
-            notes,
-            notes2,
-            reworkLog: [],
-            stageLog: {},
-            ...comps
-          });
-        }
-        count++;
-      }
-    }
-  }
-
-  window.deduplicateProductionData();
-  if (dbg) dbg.textContent = `Selesai: ${count} baris diproses lengkap.`;
-  saveData(`Berhasil import ${count} baris lengkap.`);
-  window.switchTab("po");
-};
+      window.mergeDuplicateRows();
+      window.deduplicateProductionData();
+      if (dbg) dbg.textContent = `Selesai: ${count} baris diproses lengkap.`;
+      saveData(`Berhasil import ${count} baris lengkap.`);
+      window.switchTab("po");
+    };
 
     window.exportToExcel = function () {
       if (typeof XLSX === "undefined") return;
@@ -1434,9 +1459,7 @@ window.handleExcelImport = async function (event) {
       const dim = new Date(calViewYear, calViewMonth + 1, 0).getDate();
       let html = "";
       for (let i = 0; i < fd; i++) html += `<span></span>`;
-      for (let d = 1; d <= dim; d++) {
-        html += `<button type="button" onclick="onCalDayClick(${calViewYear},${calViewMonth},${d})" class="py-1.5 w-8 h-8 mx-auto rounded-full hover:bg-slate-800">${d}</button>`;
-      }
+      for (let d = 1; d <= dim; d++) html += `<button type="button" onclick="onCalDayClick(${calViewYear},${calViewMonth},${d})" class="py-1.5 w-8 h-8 mx-auto rounded-full hover:bg-slate-800">${d}</button>`;
       grid.innerHTML = html;
     }
 
@@ -1486,9 +1509,17 @@ window.handleExcelImport = async function (event) {
       document.getElementById("picBadgeText").textContent = "Mode Lihat Saja";
       window.closeLoginModal(); if (activeTab === "import") window.switchTab("po"); window.renderAll();
     };
-    window.openResetModal = function () { const m = document.getElementById("resetModal"); m.classList.remove("hidden"); m.classList.add("flex"); };
+
+    window.openResetModal = function () {
+      if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat melakukan Full Reset."); return; }
+      const m = document.getElementById("resetModal"); m.classList.remove("hidden"); m.classList.add("flex");
+    };
     window.closeResetModal = function () { const m = document.getElementById("resetModal"); m.classList.add("hidden"); m.classList.remove("flex"); };
-    window.confirmReset = function () { window.productionData = []; window.closeResetModal(); saveData("Data direset"); };
+    window.confirmReset = function () {
+      if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat melakukan Full Reset."); window.closeResetModal(); return; }
+      window.productionData = []; window.stuffingMap = {}; window.destMap = {}; window.poMap = {};
+      window.closeResetModal(); saveData("Full Reset selesai. Semua data telah dikosongkan.");
+    };
 
     window.renderAll = function () {
       document.getElementById("clientFilters").innerHTML = CLIENTS.map(c =>
@@ -1505,7 +1536,9 @@ window.handleExcelImport = async function (event) {
 
       const tbody = document.getElementById("poTableBody");
       const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"];
+      const adminMode = isAdminUser();
       let html = "", lastGroup = "";
+
       filtered.forEach(row => {
         const gKey = getMonthLabel(row.stuffing);
         if (gKey !== lastGroup) { lastGroup = gKey; html += `<tr class="bg-slate-100"><td colspan="17" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`; }
@@ -1517,6 +1550,9 @@ window.handleExcelImport = async function (event) {
           row.hasUph ? `<span class="px-1 rounded bg-purple-100 text-purple-800 text-[9px] font-bold">U</span>` : ""
         ].filter(Boolean).join(" ");
         const reworkHtml = (row.reworkLog || []).map(l => `<div class="text-[10px] text-rose-600 font-semibold">• [REWORK] ${escapeHtml(l)}</div>`).join("");
+        const deleteRowBtn = adminMode
+          ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Hapus baris ini saja (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-semibold transition">Hapus Baris</button>`
+          : "";
 
         html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
           <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:min-w-[135px]">${escapeHtml(row.client)}</td>
@@ -1524,7 +1560,7 @@ window.handleExcelImport = async function (event) {
             ${canEditField("stuffing") ? `<button onclick="openEditDateModal('${row.id}')" class="w-24 px-2 py-1 rounded-lg border border-blue-300 bg-white text-[10px] font-bold">${escapeHtml(row.stuffing || "Isi")}</button>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-[10px] font-bold">${escapeHtml(row.stuffing || "-")}</span>`}
           </td>
           <td class="px-2 py-1.5 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:min-w-[175px]">
-            <button onclick="openPoPreview('${escapeAttr(row.po)}')" class="font-semibold text-blue-700 hover:underline text-left">${escapeHtml(row.po || "-")}</button>
+            <button onclick="openPoPreview('${escapeAttr(row.po)}')" class="font-semibold text-blue-700 hover:underline text-left">${escapeHtml(cleanPO(row.po) || "-")}</button>
           </td>
           <td class="px-3 py-2 font-bold whitespace-nowrap md:sticky md:left-[420px] md:z-10 md:bg-white md:min-w-[120px]">
             <button onclick="openHistoryModal('${row.id}')" class="hover:text-blue-700 hover:underline block">${escapeHtml(row.sku)}</button>
@@ -1549,7 +1585,7 @@ window.handleExcelImport = async function (event) {
             </select>
             ${canDoRework() ? `<button onclick="openReworkModal('${row.id}')" class="px-1.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">↩</button>` : ""}
           </td>
-          <td class="px-2 py-1.5"><input type="text" value="${escapeAttr(row.notes || "")}" ${canEditField("notes") ? "" : "disabled"} onchange="updateField('${row.id}','notes',this.value)" class="w-full px-2 py-1 rounded-lg border text-xs" />${reworkHtml}</td>
+          <td class="px-2 py-1.5"><input type="text" value="${escapeAttr(row.notes || "")}" ${canEditField("notes") ? "" : "disabled"} onchange="updateField('${row.id}','notes',this.value)" class="w-full px-2 py-1 rounded-lg border text-xs" />${reworkHtml}${deleteRowBtn}</td>
         </tr>`;
       });
       tbody.innerHTML = html || `<tr><td colspan="17" class="text-center py-8 text-slate-400">Tidak ada data.</td></tr>`;
@@ -1564,8 +1600,8 @@ window.handleExcelImport = async function (event) {
         `<tr><td class="px-3 py-2 font-bold">${escapeHtml(i.sku)}</td><td class="px-3 py-2 text-center font-bold">${i.qty}</td><td class="px-3 py-2 text-center bg-emerald-50 font-bold">${i.pack}</td><td class="px-3 py-2 text-center bg-blue-50 font-bold">${i.ship}</td><td class="px-3 py-2 text-center bg-amber-50 font-bold">${i.rem}</td></tr>`
       ).join("") || `<tr><td colspan="5" class="text-center py-8 text-slate-400">Belum ada data.</td></tr>`;
 
-      document.getElementById("resetBtn")?.classList.toggle("hidden", !(activePIC && activePIC.role === "ADMIN"));
-      document.getElementById("resetBtn")?.classList.toggle("flex", !!(activePIC && activePIC.role === "ADMIN"));
+      document.getElementById("resetBtn")?.classList.toggle("hidden", !adminMode);
+      document.getElementById("resetBtn")?.classList.toggle("flex", adminMode);
       document.getElementById("tab-import")?.classList.toggle("hidden", !canImportData());
       if (typeof lucide !== "undefined") lucide.createIcons();
     };
@@ -1576,9 +1612,14 @@ window.handleExcelImport = async function (event) {
         activePIC = PIC_CONFIG[savedPin];
         document.getElementById("picBadgeText").textContent = activePIC.label;
       }
-      window.productionData.forEach(r => window.clampStagesToQty(r));
+      window.productionData.forEach(r => {
+        r.po = cleanPO(r.po);
+        window.clampStagesToQty(r);
+      });
+      const merged = window.mergeDuplicateRows();
       window.deduplicateProductionData();
-      window.renderAll();
+      if (merged > 0) saveData(`Otomatis menggabungkan ${merged} baris dobel.`);
+      else window.renderAll();
     });
   </script>
 </body>
