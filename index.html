@@ -1395,7 +1395,8 @@
             const partPO = client === "2XL" ? "" : cleanPO(metaPO);
             const poCombined = partPO && partPO !== partPI ? `${partPI} / ${partPO}` : partPI;
 
-            const desc = String(rowArr[iCode + offset] ?? "").trim();
+            const iDescCol = hRow1.findIndex(h => h.includes("DESC"));
+            const desc = String((iDescCol !== -1 ? rowArr[iDescCol] : rowArr[iCode + offset]) ?? "").trim();
             const clientCode = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
             const productName = iProdName !== -1 ? String(rowArr[iProdName] ?? "").trim() : "";
             const finishing = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
@@ -1408,9 +1409,9 @@
             const notes2 = iKet2 !== -1 ? String(rowArr[iKet2] ?? "").trim() : "";
             const comps = window.detectComponentsFromDesc(desc);
 
-            const key = getRowUniqueKey(partPI, code, desc || finishing);
-            const existing = window.productionData.find(x => getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing) === key);
-
+            const key = `${getRowUniqueKey(partPI, code, desc || finishing)}__${qty}`;
+            const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing)}__${parseNum(x.qty)}` === key);
+            
             if (existing) {
               existing.po = poCombined;
               existing.releaseDate = metaRelease || existing.releaseDate || "";
