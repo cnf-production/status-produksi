@@ -1337,6 +1337,7 @@
               if (!metaClient && u === "CUSTOMER" && val) metaClient = val;
               if (!metaWO && u === "WORKINGORDER" && val) metaWO = val;
               if (!metaPO && u === "PO" && val) metaPO = val;
+              if (!metaPO && /^#\d+/.test(rowArr[c])) metaPO = rowArr[c];
               if (!metaRelease && u === "RELEASEDATE" && val) metaRelease = val;
               if (!metaLoading && (u === "STARTLOADINGDATE" || u === "LOADINGDATE" || u === "STUFFINGDATE") && val) {
                 if (/^\d{5}$/.test(val)) {
