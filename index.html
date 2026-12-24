@@ -777,7 +777,6 @@
       return String(raw ?? "")
         .replace(/\b20\d{2}\s*[-_/\s]*WEEK\b\s*\/?\s*/gi, "")
         .replace(/\bWEEK\s*\d*\b\s*\/?\s*/gi, "")
-        // Hapus awalan PI / PO meskipun menempel langsung dengan angka (PI01260206 -> 01260206)
         .replace(/(^|[\s\/])(?:PI|PO)\s*#?\s*[:\-]?\s*(?=\d)/gi, "$1")
         .replace(/\s*\/\s*/g, " / ")
         .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
@@ -1087,68 +1086,68 @@
       saveData("Tersimpan");
     };
 
-window.revertUnsavedCell = function (id, field, inputEl) {
-  // Beri jeda sebentar (200ms) agar klik pada tombol ✓ sempat dieksekusi lebih dulu
-  setTimeout(() => {
-    const row = window.productionData.find(r => r.id === id);
-    if (!row || !inputEl) return;
-    // Kembalikan nilai di kotak input ke nilai terakhir yang benar-benar tersimpan
-    inputEl.value = row[field] ?? "0";
-  }, 200);
-};
+    window.revertUnsavedCell = function (id, field, inputEl) {
+      // Beri jeda sebentar (200ms) agar klik pada tombol ✓ sempat dieksekusi lebih dulu
+      setTimeout(() => {
+        const row = window.productionData.find(r => r.id === id);
+        if (!row || !inputEl) return;
+        // Kembalikan nilai di kotak input ke nilai terakhir yang benar-benar tersimpan
+        inputEl.value = row[field] ?? "0";
+      }, 200);
+    };
 
-window.saveCellNow = function (id, field, elOrBtn) {
-  const row = window.productionData.find(r => r.id === id);
-  if (!row) return;
+    window.saveCellNow = function (id, field, elOrBtn) {
+      const row = window.productionData.find(r => r.id === id);
+      if (!row) return;
 
-  // Cari elemen <input> yang berada tepat di satu wadah dengan tombol ✓
-  const container = elOrBtn?.closest("div");
-  const inputEl = container ? container.querySelector(`input[data-field="${field}"]`) : null;
-  if (!inputEl || inputEl.disabled) return;
+      // Cari elemen <input> yang berada tepat di satu wadah dengan tombol ✓
+      const container = elOrBtn?.closest("div");
+      const inputEl = container ? container.querySelector(`input[data-field="${field}"]`) : null;
+      if (!inputEl || inputEl.disabled) return;
 
-  const maxQty = parseNum(row.qty);
-  const cleaned = String(inputEl.value ?? "").replace(/[^0-9]/g, "");
-  let newNum = cleaned === "" ? 0 : parseInt(cleaned, 10);
+      const maxQty = parseNum(row.qty);
+      const cleaned = String(inputEl.value ?? "").replace(/[^0-9]/g, "");
+      let newNum = cleaned === "" ? 0 : parseInt(cleaned, 10);
 
-  if (maxQty > 0 && newNum > maxQty) {
-    newNum = maxQty;
-    showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
-  }
+      if (maxQty > 0 && newNum > maxQty) {
+        newNum = maxQty;
+        showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
+      }
 
-  const prevNum = parseNum(row[field]);
-  const delta = newNum - prevNum;
-  row[field] = String(newNum);
+      const prevNum = parseNum(row[field]);
+      const delta = newNum - prevNum;
+      row[field] = String(newNum);
 
-  if (delta > 0) deductFromPreviousStages(row, field, delta);
-  if (field === "shipped" || field === "qty") row.remaining = autoCalculateRemaining(row);
+      if (delta > 0) deductFromPreviousStages(row, field, delta);
+      if (field === "shipped" || field === "qty") row.remaining = autoCalculateRemaining(row);
 
-  recordStageTimestamp(row, field, row[field]);
-  saveData(`${STAGE_LABELS[field] || field.toUpperCase()} disimpan: ${newNum} pcs`);
-};
+      recordStageTimestamp(row, field, row[field]);
+      saveData(`${STAGE_LABELS[field] || field.toUpperCase()} disimpan: ${newNum} pcs`);
+    };
 
     window.deleteSingleRow = function (rowId) {
-   if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat reset angka baris."); return; }
-  const row = window.productionData.find(r => r.id === rowId);
-  if (!row) return;
-  const ok = confirm(`Kosongkan semua angka progres untuk baris ini?\n\nPO: ${row.po}\nSKU: ${row.sku}`);
-  if (!ok) return;
+      if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat reset angka baris."); return; }
+      const row = window.productionData.find(r => r.id === rowId);
+      if (!row) return;
+      const ok = confirm(`Kosongkan semua angka progres untuk baris ini?\n\nPO: ${row.po}\nSKU: ${row.sku}`);
+      if (!ok) return;
 
-  row.metal = "0";
-  row.marmer = "0";
-  row.manuf = "0";
-  row.s1 = "0";
-  row.s2f = "0";
-  row.acc = "0";
-  row.uph = "0";
-  row.packing = "0";
-  row.shipped = "0";
-  row.remaining = String(parseNum(row.qty));
-  row.qcStatus = "";
-  row.reworkLog = [];
-  row.stageLog = {};
+      row.metal = "0";
+      row.marmer = "0";
+      row.manuf = "0";
+      row.s1 = "0";
+      row.s2f = "0";
+      row.acc = "0";
+      row.uph = "0";
+      row.packing = "0";
+      row.shipped = "0";
+      row.remaining = String(parseNum(row.qty));
+      row.qcStatus = "";
+      row.reworkLog = [];
+      row.stageLog = {};
 
-  saveData(`Angka progres ${row.sku} berhasil dikosongkan ke 0.`);
-};
+      saveData(`Angka progres ${row.sku} berhasil dikosongkan ke 0.`);
+    };
 
     window.openPoPreview = function (poNumber) {
       const targetPo = cleanPO(poNumber);
@@ -1582,9 +1581,8 @@ window.saveCellNow = function (id, field, elOrBtn) {
         ].filter(Boolean).join(" ");
         const reworkHtml = (row.reworkLog || []).map(l => `<div class="text-[10px] text-rose-600 font-semibold">• [REWORK] ${escapeHtml(l)}</div>`).join("");
         const deleteRowBtn = adminMode
-          const deleteRowBtn = adminMode
-  ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Kosongkan angka progres baris ini (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-semibold transition">Reset Angka</button>`
-  : "";
+          ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Kosongkan angka progres baris ini (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-semibold transition">Reset Angka</button>`
+          : "";
 
         html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
           <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:min-w-[135px]">${escapeHtml(row.client)}</td>
@@ -1599,7 +1597,7 @@ window.saveCellNow = function (id, field, elOrBtn) {
             <div class="mt-0.5 flex gap-1">${badges}</div>
           </td>
           <td class="px-2 py-2 text-center font-extrabold bg-slate-50 md:sticky md:left-[540px] md:z-10 md:min-w-[64px] md:border-r">${row.qty}</td>
-         ${stageFields.map(f => {
+          ${stageFields.map(f => {
             const isCompMissing =
               (f === "metal" && !row.hasMetal) ||
               (f === "marmer" && !row.hasMarmer) ||
@@ -1632,31 +1630,28 @@ window.saveCellNow = function (id, field, elOrBtn) {
               </div>
             </td>`;
           }).join("")}
-         <!-- PACKING -->
-<td class="px-2 py-2 text-center bg-emerald-50">
-  <div class="inline-flex items-center gap-1">
-    <input type="text" data-field="packing" value="${row.packing ?? "0"}" ${canEditField("packing") ? "" : "disabled"}
-           oninput="enforceMaxQty(this,${maxQty})"
-           onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','packing',this); }"
-           onblur="revertUnsavedCell('${row.id}','packing',this)"
-           class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("packing") ? "border-emerald-300 bg-white" : "border-transparent bg-transparent text-emerald-800"}" />
-    ${canEditField("packing") ? `<button type="button" onclick="saveCellNow('${row.id}','packing',this)" title="Simpan PACKING" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
-  </div>
-</td>
-
-<!-- LOADED (shipped) -->
-<td class="px-1.5 py-1.5 text-center bg-blue-50/60">
-  <div class="inline-flex items-center gap-1">
-    <input type="text" data-field="shipped" value="${row.shipped ?? "0"}" ${canEditField("shipped") ? "" : "disabled"}
-           oninput="enforceMaxQty(this,${maxQty})"
-           onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','shipped',this); }"
-           onblur="revertUnsavedCell('${row.id}','shipped',this)"
-           class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("shipped") ? "border-blue-300 bg-white" : "border-transparent bg-transparent text-blue-700"}" />
-    ${canEditField("shipped") ? `<button type="button" onclick="saveCellNow('${row.id}','shipped',this)" title="Simpan LOADED" class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold">✓</button>` : ""}
-  </div>
-</td>
-          <td class="px-2 py-2 text-center bg-emerald-50"><div class="inline-flex items-center gap-1"><input type="text" data-field="packing" value="${row.packing ?? "0"}" ${canEditField("packing") ? "" : "disabled"} oninput="enforceMaxQty(this,${maxQty})" onchange="updateField('${row.id}','packing',this.value)" class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("packing") ? "border-emerald-300 bg-white" : "border-transparent bg-transparent text-emerald-800"}" />${canEditField("packing") ? `<button onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">✓</button>` : ""}</div></td>
-          <td class="px-1.5 py-1.5 text-center bg-blue-50/60"><div class="inline-flex items-center gap-1"><input type="text" data-field="shipped" value="${row.shipped ?? "0"}" ${canEditField("shipped") ? "" : "disabled"} oninput="enforceMaxQty(this,${maxQty})" onchange="updateField('${row.id}','shipped',this.value)" class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("shipped") ? "border-blue-300 bg-white" : "border-transparent bg-transparent text-blue-700"}" />${canEditField("shipped") ? `<button onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">✓</button>` : ""}</div></td>
+          <!-- PACKING -->
+          <td class="px-2 py-2 text-center bg-emerald-50">
+            <div class="inline-flex items-center gap-1">
+              <input type="text" data-field="packing" value="${row.packing ?? "0"}" ${canEditField("packing") ? "" : "disabled"}
+                     oninput="enforceMaxQty(this,${maxQty})"
+                     onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','packing',this); }"
+                     onblur="revertUnsavedCell('${row.id}','packing',this)"
+                     class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("packing") ? "border-emerald-300 bg-white" : "border-transparent bg-transparent text-emerald-800"}" />
+              ${canEditField("packing") ? `<button type="button" onclick="saveCellNow('${row.id}','packing',this)" title="Simpan PACKING" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
+            </div>
+          </td>
+          <!-- LOADED (shipped) -->
+          <td class="px-1.5 py-1.5 text-center bg-blue-50/60">
+            <div class="inline-flex items-center gap-1">
+              <input type="text" data-field="shipped" value="${row.shipped ?? "0"}" ${canEditField("shipped") ? "" : "disabled"}
+                     oninput="enforceMaxQty(this,${maxQty})"
+                     onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','shipped',this); }"
+                     onblur="revertUnsavedCell('${row.id}','shipped',this)"
+                     class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("shipped") ? "border-blue-300 bg-white" : "border-transparent bg-transparent text-blue-700"}" />
+              ${canEditField("shipped") ? `<button type="button" onclick="saveCellNow('${row.id}','shipped',this)" title="Simpan LOADED" class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold">✓</button>` : ""}
+            </div>
+          </td>
           <td class="px-2 py-2 text-center font-extrabold ${parseNum(rem) <= 0 ? "bg-emerald-100 text-emerald-800" : "bg-amber-50 text-amber-800"}">${rem}</td>
           <td class="px-1.5 py-1.5 text-center bg-purple-50/40 whitespace-nowrap">
             <select ${canEditField("qcStatus") ? "" : "disabled"} onchange="updateField('${row.id}','qcStatus',this.value)" class="px-1.5 py-1 rounded-lg border text-[10px] font-bold">
