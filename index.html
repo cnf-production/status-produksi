@@ -3,10 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CNF Production — Status Produksi</title>
+  <title>CNF Production — Status Produksi &amp; WIP Monitoring</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS (xlsx) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- Google Fonts: Inter -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -74,6 +78,15 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- BANNER INFO -->
+    <div class="bg-slate-900 text-slate-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded-md bg-emerald-400 text-slate-950 font-extrabold text-[10px]">AUTO-CLAMP AKTIF</span>
+        <span>Login <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300 font-bold">admin123</code> (ADMIN) atau <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300 font-bold">8888</code> (QC). Data lama seperti <strong>KOMPAS367</strong> (222 / 22 &rarr; <strong>18</strong>) otomatis dirapikan oleh <code>clampStagesToQty</code> &amp; input ditahan langsung oleh <code>enforceMaxQty</code>.</span>
+      </div>
+      <span class="text-[11px] text-slate-400">Klik PI/PO untuk Preview WO &bull; Klik SKU untuk Riwayat Waktu</span>
+    </div>
 
     <!-- KPI CARDS -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -206,7 +219,7 @@
                  class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
-        <!-- Tabel PO (Sticky Header + Scrollbar Horizontal selalu kelihatan) -->
+        <!-- Tabel PO (Sticky Header + Sticky Columns) -->
         <div class="table-scroll overflow-auto max-h-[68vh] rounded-xl border border-slate-200">
           <table class="w-full text-xs text-left border-collapse min-w-[1320px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px] sticky top-0 z-20">
@@ -236,7 +249,7 @@
                   <span class="inline-flex items-center justify-center gap-1">PENDING <span id="iconPending" class="text-xs font-extrabold opacity-90">↕</span></span>
                 </th>
                 <th class="px-2 py-3 font-semibold text-center min-w-[132px] bg-purple-900">QC STATUS</th>
-                <th class="px-3 py-3 font-semibold min-w-[180px]">Keterangan &amp; Log</th>
+                <th class="px-3 py-3 font-semibold min-w-[200px]">Keterangan &amp; Log</th>
               </tr>
             </thead>
             <tbody id="poTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -267,15 +280,13 @@
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p class="font-bold text-slate-900">Analisis Waktu Tunggu &amp; WIP Per Divisi</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">Waktu tercatat otomatis sejak PIC pertama kali mengupdate angka di divisi tersebut. Klik baris SKU di tabel utama atau di bawah untuk melihat riwayat jam/tanggalnya.</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Waktu tercatat otomatis sejak PIC pertama kali mengupdate angka di divisi tersebut. Klik baris SKU untuk melihat riwayat jam/tanggalnya.</p>
           </div>
           <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold text-[11px]">Merah = Paling Lama</span>
         </div>
 
-        <!-- Ringkasan Rata-rata Durasi per Divisi -->
         <div id="durationSummaryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
 
-        <!-- Tabel Detail Durasi per Baris -->
         <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-xs text-left border-collapse min-w-[780px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
@@ -294,7 +305,7 @@
         </div>
       </div>
 
-      <!-- PANEL 3: TAMBAH DATA / IMPORT PO -->
+      <!-- PANEL 3: TAMBAH DATA / IMPORT PO (ADMIN & EXIM) -->
       <div id="panel-import" class="p-4 hidden space-y-5">
         <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50 hover:border-slate-500 transition">
           <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleExcelImport(event)" />
@@ -304,9 +315,19 @@
             </div>
             <p class="text-sm font-bold text-slate-900">Klik untuk pilih file .xlsx / .csv (bisa banyak file sekaligus)</p>
             <p class="text-xs text-slate-500 max-w-lg">
-              Mendukung file <b>CONTAINER PLANNING</b> (NOTIFY PARTY, PI NUMBER, STUFFING DATE), tabel <b>Working Order / PO / SKU</b>, dan seluruh tab/sheet sekaligus dengan pemetaan <b>CLIENT_DESC_OFFSET</b>.
+              Mendukung file <b>CONTAINER PLANNING</b> (NOTIFY PARTY, PI NUMBER, STUFFING DATE), tabel <b>Working Order / PO / SKU</b>, dan pemetaan <b>CLIENT_DESC_OFFSET</b> (AN STUDIO / BARKER +2, 2XL / LAMAISON / PATINA / PHILLIPS SCOTT / SAPSA BEDDING +3, SUNPAN +4).
             </p>
           </label>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-slate-900">Pulihkan Data Contoh</p>
+            <p class="text-[11px] text-slate-500">Muat ulang baris contoh (2XL KOMPAS367 QTY 18, TAURUS345, SUNPAN, PHILLIPS SCOTT, PATINA, LAMAISON, BARKER).</p>
+          </div>
+          <button onclick="restoreDemoData()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Muat Ulang Data Contoh
+          </button>
         </div>
       </div>
 
@@ -314,8 +335,8 @@
   </main>
 
   <!-- MODAL LOGIN PIC -->
-  <div id="loginModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+  <div id="loginModal" onclick="if(event.target===this) closeLoginModal()" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold">Login PIN PIC</h3>
         <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -328,12 +349,23 @@
         <button onclick="submitLogin()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Masuk</button>
         <button onclick="logoutPIC()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Kunci Lagi</button>
       </div>
+      <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
+        <div><span class="font-bold text-slate-900">1111</span> MANUF</div>
+        <div><span class="font-bold text-slate-900">2222</span> S1</div>
+        <div><span class="font-bold text-slate-900">3333</span> S2/F</div>
+        <div><span class="font-bold text-slate-900">4444</span> METAL &amp; MARBLE</div>
+        <div><span class="font-bold text-slate-900">5555</span> ACC &amp; PACKING</div>
+        <div><span class="font-bold text-slate-900">6666</span> UPH</div>
+        <div><span class="font-bold text-slate-900">7777</span> EXIM</div>
+        <div><span class="font-bold text-slate-900">8888</span> QC</div>
+        <div class="col-span-2"><span class="font-bold text-indigo-700">admin123</span> ADMIN (Akses Penuh)</div>
+      </div>
     </div>
   </div>
 
   <!-- MODAL KONFIRMASI RESET -->
-  <div id="resetModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+  <div id="resetModal" onclick="if(event.target===this) closeResetModal()" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <h3 class="text-base font-bold text-slate-900">Reset Semua Data?</h3>
       <p class="text-xs text-slate-600">Tindakan ini akan mengosongkan seluruh data di tabel (termasuk data tersimpan di cloud). Pastikan Anda sudah Ekspor Excel jika diperlukan.</p>
       <div class="flex gap-2 justify-end">
@@ -343,7 +375,7 @@
     </div>
   </div>
 
-  <!-- MODAL EDIT TANGGAL STUFFING (POPUP KALENDER) -->
+  <!-- MODAL EDIT TANGGAL STUFFING -->
   <div id="editDateModal" onclick="if(event.target===this) closeEditDateModal()"
        class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
     <div onclick="event.stopPropagation()"
@@ -361,9 +393,9 @@
         <span id="editCalMonthYear" class="text-sm font-bold text-white">December 2026</span>
         <div class="flex items-center gap-1">
           <button type="button" onclick="changeEditCalMonth(-1)"
-                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan sebelumnya">▲</button>
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs">▲</button>
           <button type="button" onclick="changeEditCalMonth(1)"
-                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan berikutnya">▼</button>
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs">▼</button>
         </div>
       </div>
 
@@ -401,7 +433,6 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <!-- Keterangan Deskripsi -->
       <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Deskripsi</p>
         <p id="historyModalDesc" class="text-xs font-semibold text-slate-800 leading-relaxed">-</p>
@@ -595,6 +626,8 @@
             if (!cloudReady || isRemoteUpdate) return;
             try {
               setCloudStatus("Menyimpan...", "bg-blue-400 animate-pulse");
+              // Auto-clamp before writing to Firestore
+              if (typeof window.clampAllRows === "function") window.clampAllRows();
               await setDoc(stateDocRef, {
                 productionData: JSON.stringify(window.productionData || []),
                 stuffingMap: JSON.stringify(window.stuffingMap || {}),
@@ -616,12 +649,19 @@
               const d = snap.data();
               isRemoteUpdate = true;
               try {
-                if (d.productionData) window.productionData = JSON.parse(d.productionData);
+                if (d.productionData) {
+                  const parsed = JSON.parse(d.productionData);
+                  if (Array.isArray(parsed) && parsed.length > 0) {
+                    window.productionData = parsed;
+                  }
+                }
                 if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
                 if (d.destMap) window.destMap = JSON.parse(d.destMap);
                 if (d.poMap) window.poMap = JSON.parse(d.poMap);
                 if (typeof window.syncStuffingFromPlan === "function") window.syncStuffingFromPlan();
                 if (typeof window.deduplicateProductionData === "function") window.deduplicateProductionData();
+                // Auto-clamp legacy values from Firestore (e.g., 222 or 22 -> 18)
+                if (typeof window.clampAllRows === "function") window.clampAllRows();
                 if (typeof window.renderAll === "function") window.renderAll();
                 setCloudStatus("Real-Time Aktif", "bg-emerald-400");
               } catch (err) {
@@ -634,7 +674,7 @@
               if (err && err.code === "permission-denied") {
                 setCloudStatus("Izin Firestore Ditolak", "bg-rose-500");
                 if (typeof showToast === "function") {
-                  showToast("Buka Firebase Firestore → tab Rules → ubah ke allow read, write: if true; lalu Publish.");
+                  showToast("Mode Lokal aktif (izin Firestore dibatasi).");
                 }
               } else {
                 setCloudStatus("Koneksi Terputus", "bg-rose-500");
@@ -682,22 +722,264 @@
       "8888": { role: "QC", label: "PIC: QC", fields: ["qcStatus", "notes"] }
     };
 
-    const INITIAL_DATA = [];
+    // Sample data preloaded for immediate preview (includes legacy KOMPAS367 with metal:222 & manuf:22 to demonstrate auto-clamping to QTY 18)
+    const INITIAL_DATA = [
+      {
+        id: "demo-kompas367",
+        client: "2XL",
+        dest: "-",
+        stuffing: "24-Dec-25",
+        po: "101250406",
+        sku: "KOMPAS367",
+        finishing: "NATURAL",
+        description: "Solid Oak Sideboard 180cm Matte Finish",
+        qty: 18,
+        metal: "222", // Will be auto-clamped to 18 by clampStagesToQty
+        marmer: "0",
+        manuf: "22",  // Will be auto-clamped to 18 by clampStagesToQty
+        s1: "0",
+        s2f: "0",
+        acc: "15",
+        uph: "0",
+        packing: "0",
+        shipped: "0",
+        remaining: "18",
+        qcStatus: "WAIT QC",
+        notes: "Uji auto-clamp: nilai awal 222 & 22 otomatis disesuaikan ke QTY 18",
+        reworkLog: [],
+        stageLog: {
+          metal: { firstAt: Date.now() - 86400000 * 3, lastAt: Date.now() - 86400000 * 2, val: "18" },
+          manuf: { firstAt: Date.now() - 86400000 * 2, lastAt: Date.now() - 86400000, val: "18" }
+        }
+      },
+      {
+        id: "demo-taurus345",
+        client: "2XL",
+        dest: "-",
+        stuffing: "24-Dec-25",
+        po: "101250406",
+        sku: "TAURUS345",
+        finishing: "WALNUT",
+        description: "Walnut Dining Table 220cm Black Legs",
+        qty: 30,
+        metal: "0",
+        marmer: "0",
+        manuf: "30",
+        s1: "0",
+        s2f: "0",
+        acc: "0",
+        uph: "0",
+        packing: "0",
+        shipped: "0",
+        remaining: "30",
+        qcStatus: "",
+        notes: "",
+        reworkLog: [],
+        stageLog: {}
+      },
+      {
+        id: "demo-sunpan-1",
+        client: "SUNPAN",
+        dest: "TORONTO",
+        stuffing: "10-Jan-26",
+        po: "PI12126001 / PO8821",
+        sku: "SPN-8821",
+        finishing: "SMOKED OAK",
+        description: "Smoked Oak Console Table 160cm",
+        qty: 20,
+        metal: "8",
+        marmer: "0",
+        manuf: "10",
+        s1: "4",
+        s2f: "2",
+        acc: "0",
+        uph: "0",
+        packing: "4",
+        shipped: "0",
+        remaining: "20",
+        qcStatus: "APPROVED",
+        notes: "Siap QC tahap akhir",
+        reworkLog: [],
+        stageLog: {}
+      },
+      {
+        id: "demo-ps-1",
+        client: "PHILLIPS SCOTT",
+        dest: "-",
+        stuffing: "15-Jan-26",
+        po: "PI1326009 / PO440",
+        sku: "PS-440",
+        finishing: "COGNAC",
+        description: "Velvet Lounge Chair Cognac Leather",
+        qty: 12,
+        metal: "0",
+        marmer: "0",
+        manuf: "0",
+        s1: "0",
+        s2f: "2",
+        acc: "2",
+        uph: "2",
+        packing: "4",
+        shipped: "2",
+        remaining: "10",
+        qcStatus: "WAIT QC",
+        notes: "",
+        reworkLog: [],
+        stageLog: {}
+      },
+      {
+        id: "demo-patina-1",
+        client: "PATINA",
+        dest: "-",
+        stuffing: "20-Jan-26",
+        po: "PI10126012",
+        sku: "PTN-204",
+        finishing: "ANTIQUE",
+        description: "Antique Teak Cabinet 2 Doors",
+        qty: 10,
+        metal: "0",
+        marmer: "4",
+        manuf: "6",
+        s1: "0",
+        s2f: "0",
+        acc: "0",
+        uph: "0",
+        packing: "0",
+        shipped: "0",
+        remaining: "10",
+        qcStatus: "",
+        notes: "",
+        reworkLog: [],
+        stageLog: {}
+      },
+      {
+        id: "demo-lamaison-1",
+        client: "LAMAISON",
+        dest: "-",
+        stuffing: "22-Jan-26",
+        po: "PI10026005",
+        sku: "LM-550",
+        finishing: "WHITE WASH",
+        description: "Bedside Table White Wash Mahogany",
+        qty: 24,
+        metal: "0",
+        marmer: "0",
+        manuf: "12",
+        s1: "6",
+        s2f: "6",
+        acc: "0",
+        uph: "0",
+        packing: "0",
+        shipped: "0",
+        remaining: "24",
+        qcStatus: "",
+        notes: "",
+        reworkLog: [],
+        stageLog: {}
+      },
+      {
+        id: "demo-barker-1",
+        client: "BARKER",
+        dest: "-",
+        stuffing: "28-Jan-26",
+        po: "PI12426003",
+        sku: "BRK-910",
+        finishing: "BLACK MATTE",
+        description: "Coffee Table Round Marble Top",
+        qty: 15,
+        metal: "5",
+        marmer: "5",
+        manuf: "0",
+        s1: "0",
+        s2f: "0",
+        acc: "0",
+        uph: "0",
+        packing: "5",
+        shipped: "0",
+        remaining: "15",
+        qcStatus: "WAIT QC",
+        notes: "",
+        reworkLog: [],
+        stageLog: {}
+      }
+    ];
+
+    function parseNum(v) {
+      const n = parseFloat(String(v ?? "").replace(/,/g, ""));
+      return isNaN(n) ? 0 : n;
+    }
+
+    // =========================================================================
+    // VALIDASI BATAS MAKSIMAL QTY (enforceMaxQty & clampStagesToQty)
+    // =========================================================================
+    function enforceMaxQty(el, maxQty) {
+      const cleaned = String(el.value ?? "").replace(/[^0-9]/g, "");
+      if (cleaned === "") {
+        el.value = "";
+        return;
+      }
+      const num = parseInt(cleaned, 10);
+      if (maxQty > 0 && num > maxQty) {
+        el.value = String(maxQty);
+        showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
+      } else {
+        el.value = String(num);
+      }
+    }
+
+    function clampStagesToQty(row) {
+      const maxQty = parseNum(row.qty);
+      if (maxQty <= 0) return false;
+      const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"];
+      let changed = false;
+      stageFields.forEach(f => {
+        const val = parseNum(row[f]);
+        if (val > maxQty) {
+          row[f] = String(maxQty);
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    function clampAllRows() {
+      let anyChanged = false;
+      if (Array.isArray(productionData)) {
+        productionData.forEach(r => {
+          if (clampStagesToQty(r)) anyChanged = true;
+        });
+      }
+      return anyChanged;
+    }
+    window.clampAllRows = clampAllRows;
 
     function loadData() {
       try {
         const s = localStorage.getItem(STORAGE_KEY);
         if (s) {
           const parsed = JSON.parse(s);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            parsed.forEach(r => clampStagesToQty(r));
+            return parsed;
+          }
         }
       } catch (e) {
         console.error("Gagal memuat data:", e);
       }
-      return JSON.parse(JSON.stringify(INITIAL_DATA));
+      const demo = JSON.parse(JSON.stringify(INITIAL_DATA));
+      demo.forEach(r => clampStagesToQty(r));
+      return demo;
+    }
+
+    function restoreDemoData() {
+      productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
+      clampAllRows();
+      saveData("Data contoh dimuat ulang (KOMPAS367 otomatis di-clamp ke 18).");
+      switchTab("po");
     }
 
     function saveData(msg) {
+      clampAllRows();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
       } catch (e) {
@@ -716,21 +998,6 @@
       el.textContent = msg;
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => { el.textContent = ""; }, 4000);
-    }
-
-    function enforceMaxQty(el, maxQty) {
-      const cleaned = String(el.value ?? "").replace(/[^0-9]/g, "");
-      if (cleaned === "") {
-        el.value = "";
-        return;
-      }
-      const num = parseInt(cleaned, 10);
-      if (maxQty > 0 && num > maxQty) {
-        el.value = String(maxQty);
-        showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
-      } else {
-        el.value = String(num);
-      }
     }
 
     function normalizeClientName(raw) {
@@ -916,11 +1183,6 @@
       return !!(activePIC && (activePIC.role === "QC" || activePIC.role === "ADMIN"));
     }
 
-    function parseNum(v) {
-      const n = parseFloat(String(v ?? "").replace(/,/g, ""));
-      return isNaN(n) ? 0 : n;
-    }
-
     // =========================================================================
     // ESTAFET OTOMATIS WIP (deductFromPreviousStages)
     // =========================================================================
@@ -1001,67 +1263,39 @@
     var poMap = loadPoMap();
 
     function loadStuffingMap() {
-      try {
-        const s = localStorage.getItem(STUFFING_MAP_KEY);
-        if (s) return JSON.parse(s) || {};
-      } catch (e) {}
+      try { const s = localStorage.getItem(STUFFING_MAP_KEY); if (s) return JSON.parse(s) || {}; } catch (e) {}
       return {};
     }
-
-    function saveStuffingMap() {
-      try { localStorage.setItem(STUFFING_MAP_KEY, JSON.stringify(stuffingMap)); } catch (e) {}
-    }
-
+    function saveStuffingMap() { try { localStorage.setItem(STUFFING_MAP_KEY, JSON.stringify(stuffingMap)); } catch (e) {} }
     function loadDestMap() {
-      try {
-        const s = localStorage.getItem(DEST_MAP_KEY);
-        if (s) return JSON.parse(s) || {};
-      } catch (e) {}
+      try { const s = localStorage.getItem(DEST_MAP_KEY); if (s) return JSON.parse(s) || {}; } catch (e) {}
       return {};
     }
-
-    function saveDestMap() {
-      try { localStorage.setItem(DEST_MAP_KEY, JSON.stringify(destMap)); } catch (e) {}
-    }
-
+    function saveDestMap() { try { localStorage.setItem(DEST_MAP_KEY, JSON.stringify(destMap)); } catch (e) {} }
     function loadPoMap() {
-      try {
-        const s = localStorage.getItem(PO_MAP_KEY);
-        if (s) return JSON.parse(s) || {};
-      } catch (e) {}
+      try { const s = localStorage.getItem(PO_MAP_KEY); if (s) return JSON.parse(s) || {}; } catch (e) {}
       return {};
     }
-
-    function savePoMap() {
-      try { localStorage.setItem(PO_MAP_KEY, JSON.stringify(poMap)); } catch (e) {}
-    }
+    function savePoMap() { try { localStorage.setItem(PO_MAP_KEY, JSON.stringify(poMap)); } catch (e) {} }
 
     function findFullPOFromPlan(poText) {
       const keys = extractPIKeys(poText);
-      for (const k of keys) {
-        if (poMap[k]) return poMap[k];
-      }
+      for (const k of keys) { if (poMap[k]) return poMap[k]; }
       const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
       for (const mk of Object.keys(poMap)) {
         const mkDigits = mk.replace(/[^0-9]/g, "");
-        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
-          return poMap[mk];
-        }
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) return poMap[mk];
       }
       return "";
     }
 
     function findDestFromPlan(poText) {
       const keys = extractPIKeys(poText);
-      for (const k of keys) {
-        if (destMap[k]) return destMap[k];
-      }
+      for (const k of keys) { if (destMap[k]) return destMap[k]; }
       const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
       for (const mk of Object.keys(destMap)) {
         const mkDigits = mk.replace(/[^0-9]/g, "");
-        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
-          return destMap[mk];
-        }
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) return destMap[mk];
       }
       return "";
     }
@@ -1089,14 +1323,10 @@
     function deduplicateProductionData() {
       const seen = new Map();
       let removed = 0;
-
       for (const row of productionData) {
-        const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "")
-          .toUpperCase().replace(/[^A-Z0-9]/g, "");
-        const piPart = String(cleanPO(row.po) || "").split("/")[0]
-          .toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const piPart = String(cleanPO(row.po) || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
         if (!skuKey || !piPart) continue;
-
         const key = `${piPart}__${skuKey}`;
         if (!seen.has(key)) {
           seen.set(key, row);
@@ -1114,7 +1344,6 @@
           removed++;
         }
       }
-
       if (removed > 0) productionData = productionData.filter(r => !r._removeDup);
       return removed;
     }
@@ -1177,10 +1406,7 @@
     }
 
     function toYMD(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     function formatShortID(d) {
@@ -1546,6 +1772,8 @@
         row[field] = value;
       }
 
+      clampStagesToQty(row);
+
       if (field === "shipped" || field === "qty") {
         row.remaining = autoCalculateRemaining(row);
       }
@@ -1584,6 +1812,7 @@
           }
           recordStageTimestamp(row, field, row[field]);
         });
+        clampStagesToQty(row);
         row.remaining = autoCalculateRemaining(row);
       }
       saveData("Baris tersimpan!");
@@ -1752,6 +1981,7 @@
       row.reworkLog.unshift(entry);
       row.notes = row.notes ? `${row.notes} | REWORK: ${entry}` : `REWORK: ${entry}`;
 
+      clampStagesToQty(row);
       recordStageTimestamp(row, targetStage, row[targetStage]);
       recordStageTimestamp(row, "packing", row.packing);
 
@@ -1772,6 +2002,8 @@
     }
 
     function renderAll() {
+      // Ensure no row in memory ever exceeds QTY before rendering
+      clampAllRows();
       renderClientFilters();
 
       const filtered = getFilteredData();
@@ -2255,6 +2487,7 @@
                   if (finVal) existingRow.finishing = finVal;
                   if (descVal) existingRow.description = descVal;
                   existingRow.qty = qtyNum;
+                  clampStagesToQty(existingRow);
                   existingRow.remaining = autoCalculateRemaining(existingRow);
                   if (notes) existingRow.notes = notes;
                 } else {
@@ -2273,7 +2506,8 @@
                     remaining: String(qtyNum),
                     qcStatus: "",
                     notes,
-                    reworkLog: []
+                    reworkLog: [],
+                    stageLog: {}
                   });
                 }
                 totalImported++;
@@ -2392,6 +2626,8 @@
         }
       } catch (e) {}
       deduplicateProductionData();
+      // Auto-clamp any legacy data exceeding QTY on initial load
+      clampAllRows();
       renderAll();
     });
   </script>
