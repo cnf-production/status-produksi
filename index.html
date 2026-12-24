@@ -1219,48 +1219,181 @@
       document.getElementById("excelDropZone")?.classList.remove("border-slate-900", "bg-slate-100");
       if (event.dataTransfer?.files?.length) window.handleExcelImport({ target: { files: event.dataTransfer.files, value: "" } });
     };
-    window.handleExcelImport = async function (event) {
-      const files = Array.from(event.target?.files || []);
-      const dbg = document.getElementById("importDebugMsg");
-      if (!files.length) return;
-      if (dbg) { dbg.textContent = `Membaca ${files.length} file...`; dbg.classList.remove("hidden"); }
-      let count = 0;
-      for (const file of files) {
-        const data = await file.arrayBuffer();
-        const wb = XLSX.read(data, { type: "array" });
-        for (const sheetName of wb.SheetNames) {
-          const matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
-          let headerIdx = matrix.findIndex(r => r.some(c => /^CODE|SKU$/i.test(String(c).trim())));
-          if (headerIdx === -1) continue;
-          const headers = matrix[headerIdx].map(h => String(h).toUpperCase().replace(/[^A-Z0-9]/g, ""));
-          const iCode = headers.findIndex(h => ["CODE", "SKU", "ITEMCODE"].includes(h));
-          const iQty = headers.findIndex(h => ["QTY", "TOTALQTY", "QUANTITY"].includes(h));
-          const iPI = headers.findIndex(h => ["PI", "PINUMBER", "PO"].includes(h));
-          const client = normalizeClientName(file.name) || normalizeClientName(sheetName) || "LAINNYA";
-          const offset = CLIENT_DESC_OFFSET[client] || 3;
-          for (let r = headerIdx + 1; r < matrix.length; r++) {
-            const rowArr = matrix[r];
-            const code = String(rowArr[iCode] || "").trim();
-            const qty = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
-            if (!code || qty <= 0) continue;
-            const desc = String(rowArr[iCode + offset] || "").trim();
-            const po = cleanPO(iPI !== -1 ? rowArr[iPI] : file.name.replace(/\.(xlsx|xls|csv)$/i, ""));
-            const comps = window.detectComponentsFromDesc(desc);
-            window.productionData.push({
-              id: "imp_" + Date.now() + "_" + r, client, dest: "-", stuffing: "", po, sku: code,
-              clientCode: "", productName: "", description: desc, finishing: "", qty,
-              metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
-              packing: "0", shipped: "0", remaining: String(qty), qcStatus: "", notes: "", reworkLog: [], stageLog: {}, ...comps
-            });
-            count++;
+window.handleExcelImport = async function (event) {
+  const files = Array.from(event.target?.files || []);
+  const dbg = document.getElementById("importDebugMsg");
+  if (!files.length) return;
+  if (typeof XLSX === "undefined") {
+    showToast("Library SheetJS (XLSX) belum termuat.");
+    return;
+  }
+  if (dbg) {
+    dbg.textContent = `Membaca ${files.length} file...`;
+    dbg.classList.remove("hidden");
+  }
+
+  let count = 0;
+
+  for (const file of files) {
+    const data = await file.arrayBuffer();
+    const wb = XLSX.read(data, { type: "array" });
+
+    for (const sheetName of wb.SheetNames) {
+      const ws = wb.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!matrix || !matrix.length) continue;
+
+      // 1. Ambil metadata header kuning (CUSTOMER, WORKING ORDER, PO, RELEASE DATE, LOADING DATE)
+      let metaClient = "", metaWO = "", metaPO = "", metaRelease = "", metaLoading = "";
+      let headerIdx = -1;
+
+      for (let r = 0; r < Math.min(25, matrix.length); r++) {
+        const rowArr = matrix[r].map(c => String(c ?? "").trim());
+        const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+
+        for (let c = 0; c < rowArr.length; c++) {
+          const u = rowUpper[c];
+          const next = rowArr[c + 1] ? rowArr[c + 1].replace(/^:\s*/, "").trim() : "";
+          const next2 = rowArr[c + 2] ? rowArr[c + 2].replace(/^:\s*/, "").trim() : "";
+          const val = next || next2;
+
+          if (!metaClient && u === "CUSTOMER" && val) metaClient = val;
+          if (!metaWO && u === "WORKINGORDER" && val) metaWO = val;
+          if (!metaPO && u === "PO" && val) metaPO = val;
+          if (!metaRelease && u === "RELEASEDATE" && val) metaRelease = val;
+          if (!metaLoading && (u === "STARTLOADINGDATE" || u === "LOADINGDATE" || u === "STUFFINGDATE") && val) {
+            metaLoading = val;
           }
         }
+
+        const hasCode = rowUpper.some(h => ["CODE", "SKU", "ITEMCODE"].includes(h));
+        const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY"].includes(h));
+        if (headerIdx === -1 && hasCode && hasQty) headerIdx = r;
       }
-      window.deduplicateProductionData();
-      if (dbg) dbg.textContent = `Selesai: ${count} baris diimport.`;
-      saveData(`Berhasil import ${count} baris.`);
-      window.switchTab("po");
-    };
+
+      if (headerIdx === -1) continue;
+
+      // 2. Gabungkan header baris utama + sub-header (baris bawahnya untuk L, D, H, UNIT, TOTAL)
+      const hRow1 = matrix[headerIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+      const hRow2 = (matrix[headerIdx + 1] || []).map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+
+      const findCol = (names) => hRow1.findIndex(h => names.includes(h));
+      const iPI = findCol(["PI", "PINUMBER", "PINO"]);
+      const iCode = findCol(["CODE", "SKU", "ITEMCODE"]);
+      const iClientCode = hRow1.findIndex(h => h.includes("CODE") && h !== "CODE" && h !== "ITEMCODE");
+      const iProdName = hRow1.findIndex(h => h.includes("PRODUCTNAME") || h === "PRODUCT" || h === "NAME");
+      const iFin = hRow1.findIndex(h => h.includes("FINISHING") || h.includes("FABRIC") || h.includes("SPESIFICATION"));
+      const iQty = findCol(["TOTALQTY", "QTY", "QUANTITY"]);
+      const iSize = hRow1.findIndex(h => h.includes("SIZE"));
+      const iCbm = hRow1.findIndex(h => h.includes("CBM"));
+      const iKet1 = findCol(["KETERANGAN1", "KETERANGAN", "NOTES"]);
+      const iKet2 = findCol(["KETERANGAN2"]);
+
+      // Sub-kolom L, D, H dan CBM UNIT / TOTAL
+      const iL = iSize !== -1 ? iSize : hRow2.findIndex(h => h === "L");
+      const iD = iSize !== -1 ? iSize + 1 : hRow2.findIndex(h => h === "D" || h === "W");
+      const iH = iSize !== -1 ? iSize + 2 : hRow2.findIndex(h => h === "H" || h === "P");
+      const iCbmUnit = iCbm !== -1 ? iCbm : -1;
+      const iCbmTotal = iCbm !== -1 ? iCbm + 1 : -1;
+
+      const client = normalizeClientName(metaClient) || normalizeClientName(file.name) || normalizeClientName(sheetName) || "LAINNYA";
+      const offset = CLIENT_DESC_OFFSET[client] || 3;
+
+      // 3. Baca setiap baris barang (lewati baris sub-header jika ada)
+      for (let r = headerIdx + 1; r < matrix.length; r++) {
+        const rowArr = matrix[r];
+        const joinedU = rowArr.join(" ").toUpperCase();
+        if (
+          joinedU.includes("GRAND TOTAL") ||
+          joinedU.includes("TOTAL CBM") ||
+          joinedU.includes("CREATED BY") ||
+          joinedU.includes("APPROVED BY")
+        ) break;
+
+        const code = String(rowArr[iCode] ?? "").trim();
+        const qty = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
+        if (!code || qty <= 0) continue;
+
+        const piVal = iPI !== -1 ? cleanPO(rowArr[iPI]) : "";
+        const partPI = cleanPO(piVal || metaWO || file.name.replace(/\.(xlsx|xls|csv)$/i, ""));
+        const partPO = cleanPO(metaPO);
+        const poCombined = partPO && partPO !== partPI ? `${partPI} / ${partPO}` : partPI;
+
+        const desc = String(rowArr[iCode + offset] ?? "").trim();
+        const clientCode = iClientCode !== -1 ? String(rowArr[iClientCode] ?? "").trim() : "";
+        const productName = iProdName !== -1 ? String(rowArr[iProdName] ?? "").trim() : "";
+        const finishing = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
+        const sizeL = iL !== -1 ? String(rowArr[iL] ?? "").trim() : "";
+        const sizeD = iD !== -1 ? String(rowArr[iD] ?? "").trim() : "";
+        const sizeH = iH !== -1 ? String(rowArr[iH] ?? "").trim() : "";
+        const cbmUnit = iCbmUnit !== -1 ? parseNum(rowArr[iCbmUnit]) : 0;
+        const cbmTotal = iCbmTotal !== -1 ? parseNum(rowArr[iCbmTotal]) : cbmUnit * qty;
+        const notes = iKet1 !== -1 ? String(rowArr[iKet1] ?? "").trim() : "";
+        const notes2 = iKet2 !== -1 ? String(rowArr[iKet2] ?? "").trim() : "";
+        const comps = window.detectComponentsFromDesc(desc);
+
+        // Cek apakah baris dengan PI + CODE + DESC yang sama sudah ada
+        const key = getRowUniqueKey(partPI, code, desc || finishing);
+        const existing = window.productionData.find(x =>
+          getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing) === key
+        );
+
+        if (existing) {
+          existing.po = poCombined;
+          existing.releaseDate = metaRelease || existing.releaseDate || "";
+          existing.stuffing = metaLoading || existing.stuffing || "";
+          existing.clientCode = clientCode || existing.clientCode || "";
+          existing.productName = productName || existing.productName || "";
+          existing.finishing = finishing || existing.finishing || "";
+          existing.sizeL = sizeL || existing.sizeL || "";
+          existing.sizeD = sizeD || existing.sizeD || "";
+          existing.sizeH = sizeH || existing.sizeH || "";
+          existing.cbmUnit = cbmUnit || existing.cbmUnit || 0;
+          existing.cbmTotal = cbmTotal || existing.cbmTotal || 0;
+          existing.notes = notes || existing.notes || "";
+          existing.notes2 = notes2 || existing.notes2 || "";
+          Object.assign(existing, comps);
+        } else {
+          window.productionData.push({
+            id: "imp_" + Date.now() + "_" + r + "_" + Math.random().toString(36).slice(2, 5),
+            client,
+            dest: "-",
+            stuffing: metaLoading || "",
+            releaseDate: metaRelease || "",
+            po: poCombined,
+            sku: code,
+            clientCode,
+            productName,
+            description: desc,
+            finishing,
+            qty,
+            sizeL,
+            sizeD,
+            sizeH,
+            cbmUnit,
+            cbmTotal,
+            metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
+            packing: "0",
+            shipped: "0",
+            remaining: String(qty),
+            qcStatus: "",
+            notes,
+            notes2,
+            reworkLog: [],
+            stageLog: {},
+            ...comps
+          });
+        }
+        count++;
+      }
+    }
+  }
+
+  window.deduplicateProductionData();
+  if (dbg) dbg.textContent = `Selesai: ${count} baris diproses lengkap.`;
+  saveData(`Berhasil import ${count} baris lengkap.`);
+  window.switchTab("po");
+};
 
     window.exportToExcel = function () {
       if (typeof XLSX === "undefined") return;
