@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CNF Production — Status Produksi (Pratinjau)</title>
+  <title>CNF Production — Status Produksi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -29,7 +29,8 @@
   <header class="bg-slate-950 text-white sticky top-0 z-30 shadow-md no-print">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <img src="https://placehold.co/80x80/ffffff/0f172a?text=CNF" alt="CNF" class="w-10 h-10 rounded-xl bg-white object-contain p-0.5" />
+        <img src="LogoCNF NEW.png" alt="CNF" class="w-10 h-10 rounded-xl bg-white object-contain p-1"
+             onerror="this.onerror=null; this.src='https://placehold.co/80x80/ffffff/0f172a?text=CNF';" />
         <div>
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">CNF PRODUCTION</h1>
           <p class="text-[11px] text-slate-400 font-medium tracking-wider uppercase">Status Produksi &amp; WIP Monitoring</p>
@@ -41,7 +42,7 @@
         <span id="cloudStatusBadge"
               class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold bg-slate-800 border border-slate-700 text-slate-300">
           <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="cloudStatusText">Mode Pratinjau / Lokal</span>
+          <span id="cloudStatusText">Lokal</span>
         </span>
 
         <!-- Status Login PIC -->
@@ -73,15 +74,6 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
-
-    <!-- BANNER INFO PRATINJAU -->
-    <div class="bg-slate-900 text-slate-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 font-extrabold text-[10px]">PRATINJAU</span>
-        <span>Coba klik <strong>Mode Lihat Saja</strong> lalu masukkan PIN <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300 font-bold">admin123</code> (ADMIN), <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300 font-bold">8888</code> (QC), atau divisi lain (<code class="bg-slate-800 px-1.5 py-0.5 rounded">1111</code>–<code class="bg-slate-800 px-1.5 py-0.5 rounded">7777</code>).</span>
-      </div>
-      <span class="text-[11px] text-slate-400">Klik PI/PO untuk Preview WO &bull; Klik SKU untuk Riwayat Waktu</span>
-    </div>
 
     <!-- KPI CARDS -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -149,7 +141,7 @@
             Durasi Divisi
           </button>
           <button id="tab-import" onclick="switchTab('import')"
-                  class="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                  class="hidden whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
             Tambah Data / Import PO
           </button>
         </div>
@@ -214,7 +206,7 @@
                  class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
-        <!-- Tabel PO (Sticky Header + Sticky Kolom Kiri) -->
+        <!-- Tabel PO (Sticky Header + Scrollbar Horizontal selalu kelihatan) -->
         <div class="table-scroll overflow-auto max-h-[68vh] rounded-xl border border-slate-200">
           <table class="w-full text-xs text-left border-collapse min-w-[1320px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px] sticky top-0 z-20">
@@ -244,7 +236,7 @@
                   <span class="inline-flex items-center justify-center gap-1">PENDING <span id="iconPending" class="text-xs font-extrabold opacity-90">↕</span></span>
                 </th>
                 <th class="px-2 py-3 font-semibold text-center min-w-[132px] bg-purple-900">QC STATUS</th>
-                <th class="px-3 py-3 font-semibold min-w-[200px]">Keterangan &amp; Log</th>
+                <th class="px-3 py-3 font-semibold min-w-[180px]">Keterangan &amp; Log</th>
               </tr>
             </thead>
             <tbody id="poTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -275,13 +267,15 @@
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p class="font-bold text-slate-900">Analisis Waktu Tunggu &amp; WIP Per Divisi</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">Waktu tercatat otomatis sejak PIC pertama kali mengupdate angka di divisi tersebut. Klik baris SKU untuk melihat riwayat jam/tanggalnya.</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Waktu tercatat otomatis sejak PIC pertama kali mengupdate angka di divisi tersebut. Klik baris SKU di tabel utama atau di bawah untuk melihat riwayat jam/tanggalnya.</p>
           </div>
           <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold text-[11px]">Merah = Paling Lama</span>
         </div>
 
+        <!-- Ringkasan Rata-rata Durasi per Divisi -->
         <div id="durationSummaryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
 
+        <!-- Tabel Detail Durasi per Baris -->
         <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-xs text-left border-collapse min-w-[780px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
@@ -310,19 +304,9 @@
             </div>
             <p class="text-sm font-bold text-slate-900">Klik untuk pilih file .xlsx / .csv (bisa banyak file sekaligus)</p>
             <p class="text-xs text-slate-500 max-w-lg">
-              Mendukung file <b>CONTAINER PLANNING</b>, tabel <b>Working Order / PO / SKU</b>, dan pemetaan <b>CLIENT_DESC_OFFSET</b> (AN STUDIO / BARKER +2, 2XL / LAMAISON / PATINA / PHILLIPS SCOTT / SAPSA BEDDING +3, SUNPAN +4).
+              Mendukung file <b>CONTAINER PLANNING</b> (NOTIFY PARTY, PI NUMBER, STUFFING DATE), tabel <b>Working Order / PO / SKU</b>, dan seluruh tab/sheet sekaligus dengan pemetaan <b>CLIENT_DESC_OFFSET</b>.
             </p>
           </label>
-        </div>
-
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-bold text-slate-900">Ingin mengembalikan data contoh pratinjau?</p>
-            <p class="text-[11px] text-slate-500">Klik tombol di samping untuk memuat ulang data contoh awal tanpa perlu import file.</p>
-          </div>
-          <button onclick="restoreDemoData()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
-            Muat Ulang Data Contoh
-          </button>
         </div>
       </div>
 
@@ -330,8 +314,8 @@
   </main>
 
   <!-- MODAL LOGIN PIC -->
-  <div id="loginModal" onclick="if(event.target===this) closeLoginModal()" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
-    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+  <div id="loginModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold">Login PIN PIC</h3>
         <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -344,25 +328,14 @@
         <button onclick="submitLogin()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Masuk</button>
         <button onclick="logoutPIC()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Kunci Lagi</button>
       </div>
-      <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
-        <div><span class="font-bold text-slate-900">1111</span> MANUF</div>
-        <div><span class="font-bold text-slate-900">2222</span> S1</div>
-        <div><span class="font-bold text-slate-900">3333</span> S2/F</div>
-        <div><span class="font-bold text-slate-900">4444</span> METAL &amp; MARBLE</div>
-        <div><span class="font-bold text-slate-900">5555</span> ACC &amp; PACKING</div>
-        <div><span class="font-bold text-slate-900">6666</span> UPH</div>
-        <div><span class="font-bold text-slate-900">7777</span> EXIM</div>
-        <div><span class="font-bold text-slate-900">8888</span> QC</div>
-        <div class="col-span-2"><span class="font-bold text-indigo-700">admin123</span> ADMIN (Akses Penuh)</div>
-      </div>
     </div>
   </div>
 
   <!-- MODAL KONFIRMASI RESET -->
-  <div id="resetModal" onclick="if(event.target===this) closeResetModal()" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
-    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+  <div id="resetModal" class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <h3 class="text-base font-bold text-slate-900">Reset Semua Data?</h3>
-      <p class="text-xs text-slate-600">Tindakan ini akan mengosongkan seluruh data di tabel pratinjau lokal.</p>
+      <p class="text-xs text-slate-600">Tindakan ini akan mengosongkan seluruh data di tabel (termasuk data tersimpan di cloud). Pastikan Anda sudah Ekspor Excel jika diperlukan.</p>
       <div class="flex gap-2 justify-end">
         <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
         <button onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">Ya, Reset</button>
@@ -370,7 +343,7 @@
     </div>
   </div>
 
-  <!-- MODAL EDIT TANGGAL STUFFING -->
+  <!-- MODAL EDIT TANGGAL STUFFING (POPUP KALENDER) -->
   <div id="editDateModal" onclick="if(event.target===this) closeEditDateModal()"
        class="fixed inset-0 bg-slate-950/60 hidden items-center justify-center z-50 p-4 no-print">
     <div onclick="event.stopPropagation()"
@@ -388,9 +361,9 @@
         <span id="editCalMonthYear" class="text-sm font-bold text-white">December 2026</span>
         <div class="flex items-center gap-1">
           <button type="button" onclick="changeEditCalMonth(-1)"
-                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs">▲</button>
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan sebelumnya">▲</button>
           <button type="button" onclick="changeEditCalMonth(1)"
-                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs">▼</button>
+                  class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 text-xs" title="Bulan berikutnya">▼</button>
         </div>
       </div>
 
@@ -428,6 +401,7 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
+      <!-- Keterangan Deskripsi -->
       <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Deskripsi</p>
         <p id="historyModalDesc" class="text-xs font-semibold text-slate-800 leading-relaxed">-</p>
@@ -467,7 +441,8 @@
       <div id="poPreviewPrintable" class="p-6 overflow-y-auto flex-1 bg-white">
         <div class="flex items-start justify-between border-b-2 border-slate-900 pb-4 mb-4">
           <div class="flex items-center gap-3">
-            <img src="https://placehold.co/80x80/0f172a/ffffff?text=CNF" alt="CNF" class="w-11 h-11 rounded-xl object-contain" />
+            <img src="LogoCNF NEW.png" alt="CNF" class="w-11 h-11 rounded-xl bg-white object-contain p-0.5 border border-slate-200"
+                 onerror="this.style.display='none';" />
             <div>
               <h2 class="text-lg font-extrabold text-slate-900 leading-tight">LEMBAR WORKING ORDER / PI</h2>
               <p class="text-xs text-slate-500">CNF Production &mdash; Monitoring Status &amp; WIP</p>
@@ -561,9 +536,126 @@
     </div>
   </div>
 
+  <!-- Firebase SDK untuk Sinkronisasi Real-Time -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDpxliNDqMbEaI5BlQyDng4we--O2z4m18",
+      authDomain: "status-produksi.firebaseapp.com",
+      projectId: "status-produksi",
+      storageBucket: "status-produksi.firebasestorage.app",
+      messagingSenderId: "244299614847",
+      appId: "1:244299614847:web:6926841031609f84740d4a",
+      measurementId: "G-70970R328W"
+    };
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "cnf-status-produksi";
+    const firebaseConfig = MANUAL_FIREBASE_CONFIG || (typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null);
+
+    function setCloudStatus(text, colorClass) {
+      const textEl = document.getElementById("cloudStatusText");
+      const dotEl = document.getElementById("cloudStatusDot");
+      if (textEl) textEl.textContent = text;
+      if (dotEl) dotEl.className = `w-2 h-2 rounded-full ${colorClass}`;
+    }
+
+    if (firebaseConfig) {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      const stateDocRef = doc(db, "artifacts", appId, "public", "data", "cnf_production", "main_state");
+
+      let cloudReady = false;
+      let isRemoteUpdate = false;
+
+      async function initCloudSync() {
+        setCloudStatus("Menghubungkan...", "bg-amber-400 animate-pulse");
+        try {
+          if (!MANUAL_FIREBASE_CONFIG && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            try {
+              await signInAnonymously(auth);
+            } catch (authErr) {
+              if (authErr && authErr.code === "auth/configuration-not-found") {
+                console.warn("Anonymous Auth belum aktif, mencoba koneksi Firestore langsung...");
+              } else {
+                throw authErr;
+              }
+            }
+          }
+
+          cloudReady = true;
+          setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+
+          window.cloudSaveState = async () => {
+            if (!cloudReady || isRemoteUpdate) return;
+            try {
+              setCloudStatus("Menyimpan...", "bg-blue-400 animate-pulse");
+              await setDoc(stateDocRef, {
+                productionData: JSON.stringify(window.productionData || []),
+                stuffingMap: JSON.stringify(window.stuffingMap || {}),
+                destMap: JSON.stringify(window.destMap || {}),
+                poMap: JSON.stringify(window.poMap || {}),
+                updatedAt: Date.now()
+              });
+              setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+            } catch (err) {
+              console.error("Gagal menyimpan ke cloud:", err);
+              setCloudStatus("Gagal Simpan", "bg-rose-500");
+            }
+          };
+
+          onSnapshot(
+            stateDocRef,
+            (snap) => {
+              if (!snap.exists()) return;
+              const d = snap.data();
+              isRemoteUpdate = true;
+              try {
+                if (d.productionData) window.productionData = JSON.parse(d.productionData);
+                if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
+                if (d.destMap) window.destMap = JSON.parse(d.destMap);
+                if (d.poMap) window.poMap = JSON.parse(d.poMap);
+                if (typeof window.syncStuffingFromPlan === "function") window.syncStuffingFromPlan();
+                if (typeof window.deduplicateProductionData === "function") window.deduplicateProductionData();
+                if (typeof window.renderAll === "function") window.renderAll();
+                setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+              } catch (err) {
+                console.error("Gagal sinkronisasi data cloud:", err);
+              } finally {
+                isRemoteUpdate = false;
+              }
+            },
+            (err) => {
+              if (err && err.code === "permission-denied") {
+                setCloudStatus("Izin Firestore Ditolak", "bg-rose-500");
+                if (typeof showToast === "function") {
+                  showToast("Buka Firebase Firestore → tab Rules → ubah ke allow read, write: if true; lalu Publish.");
+                }
+              } else {
+                setCloudStatus("Koneksi Terputus", "bg-rose-500");
+              }
+            }
+          );
+        } catch (err) {
+          console.error("Gagal inisialisasi cloud:", err);
+          setCloudStatus("Mode Lokal", "bg-amber-400");
+        }
+      }
+
+      initCloudSync();
+    } else {
+      setCloudStatus("Mode Lokal", "bg-amber-400");
+    }
+  </script>
+
   <script>
-    const STORAGE_KEY = "cnf_production_preview_v1";
-    const PIC_STORAGE_KEY = "cnf_preview_active_pic_v1";
+    const STORAGE_KEY = "cnf_production_data_v4";
+    const PIC_STORAGE_KEY = "cnf_active_pic_v1";
 
     const CLIENTS = ["SEMUA", "SUNPAN", "PHILLIPS SCOTT", "LAMAISON", "2XL", "SAPSA BEDDING", "PATINA", "BARKER", "AN STUDIO"];
 
@@ -590,131 +682,7 @@
       "8888": { role: "QC", label: "PIC: QC", fields: ["qcStatus", "notes"] }
     };
 
-    const nowTs = Date.now();
-    const hMs = 3600 * 1000;
-
-    const INITIAL_DATA = [
-      {
-        id: "demo-1",
-        client: "SUNPAN",
-        dest: "TORONTO",
-        stuffing: "29-Dec-26",
-        po: "PI12126-088 / PO-TOR-991",
-        sku: "SPN-8821",
-        description: "Oak Dining Table 240cm Natural Veneer Solid",
-        qty: 20,
-        metal: "10", marmer: "0", manuf: "8", s1: "4", s2f: "2", acc: "2", uph: "0",
-        packing: "4", shipped: "0", remaining: "20",
-        qcStatus: "WAIT QC",
-        notes: "Urgent kontainer Toronto",
-        reworkLog: [],
-        stageLog: {
-          manuf: { firstAt: nowTs - 96 * hMs, lastAt: nowTs - 72 * hMs, val: "8" },
-          s1: { firstAt: nowTs - 60 * hMs, lastAt: nowTs - 48 * hMs, val: "4" },
-          s2f: { firstAt: nowTs - 36 * hMs, lastAt: nowTs - 24 * hMs, val: "2" },
-          packing: { firstAt: nowTs - 6 * hMs, lastAt: nowTs - 4 * hMs, val: "4" }
-        }
-      },
-      {
-        id: "demo-2",
-        client: "SUNPAN",
-        dest: "HOUSTON",
-        stuffing: "29-Dec-26",
-        po: "PI12126-088 / PO-TOR-991",
-        sku: "SPN-8822",
-        description: "Oak Sideboard 180cm Matte Black Steel Leg",
-        qty: 15,
-        metal: "0", marmer: "5", manuf: "5", s1: "3", s2f: "0", acc: "3", uph: "0",
-        packing: "4", shipped: "0", remaining: "15",
-        qcStatus: "APPROVED",
-        notes: "Top marmer selesai dipoles",
-        reworkLog: [],
-        stageLog: {
-          marmer: { firstAt: nowTs - 84 * hMs, lastAt: nowTs - 60 * hMs, val: "5" },
-          acc: { firstAt: nowTs - 20 * hMs, lastAt: nowTs - 12 * hMs, val: "3" },
-          packing: { firstAt: nowTs - 5 * hMs, lastAt: nowTs - 2 * hMs, val: "4" }
-        }
-      },
-      {
-        id: "demo-3",
-        client: "PHILLIPS SCOTT",
-        dest: "-",
-        stuffing: "12-Jan-27",
-        po: "PI1326-044 / PS-2027-01",
-        sku: "PS-440",
-        description: "Velvet Lounge Chair Cognac Solid Teak Frame",
-        qty: 12,
-        metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "2", acc: "2", uph: "4",
-        packing: "4", shipped: "0", remaining: "12",
-        qcStatus: "WAIT QC",
-        notes: "Kain velvet sudah masuk UPH",
-        reworkLog: [],
-        stageLog: {
-          s2f: { firstAt: nowTs - 70 * hMs, lastAt: nowTs - 60 * hMs, val: "2" },
-          uph: { firstAt: nowTs - 18 * hMs, lastAt: nowTs - 8 * hMs, val: "4" },
-          packing: { firstAt: nowTs - 3 * hMs, lastAt: nowTs - 1 * hMs, val: "4" }
-        }
-      },
-      {
-        id: "demo-4",
-        client: "PATINA",
-        dest: "-",
-        stuffing: "18-Jan-27",
-        po: "PI10126-019 / PTN-552",
-        sku: "OREXA214",
-        description: "Solid Mahogany Console Table Top Marble",
-        qty: 10,
-        metal: "0", marmer: "4", manuf: "0", s1: "0", s2f: "1", acc: "0", uph: "0",
-        packing: "3", shipped: "2", remaining: "8",
-        qcStatus: "REJECT",
-        notes: "REWORK: 25 Dec, 07:10 | -1 PACK → +1 S2/F: Finishing sisi kanan lecet",
-        reworkLog: ["25 Dec, 07:10 | -1 PACK → +1 S2/F: Finishing sisi kanan lecet"],
-        stageLog: {
-          marmer: { firstAt: nowTs - 120 * hMs, lastAt: nowTs - 100 * hMs, val: "4" },
-          s2f: { firstAt: nowTs - 40 * hMs, lastAt: nowTs - 1 * hMs, val: "1" },
-          packing: { firstAt: nowTs - 24 * hMs, lastAt: nowTs - 1 * hMs, val: "3" },
-          shipped: { firstAt: nowTs - 10 * hMs, lastAt: nowTs - 10 * hMs, val: "2" }
-        }
-      },
-      {
-        id: "demo-5",
-        client: "2XL",
-        dest: "-",
-        stuffing: "25-Dec-26",
-        po: "PI0126-077 / 2XL-DXB-09",
-        sku: "2XL-B901",
-        description: "Modern Bed Frame King Size Oak Veneer",
-        qty: 8,
-        metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
-        packing: "0", shipped: "8", remaining: "0",
-        qcStatus: "APPROVED",
-        notes: "Selesai muat kontainer",
-        reworkLog: [],
-        stageLog: {
-          packing: { firstAt: nowTs - 50 * hMs, lastAt: nowTs - 40 * hMs, val: "8" },
-          shipped: { firstAt: nowTs - 12 * hMs, lastAt: nowTs - 12 * hMs, val: "8" }
-        }
-      },
-      {
-        id: "demo-6",
-        client: "LAMAISON",
-        dest: "-",
-        stuffing: "22-Jan-27",
-        po: "PI10026-012 / LM-PAR-03",
-        sku: "LM-305",
-        description: "Nightstand 2 Drawers Natural Rattan & Teak",
-        qty: 16,
-        metal: "0", marmer: "0", manuf: "10", s1: "6", s2f: "0", acc: "0", uph: "0",
-        packing: "0", shipped: "0", remaining: "16",
-        qcStatus: "",
-        notes: "",
-        reworkLog: [],
-        stageLog: {
-          manuf: { firstAt: nowTs - 48 * hMs, lastAt: nowTs - 24 * hMs, val: "10" },
-          s1: { firstAt: nowTs - 12 * hMs, lastAt: nowTs - 4 * hMs, val: "6" }
-        }
-      }
-    ];
+    const INITIAL_DATA = [];
 
     function loadData() {
       try {
@@ -723,20 +691,23 @@
           const parsed = JSON.parse(s);
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
-      } catch (e) {}
+      } catch (e) {
+        console.error("Gagal memuat data:", e);
+      }
       return JSON.parse(JSON.stringify(INITIAL_DATA));
     }
 
     function saveData(msg) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData)); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(productionData));
+      } catch (e) {
+        console.error("Gagal menyimpan data:", e);
+      }
+      if (typeof window.cloudSaveState === "function") {
+        window.cloudSaveState();
+      }
       if (msg) showToast(msg);
       renderAll();
-    }
-
-    function restoreDemoData() {
-      productionData = JSON.parse(JSON.stringify(INITIAL_DATA));
-      saveData("Data contoh berhasil dimuat ulang!");
-      switchTab("po");
     }
 
     function showToast(msg) {
@@ -745,6 +716,21 @@
       el.textContent = msg;
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => { el.textContent = ""; }, 4000);
+    }
+
+    function enforceMaxQty(el, maxQty) {
+      const cleaned = String(el.value ?? "").replace(/[^0-9]/g, "");
+      if (cleaned === "") {
+        el.value = "";
+        return;
+      }
+      const num = parseInt(cleaned, 10);
+      if (maxQty > 0 && num > maxQty) {
+        el.value = String(maxQty);
+        showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
+      } else {
+        el.value = String(num);
+      }
     }
 
     function normalizeClientName(raw) {
@@ -762,6 +748,19 @@
       return "";
     }
 
+    function detectClientFromPI(piText) {
+      const s = String(piText || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (s.includes("12126")) return "SUNPAN";
+      if (s.includes("12226")) return "AN STUDIO";
+      if (s.includes("1326")) return "PHILLIPS SCOTT";
+      if (s.includes("10026")) return "LAMAISON";
+      if (s.includes("0126")) return "2XL";
+      if (s.includes("12626")) return "SAPSA BEDDING";
+      if (s.includes("10126")) return "PATINA";
+      if (s.includes("12426")) return "BARKER";
+      return "";
+    }
+
     function normalizeDest(client, rawDest) {
       if (client !== "SUNPAN") return "-";
       const u = String(rawDest || "").toUpperCase();
@@ -772,16 +771,38 @@
     }
 
     function cleanNotes(raw) {
-      return String(raw ?? "").trim();
+      let s = String(raw ?? "").trim();
+      if (/STOCK\s*FRAME/i.test(s)) {
+        s = s.replace(/STOCK\s*FRAME/gi, "").replace(/^\s*\|\s*|\s*\|\s*$/g, "").trim();
+      }
+      if (/^\d+$/.test(s)) return "";
+      return s;
     }
 
     function cleanPO(raw) {
-      return String(raw ?? "").replace(/\s+/g, " ").trim();
+      return String(raw ?? "")
+        .replace(/\b20\d{2}\s*[-_/\s]*WEEK\b\s*\/?\s*/gi, "")
+        .replace(/\bWEEK\s*\d*\b\s*\/?\s*/gi, "")
+        .replace(/\b(TORONTO\s*SAMPLE|HOUSTON|TORONTO)\b/gi, "")
+        .replace(/\b(?:PI|PO)\s*#?\s*[:\-]?\s*/gi, "")
+        .replace(/\s*\/\s*/g, " / ")
+        .replace(/(\d+)\s+(#\w+|\d+)\b/g, "$1 / $2")
+        .replace(/^\s*\/\s*|\s*\/\s*$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
     function splitSkuAndFinishing(rawSku) {
       const s = String(rawSku ?? "").trim();
       if (!s) return { code: "", finishing: "" };
+      const parts = s.split(/\s*(?:[-–/_]\s*|\s+)\s*/).filter(Boolean);
+      if (parts.length >= 2) {
+        const tail = parts.slice(1).join(" ").trim();
+        if (/^\d+$/.test(tail)) return { code: s, finishing: "" };
+        return { code: parts[0], finishing: tail };
+      }
+      const glued = s.match(/^([A-Za-z]+\d+)([A-Za-z]{2,}\d+)$/);
+      if (glued) return { code: glued[1], finishing: glued[2] };
       return { code: s, finishing: "" };
     }
 
@@ -820,6 +841,7 @@
       const toDate = toVal ? new Date(toVal + "T23:59:59") : null;
 
       return productionData.filter(row => {
+        if (isLocalOrder(row)) return false;
         if (clientFilter !== "SEMUA" && row.client !== clientFilter) return false;
         if (statusFilterMode === "LOADED" && parseNum(autoCalculateRemaining(row)) > 0) return false;
         if (statusFilterMode === "PENDING" && parseNum(autoCalculateRemaining(row)) <= 0) return false;
@@ -835,7 +857,7 @@
           const hay = [
             getClientDisplayLabel(row),
             row.stuffing,
-            cleanPO(row.po),
+            findFullPOFromPlan(row.po) || cleanPO(row.po),
             row.sku,
             row.description || "",
             cleanNotes(row.notes)
@@ -850,18 +872,35 @@
       if (stuffingSortMode === "DEFAULT") stuffingSortMode = "ASC";
       else if (stuffingSortMode === "ASC") stuffingSortMode = "DESC";
       else stuffingSortMode = "DEFAULT";
-      const icon = document.getElementById("iconStuffing");
-      if (icon) icon.textContent = stuffingSortMode === "ASC" ? "↑" : (stuffingSortMode === "DESC" ? "↓" : "↕");
+      updateStuffingSortIcon();
       renderAll();
+    }
+
+    function updateStuffingSortIcon() {
+      const icon = document.getElementById("iconStuffing");
+      const th = document.getElementById("thStuffing");
+      if (icon) icon.textContent = stuffingSortMode === "ASC" ? "↑" : (stuffingSortMode === "DESC" ? "↓" : "↕");
+      if (th) th.classList.toggle("bg-slate-800", stuffingSortMode !== "DEFAULT");
     }
 
     function toggleColumnStatusFilter(mode) {
       statusFilterMode = (statusFilterMode === mode) ? "ALL" : mode;
+      updateColumnFilterIcons();
+      renderAll();
+    }
+
+    function updateColumnFilterIcons() {
       const iconLoaded = document.getElementById("iconLoaded");
       const iconPending = document.getElementById("iconPending");
+      const thLoaded = document.getElementById("thLoaded");
+      const thPending = document.getElementById("thPending");
+
       if (iconLoaded) iconLoaded.textContent = statusFilterMode === "LOADED" ? "✓" : "↕";
       if (iconPending) iconPending.textContent = statusFilterMode === "PENDING" ? "✓" : "↕";
-      renderAll();
+      if (thLoaded) thLoaded.classList.toggle("ring-2", statusFilterMode === "LOADED");
+      if (thLoaded) thLoaded.classList.toggle("ring-white", statusFilterMode === "LOADED");
+      if (thPending) thPending.classList.toggle("ring-2", statusFilterMode === "PENDING");
+      if (thPending) thPending.classList.toggle("ring-white", statusFilterMode === "PENDING");
     }
 
     function canEditField(field) {
@@ -882,9 +921,16 @@
       return isNaN(n) ? 0 : n;
     }
 
+    // =========================================================================
+    // ESTAFET OTOMATIS WIP (deductFromPreviousStages)
+    // =========================================================================
     function deductFromPreviousStages(row, stage, delta) {
       if (delta <= 0) return;
-      if (stage === "metal" || stage === "marmer" || stage === "manuf") return;
+
+      // 3 jalur awal paralel tidak saling memotong
+      if (stage === "metal" || stage === "marmer" || stage === "manuf") {
+        return;
+      }
 
       const deductSequence = (sources, amount) => {
         let remaining = amount;
@@ -899,21 +945,199 @@
         }
       };
 
-      if (stage === "s1") deductSequence(["manuf"], delta);
-      else if (stage === "s2f") deductSequence(["s1", "manuf"], delta);
-      else if (stage === "acc") deductSequence(["s2f", "s1"], delta);
-      else if (stage === "uph") deductSequence(["acc"], delta);
-      else if (stage === "packing") deductSequence(["uph", "acc"], delta);
-      else if (stage === "shipped") deductSequence(["packing"], delta);
+      if (stage === "s1") {
+        deductSequence(["manuf"], delta);
+      } else if (stage === "s2f") {
+        deductSequence(["s1", "manuf"], delta);
+      } else if (stage === "acc") {
+        deductSequence(["s2f", "s1"], delta);
+      } else if (stage === "uph") {
+        deductSequence(["acc"], delta);
+      } else if (stage === "packing") {
+        deductSequence(["uph", "acc"], delta);
+      } else if (stage === "shipped") {
+        deductSequence(["packing"], delta);
+      }
+    }
+
+    function extractPIKeys(text) {
+      const raw = String(text || "").toUpperCase();
+      const matches = raw.match(/(?:PI|PO)[#:\-\s]*[A-Z0-9\-]+/g) || [];
+      const keys = new Set();
+      matches.forEach(m => {
+        const clean = m.replace(/[^A-Z0-9]/g, "");
+        if (clean.length >= 6) keys.add(clean);
+        const digits = clean.replace(/^(PI|PO)/, "");
+        if (digits.length >= 6) keys.add(digits);
+      });
+      const numMatches = raw.match(/\b\d{6,}\b/g) || [];
+      numMatches.forEach(n => {
+        keys.add(n);
+        keys.add("PI" + n);
+      });
+      return Array.from(keys);
+    }
+
+    function findStuffingFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (stuffingMap[k]) return stuffingMap[k];
+      }
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
+      for (const mk of Object.keys(stuffingMap)) {
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
+          return stuffingMap[mk];
+        }
+      }
+      return "";
+    }
+
+    const STUFFING_MAP_KEY = "cnf_stuffing_map_v1";
+    const DEST_MAP_KEY = "cnf_dest_map_v1";
+    const PO_MAP_KEY = "cnf_po_map_v1";
+    var stuffingMap = loadStuffingMap();
+    var destMap = loadDestMap();
+    var poMap = loadPoMap();
+
+    function loadStuffingMap() {
+      try {
+        const s = localStorage.getItem(STUFFING_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function saveStuffingMap() {
+      try { localStorage.setItem(STUFFING_MAP_KEY, JSON.stringify(stuffingMap)); } catch (e) {}
+    }
+
+    function loadDestMap() {
+      try {
+        const s = localStorage.getItem(DEST_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function saveDestMap() {
+      try { localStorage.setItem(DEST_MAP_KEY, JSON.stringify(destMap)); } catch (e) {}
+    }
+
+    function loadPoMap() {
+      try {
+        const s = localStorage.getItem(PO_MAP_KEY);
+        if (s) return JSON.parse(s) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function savePoMap() {
+      try { localStorage.setItem(PO_MAP_KEY, JSON.stringify(poMap)); } catch (e) {}
+    }
+
+    function findFullPOFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (poMap[k]) return poMap[k];
+      }
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
+      for (const mk of Object.keys(poMap)) {
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
+          return poMap[mk];
+        }
+      }
+      return "";
+    }
+
+    function findDestFromPlan(poText) {
+      const keys = extractPIKeys(poText);
+      for (const k of keys) {
+        if (destMap[k]) return destMap[k];
+      }
+      const digitsOnly = String(poText || "").replace(/[^0-9]/g, "");
+      for (const mk of Object.keys(destMap)) {
+        const mkDigits = mk.replace(/[^0-9]/g, "");
+        if (mkDigits.length >= 6 && digitsOnly.length >= 6 && (digitsOnly.includes(mkDigits) || mkDigits.includes(digitsOnly))) {
+          return destMap[mk];
+        }
+      }
+      return "";
+    }
+
+    function syncStuffingFromPlan() {
+      let synced = 0;
+      productionData.forEach(row => {
+        if (!row.stuffing || row.stuffing === "-") {
+          const found = findStuffingFromPlan(row.po);
+          if (found) { row.stuffing = found; synced++; }
+        }
+        if (row.client === "SUNPAN" && (!row.dest || row.dest === "-")) {
+          const foundDest = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
+          if (foundDest && foundDest !== "-") row.dest = foundDest;
+        }
+        const curPO = cleanPO(row.po);
+        if (!curPO.includes("/")) {
+          const fullPO = findFullPOFromPlan(row.po);
+          if (fullPO && fullPO.includes("/")) { row.po = fullPO; synced++; }
+        }
+      });
+      return synced;
+    }
+
+    function deduplicateProductionData() {
+      const seen = new Map();
+      let removed = 0;
+
+      for (const row of productionData) {
+        const skuKey = String(splitSkuAndFinishing(row.sku).code || row.sku || "")
+          .toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const piPart = String(cleanPO(row.po) || "").split("/")[0]
+          .toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!skuKey || !piPart) continue;
+
+        const key = `${piPart}__${skuKey}`;
+        if (!seen.has(key)) {
+          seen.set(key, row);
+        } else {
+          const keep = seen.get(key);
+          if (!keep.description && row.description) keep.description = row.description;
+          if (!keep.finishing && row.finishing) keep.finishing = row.finishing;
+          if (!keep.stuffing && row.stuffing) keep.stuffing = row.stuffing;
+          if (!keep.notes && row.notes) keep.notes = row.notes;
+          if (parseNum(row.shipped) > parseNum(keep.shipped)) {
+            keep.shipped = row.shipped;
+            keep.remaining = autoCalculateRemaining(keep);
+          }
+          row._removeDup = true;
+          removed++;
+        }
+      }
+
+      if (removed > 0) productionData = productionData.filter(r => !r._removeDup);
+      return removed;
     }
 
     function getClientDisplayLabel(row) {
       if (row.client !== "SUNPAN") return row.client;
-      return (row.dest && row.dest !== "-") ? `SUNPAN ${row.dest}` : "SUNPAN";
+      let d = (row.dest && row.dest !== "-") ? row.dest : "";
+      if (!d) d = findDestFromPlan(row.po) || normalizeDest("SUNPAN", (row.po || "") + " " + (row.notes || ""));
+      return (d && d !== "-") ? `SUNPAN ${d}` : "SUNPAN";
+    }
+
+    function formatExcelDate(val) {
+      if (val === null || val === undefined || val === "") return "";
+      if (typeof val === "number" && val > 20000 && val < 80000) {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return `${d.getUTCDate()}-${months[d.getUTCMonth()]}-${String(d.getUTCFullYear()).slice(-2)}`;
+      }
+      return String(val).trim();
     }
 
     function parseStuffingDate(stuffingStr) {
-      const s = String(stuffingStr || "").trim();
+      const s = String(stuffingStr || "").replace(/\s*\(URGENT\)/gi, "").trim();
       if (!s || s === "-") return null;
       const d = new Date(s.replace(/-/g, " "));
       if (isNaN(d.getTime())) return null;
@@ -922,9 +1146,12 @@
     }
 
     function clearDateRange() {
-      document.getElementById("dateFrom").value = "";
-      document.getElementById("dateTo").value = "";
-      calStart = null; calEnd = null;
+      const f = document.getElementById("dateFrom");
+      const t = document.getElementById("dateTo");
+      if (f) f.value = "";
+      if (t) t.value = "";
+      calStart = null;
+      calEnd = null;
       updateDatePickerLabel();
       renderCalendar();
       renderAll();
@@ -937,6 +1164,7 @@
 
     function toggleDatePopover() {
       const pop = document.getElementById("datePopover");
+      if (!pop) return;
       pop.classList.toggle("hidden");
       if (!pop.classList.contains("hidden")) renderCalendar();
     }
@@ -949,7 +1177,10 @@
     }
 
     function toYMD(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
     }
 
     function formatShortID(d) {
@@ -972,25 +1203,32 @@
       const info = document.getElementById("calSelectedInfo");
       if (calStart && calEnd) {
         const txt = `${formatShortID(calStart)} – ${formatShortID(calEnd)}`;
-        label.textContent = txt; info.textContent = txt;
+        if (label) label.textContent = txt;
+        if (info) info.textContent = txt;
       } else if (calStart) {
         const txt = formatShortID(calStart);
-        label.textContent = txt; info.textContent = `${txt} (pilih tgl akhir)`;
+        if (label) label.textContent = txt;
+        if (info) info.textContent = `${txt} (pilih tgl akhir)`;
       } else {
-        label.textContent = "Date (Semua Tanggal)"; info.textContent = "Pilih rentang tanggal";
+        if (label) label.textContent = "Date (Semua Tanggal)";
+        if (info) info.textContent = "Pilih rentang tanggal";
       }
     }
 
     function applyDateRange() {
-      document.getElementById("dateFrom").value = calStart ? toYMD(calStart) : "";
-      document.getElementById("dateTo").value = calEnd ? toYMD(calEnd) : (calStart ? toYMD(calStart) : "");
-      document.getElementById("datePopover").classList.add("hidden");
+      const f = document.getElementById("dateFrom");
+      const t = document.getElementById("dateTo");
+      if (f) f.value = calStart ? toYMD(calStart) : "";
+      if (t) t.value = calEnd ? toYMD(calEnd) : (calStart ? toYMD(calStart) : "");
+      const pop = document.getElementById("datePopover");
+      if (pop) pop.classList.add("hidden");
       renderAll();
     }
 
     function renderCalendar() {
       const grid = document.getElementById("calGrid");
       const title = document.getElementById("calMonthYear");
+      if (!grid || !title) return;
       const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
       title.textContent = `${monthNames[calViewMonth]} ${calViewYear}`;
 
@@ -1006,12 +1244,16 @@
         const isStart = calStart && cur.getTime() === calStart.getTime();
         const isEnd = calEnd && cur.getTime() === calEnd.getTime();
         const inRange = calStart && calEnd && cur > calStart && cur < calEnd;
+
         let cls = "text-slate-200 hover:bg-slate-800 rounded-full";
         if (isStart || isEnd) cls = "bg-amber-400 text-slate-950 font-extrabold rounded-full shadow";
         else if (inRange) cls = "bg-amber-500/20 text-amber-200 rounded-md";
-        html += `<button type="button" onclick="event.stopPropagation(); onCalDayClick(${calViewYear}, ${calViewMonth}, ${d})" class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${cls}">${d}</button>`;
+
+        html += `<button type="button" onclick="event.stopPropagation(); onCalDayClick(${calViewYear}, ${calViewMonth}, ${d})"
+          class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${cls}">${d}</button>`;
       }
-      const rem = (7 - ((firstDay + daysInMonth) % 7)) % 7;
+      const totalCells = firstDay + daysInMonth;
+      const rem = (7 - (totalCells % 7)) % 7;
       for (let i = 1; i <= rem; i++) html += `<span class="py-1.5 text-slate-600">${i}</span>`;
       grid.innerHTML = html;
     }
@@ -1022,68 +1264,95 @@
       if (pop && btn && !pop.contains(e.target) && !btn.contains(e.target)) pop.classList.add("hidden");
     });
 
-    let editRowId = null, editCalYear = 2026, editCalMonth = 11, editSelectedDate = null;
+    let editRowId = null;
+    let editCalYear = 2026;
+    let editCalMonth = 11;
+    let editSelectedDate = null;
+
     function formatStuffingValue(d) {
       const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       return `${d.getDate()}-${months[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
     }
+
     function openEditDateModal(rowId) {
       if (!canEditField("stuffing")) return;
       const row = productionData.find(r => r.id === rowId);
       if (!row) return;
       editRowId = rowId;
       const parsed = parseStuffingDate(row.stuffing);
-      if (parsed) { editSelectedDate = new Date(parsed.getTime()); editCalYear = parsed.getFullYear(); editCalMonth = parsed.getMonth(); }
-      else { const now = new Date(); editSelectedDate = null; editCalYear = now.getFullYear(); editCalMonth = now.getMonth(); }
+      if (parsed) {
+        editSelectedDate = new Date(parsed.getTime());
+        editCalYear = parsed.getFullYear();
+        editCalMonth = parsed.getMonth();
+      } else {
+        const now = new Date();
+        editSelectedDate = null;
+        editCalYear = now.getFullYear();
+        editCalMonth = now.getMonth();
+      }
       renderEditCalendar();
-      document.getElementById("editDateModal").classList.remove("hidden");
-      document.getElementById("editDateModal").classList.add("flex");
+      const modal = document.getElementById("editDateModal");
+      if (modal) { modal.classList.remove("hidden"); modal.classList.add("flex"); }
     }
+
     function closeEditDateModal() {
       editRowId = null;
-      document.getElementById("editDateModal").classList.add("hidden");
-      document.getElementById("editDateModal").classList.remove("flex");
+      const modal = document.getElementById("editDateModal");
+      if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); }
     }
+
     function changeEditCalMonth(delta) {
       editCalMonth += delta;
       if (editCalMonth < 0) { editCalMonth = 11; editCalYear--; }
       if (editCalMonth > 11) { editCalMonth = 0; editCalYear++; }
       renderEditCalendar();
     }
+
     function onEditCalDayClick(y, m, day) {
-      editSelectedDate = new Date(y, m, day);
-      editSelectedDate.setHours(0, 0, 0, 0);
+      const d = new Date(y, m, day);
+      d.setHours(0, 0, 0, 0);
+      editSelectedDate = d;
       renderEditCalendar();
     }
+
     function saveEditStuffingDate() {
       if (!editRowId) return;
-      updateField(editRowId, "stuffing", editSelectedDate ? formatStuffingValue(editSelectedDate) : "");
+      const val = editSelectedDate ? formatStuffingValue(editSelectedDate) : "";
+      updateField(editRowId, "stuffing", val);
       closeEditDateModal();
     }
+
     function clearEditStuffingDate() {
       if (!editRowId) return;
       updateField(editRowId, "stuffing", "");
       closeEditDateModal();
     }
+
     function renderEditCalendar() {
       const grid = document.getElementById("editCalGrid");
       const title = document.getElementById("editCalMonthYear");
       const info = document.getElementById("editCalSelectedInfo");
+      if (!grid || !title) return;
       const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
       title.textContent = `${monthNames[editCalMonth]} ${editCalYear}`;
-      info.textContent = editSelectedDate ? formatStuffingValue(editSelectedDate) : "Belum ada tanggal";
+      if (info) info.textContent = editSelectedDate ? formatStuffingValue(editSelectedDate) : "Belum ada tanggal";
+
       const firstDay = new Date(editCalYear, editCalMonth, 1).getDay();
       const daysInMonth = new Date(editCalYear, editCalMonth + 1, 0).getDate();
       const daysInPrev = new Date(editCalYear, editCalMonth, 0).getDate();
+
       let html = "";
       for (let i = firstDay - 1; i >= 0; i--) html += `<span class="py-1.5 text-slate-600">${daysInPrev - i}</span>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const cur = new Date(editCalYear, editCalMonth, d);
         cur.setHours(0, 0, 0, 0);
         const isSel = editSelectedDate && cur.getTime() === editSelectedDate.getTime();
-        html += `<button type="button" onclick="onEditCalDayClick(${editCalYear}, ${editCalMonth}, ${d})" class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${isSel ? "bg-amber-400 text-slate-950 font-extrabold rounded-full shadow" : "text-slate-200 hover:bg-slate-800 rounded-full"}">${d}</button>`;
+        const cls = isSel ? "bg-amber-400 text-slate-950 font-extrabold rounded-full shadow" : "text-slate-200 hover:bg-slate-800 rounded-full";
+        html += `<button type="button" onclick="onEditCalDayClick(${editCalYear}, ${editCalMonth}, ${d})"
+          class="py-1.5 w-8 h-8 mx-auto flex items-center justify-center transition ${cls}">${d}</button>`;
       }
-      const rem = (7 - ((firstDay + daysInMonth) % 7)) % 7;
+      const totalCells = firstDay + daysInMonth;
+      const rem = (7 - (totalCells % 7)) % 7;
       for (let i = 1; i <= rem; i++) html += `<span class="py-1.5 text-slate-600">${i}</span>`;
       grid.innerHTML = html;
     }
@@ -1103,29 +1372,54 @@
       if (!label || label === "Belum Ada Jadwal Stuffing") return Number.MAX_SAFE_INTEGER;
       const monthMap = { "Jan": 0, "Feb": 1, "Mar": 2, "Apr": 3, "Mei": 4, "Jun": 5, "Jul": 6, "Agu": 7, "Sep": 8, "Okt": 9, "Nov": 10, "Des": 11 };
       const parts = String(label).trim().split(/\s+/);
-      if (parts.length === 2 && monthMap[parts[0]] !== undefined) return parseInt(parts[1], 10) * 12 + monthMap[parts[0]];
+      if (parts.length === 2 && monthMap[parts[0]] !== undefined && !isNaN(parseInt(parts[1], 10))) {
+        return parseInt(parts[1], 10) * 12 + monthMap[parts[0]];
+      }
       return Number.MAX_SAFE_INTEGER - 1;
     }
 
     function isUrgentStuffing(stuffingStr) {
-      const d = parseStuffingDate(stuffingStr);
-      if (!d) return false;
-      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const s = String(stuffingStr || "").trim();
+      if (!s || s === "-") return false;
+      const d = new Date(s.replace(/-/g, " "));
+      if (isNaN(d.getTime())) return s.toUpperCase().includes("URGENT");
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      d.setHours(0, 0, 0, 0);
       const diffDays = (d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
       return diffDays >= 0 && diffDays <= 14;
     }
 
+    function isLocalOrder(row) {
+      const hay = [row.client, row.po, row.sku, row.notes].join(" ").toUpperCase();
+      return /GRANDOME|SHOWROOM|VIVERE/.test(hay);
+    }
+
     function autoCalculateRemaining(row) {
-      return String(Math.max(0, parseNum(row.qty) - parseNum(row.shipped)));
+      const qty = parseNum(row.qty);
+      const shipped = parseNum(row.shipped);
+      return String(Math.max(0, qty - shipped));
     }
 
     function switchTab(tab) {
+      if (tab === "import" && !canImportData()) {
+        showToast("Hanya ADMIN & EXIM yang dapat menambah / import data.");
+        return;
+      }
       activeTab = tab;
       ["po", "sku", "duration", "import"].forEach(t => {
-        document.getElementById("panel-" + t).classList.toggle("hidden", t !== tab);
+        const panel = document.getElementById("panel-" + t);
         const btn = document.getElementById("tab-" + t);
-        if (t === tab) { btn.classList.add("border-slate-900", "text-slate-900"); btn.classList.remove("border-transparent", "text-slate-500"); }
-        else { btn.classList.remove("border-slate-900", "text-slate-900"); btn.classList.add("border-transparent", "text-slate-500"); }
+        if (panel) panel.classList.toggle("hidden", t !== tab);
+        if (btn) {
+          if (t === tab) {
+            btn.classList.add("border-slate-900", "text-slate-900");
+            btn.classList.remove("border-transparent", "text-slate-500");
+          } else {
+            btn.classList.remove("border-slate-900", "text-slate-900");
+            btn.classList.add("border-transparent", "text-slate-500");
+          }
+        }
       });
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
@@ -1167,51 +1461,67 @@
     function openHistoryModal(rowId) {
       const row = productionData.find(r => r.id === rowId);
       if (!row) return;
-      document.getElementById("historyModalTitle").textContent = `${row.sku} (${row.qty} pcs)`;
-      document.getElementById("historyModalSub").textContent = `${getClientDisplayLabel(row)} • ${cleanPO(row.po) || "-"}`;
-      document.getElementById("historyModalDesc").textContent = String(row.description || "-").trim();
-
+      const modal = document.getElementById("historyModal");
+      const title = document.getElementById("historyModalTitle");
+      const sub = document.getElementById("historyModalSub");
       const body = document.getElementById("historyModalBody");
+      const descEl = document.getElementById("historyModalDesc");
+      if (!modal || !body) return;
+
+      const parsedSku = splitSkuAndFinishing(row.sku);
+      if (title) title.textContent = `${parsedSku.code || row.sku} (${row.qty} pcs)`;
+      if (sub) sub.textContent = `${getClientDisplayLabel(row)} • ${findFullPOFromPlan(row.po) || cleanPO(row.po) || "-"}`;
+      if (descEl) descEl.textContent = String(row.description || row.finishing || parsedSku.finishing || "-").trim();
+
       const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
       const entries = TRACKED_STAGES
         .filter(k => log[k] && log[k].lastAt)
         .map(k => ({ key: k, label: STAGE_LABELS[k], firstAt: log[k].firstAt || log[k].lastAt, lastAt: log[k].lastAt, val: log[k].val }))
         .sort((a, b) => a.firstAt - b.firstAt);
 
-      body.innerHTML = !entries.length
-        ? `<div class="p-4 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada catatan waktu untuk baris ini.</div>`
-        : entries.map((e, i) => {
-            const prev = i > 0 ? entries[i - 1] : null;
-            const waitMs = prev ? Math.max(0, e.firstAt - prev.firstAt) : null;
-            return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-              <div>
-                <span class="inline-block px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[10px] mr-1.5">${e.label}</span>
-                <span class="font-bold text-slate-800">${e.val} pcs</span>
-                <p class="text-[11px] text-slate-500 mt-1">Masuk: ${formatDateTimeID(e.firstAt)}</p>
-              </div>
-              <div class="text-right shrink-0">
-                ${waitMs !== null
-                  ? `<span class="block text-[10px] text-slate-400">Dari ${prev.label}</span>
-                     <span class="inline-block mt-0.5 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">${formatDurationMs(waitMs)}</span>`
-                  : `<span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[10px]">Titik Awal</span>`
-                }
-              </div>
-            </div>`;
-          }).join("");
+      if (!entries.length) {
+        body.innerHTML = `<div class="p-4 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-200">
+          Belum ada catatan waktu untuk baris ini.<br/>Waktu akan otomatis tercatat saat PIC mulai mengupdate angka.
+        </div>`;
+      } else {
+        body.innerHTML = entries.map((e, i) => {
+          const prev = i > 0 ? entries[i - 1] : null;
+          const waitMs = prev ? Math.max(0, e.firstAt - prev.firstAt) : null;
+          return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[10px] mr-1.5">${e.label}</span>
+              <span class="font-bold text-slate-800">${e.val} pcs</span>
+              <p class="text-[11px] text-slate-500 mt-1">Masuk: ${formatDateTimeID(e.firstAt)}</p>
+              ${e.lastAt !== e.firstAt ? `<p class="text-[10px] text-slate-400">Update terakhir: ${formatDateTimeID(e.lastAt)}</p>` : ""}
+            </div>
+            <div class="text-right shrink-0">
+              ${waitMs !== null
+                ? `<span class="block text-[10px] text-slate-400">Dari ${prev.label}</span>
+                   <span class="inline-block mt-0.5 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">${formatDurationMs(waitMs)}</span>`
+                : `<span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[10px]">Titik Awal</span>`
+              }
+            </div>
+          </div>`;
+        }).join("");
+      }
 
-      const modal = document.getElementById("historyModal");
-      modal.classList.remove("hidden"); modal.classList.add("flex");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
     function closeHistoryModal() {
       const modal = document.getElementById("historyModal");
-      modal.classList.add("hidden"); modal.classList.remove("flex");
+      if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); }
     }
 
+    // =========================================================================
+    // UPDATE FIELD DENGAN VALIDASI MAX QTY & ESTAFET WIP OTOMATIS
+    // =========================================================================
     function updateField(id, field, value) {
       const row = productionData.find(r => r.id === id);
       if (!row) return;
+
       const stageNumericFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"];
       const allNumericFields = [...stageNumericFields, "qty"];
       const maxQty = parseNum(row.qty);
@@ -1219,21 +1529,29 @@
       if (allNumericFields.includes(field)) {
         const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
         let newNum = cleaned === "" ? 0 : parseInt(cleaned, 10);
+
         if (stageNumericFields.includes(field) && maxQty > 0 && newNum > maxQty) {
           newNum = maxQty;
           showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
         }
+
         const oldNum = parseNum(row[field]);
         const delta = newNum - oldNum;
         row[field] = String(newNum);
-        if (stageNumericFields.includes(field) && delta > 0) deductFromPreviousStages(row, field, delta);
+
+        if (stageNumericFields.includes(field) && delta > 0) {
+          deductFromPreviousStages(row, field, delta);
+        }
       } else {
         row[field] = value;
       }
 
-      if (field === "shipped" || field === "qty") row.remaining = autoCalculateRemaining(row);
+      if (field === "shipped" || field === "qty") {
+        row.remaining = autoCalculateRemaining(row);
+      }
+
       recordStageTimestamp(row, field, row[field]);
-      saveData("Tersimpan (Estafet WIP diperbarui)");
+      saveData("Tersimpan");
     }
 
     function saveRowNow(id) {
@@ -1242,21 +1560,28 @@
       if (tr && row) {
         const stageNumericFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"];
         const maxQty = parseNum(row.qty);
+
         tr.querySelectorAll("input[data-field], select[data-field]").forEach(el => {
           const field = el.getAttribute("data-field");
           if (!field || el.disabled) return;
-          if (field === "po") row[field] = cleanPO(el.value);
-          else if (stageNumericFields.includes(field) || field === "qty") {
+          if (field === "po") {
+            row[field] = cleanPO(el.value);
+          } else if (stageNumericFields.includes(field) || field === "qty") {
             const cleaned = String(el.value ?? "").replace(/[^0-9]/g, "");
             let newNum = cleaned === "" ? 0 : parseInt(cleaned, 10);
             if (stageNumericFields.includes(field) && maxQty > 0 && newNum > maxQty) {
-              newNum = maxQty; showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
+              newNum = maxQty;
+              showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
             }
             const oldNum = parseNum(row[field]);
             const delta = newNum - oldNum;
             row[field] = String(newNum);
-            if (stageNumericFields.includes(field) && delta > 0) deductFromPreviousStages(row, field, delta);
-          } else row[field] = el.value;
+            if (stageNumericFields.includes(field) && delta > 0) {
+              deductFromPreviousStages(row, field, delta);
+            }
+          } else {
+            row[field] = el.value;
+          }
           recordStageTimestamp(row, field, row[field]);
         });
         row.remaining = autoCalculateRemaining(row);
@@ -1264,11 +1589,18 @@
       saveData("Baris tersimpan!");
     }
 
+    // =========================================================================
+    // PREVIEW LEMBAR WO / PI (OPSI 1)
+    // =========================================================================
     function openPoPreview(poNumber) {
       const targetPo = cleanPO(poNumber);
       if (!targetPo || targetPo === "-") return;
       currentPreviewPo = targetPo;
-      const items = productionData.filter(r => cleanPO(r.po) === targetPo);
+
+      const items = productionData.filter(r => {
+        const rPo = cleanPO(findFullPOFromPlan(r.po) || r.po);
+        return rPo === targetPo;
+      });
       if (!items.length) return;
 
       document.getElementById("poPreviewHeaderTitle").textContent = targetPo;
@@ -1278,13 +1610,14 @@
       document.getElementById("printPoDate").textContent = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
 
       let sumQty = 0, sumPack = 0, sumShip = 0;
-      document.getElementById("poPreviewTableBody").innerHTML = items.map((r, i) => {
+      const tbody = document.getElementById("poPreviewTableBody");
+      tbody.innerHTML = items.map((r, i) => {
         const q = parseNum(r.qty), p = parseNum(r.packing), s = parseNum(r.shipped);
         sumQty += q; sumPack += p; sumShip += s;
         return `<tr>
           <td class="border border-slate-300 px-2 py-1.5 text-center">${i + 1}</td>
-          <td class="border border-slate-300 px-2 py-1.5 font-bold">${escapeHtml(r.sku)}</td>
-          <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(r.description || "-")}</td>
+          <td class="border border-slate-300 px-2 py-1.5 font-bold">${escapeHtml(splitSkuAndFinishing(r.sku).code || r.sku)}</td>
+          <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(r.description || r.finishing || "-")}</td>
           <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${q}</td>
           <td class="border border-slate-300 px-2 py-1.5 text-center">${parseNum(r.metal)}</td>
           <td class="border border-slate-300 px-2 py-1.5 text-center">${parseNum(r.marmer)}</td>
@@ -1303,14 +1636,17 @@
         <span>Total SKU: <strong>${items.length}</strong></span>
         <span>Total QTY: <strong>${sumQty} pcs</strong> &bull; PACKING: <strong>${sumPack} pcs</strong> &bull; LOADED: <strong>${sumShip} pcs</strong></span>
       `;
+
       const modal = document.getElementById("poPreviewModal");
-      modal.classList.remove("hidden"); modal.classList.add("flex");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
     function closePoPreview() {
       const modal = document.getElementById("poPreviewModal");
-      modal.classList.add("hidden"); modal.classList.remove("flex", "is-printing");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex", "is-printing");
     }
 
     function printPoPreview() {
@@ -1322,15 +1658,27 @@
 
     function downloadPoExcel() {
       if (!currentPreviewPo || typeof XLSX === "undefined") return;
-      const items = productionData.filter(r => cleanPO(r.po) === currentPreviewPo);
+      const items = productionData.filter(r => cleanPO(findFullPOFromPlan(r.po) || r.po) === currentPreviewPo);
       const rows = items.map((r, i) => ({
-        "NO": i + 1, "KLIEN": getClientDisplayLabel(r), "STUFFING": r.stuffing || "-",
-        "PI / PO": currentPreviewPo, "CODE / SKU": r.sku, "DESCRIPTION": r.description || "-",
-        "QTY": parseNum(r.qty), "METAL": parseNum(r.metal), "MARMER": parseNum(r.marmer),
-        "MANUF": parseNum(r.manuf), "S1": parseNum(r.s1), "S2/F": parseNum(r.s2f),
-        "ACC": parseNum(r.acc), "UPH": parseNum(r.uph), "PACKING": parseNum(r.packing),
-        "LOADED": parseNum(r.shipped), "PENDING": parseNum(autoCalculateRemaining(r)),
-        "QC STATUS": r.qcStatus || "-", "KETERANGAN": cleanNotes(r.notes)
+        "NO": i + 1,
+        "KLIEN": getClientDisplayLabel(r),
+        "STUFFING": r.stuffing || "-",
+        "PI / PO": currentPreviewPo,
+        "CODE / SKU": r.sku,
+        "DESCRIPTION": r.description || r.finishing || "-",
+        "QTY": parseNum(r.qty),
+        "METAL": parseNum(r.metal),
+        "MARMER": parseNum(r.marmer),
+        "MANUF": parseNum(r.manuf),
+        "S1": parseNum(r.s1),
+        "S2/F": parseNum(r.s2f),
+        "ACC": parseNum(r.acc),
+        "UPH": parseNum(r.uph),
+        "PACKING": parseNum(r.packing),
+        "LOADED": parseNum(r.shipped),
+        "PENDING": parseNum(autoCalculateRemaining(r)),
+        "QC STATUS": r.qcStatus || "-",
+        "KETERANGAN": cleanNotes(r.notes)
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
@@ -1338,59 +1686,83 @@
       XLSX.writeFile(wb, `WO_${currentPreviewPo.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`);
     }
 
+    // =========================================================================
+    // POPUP REWORK QC (OPSI 1)
+    // =========================================================================
     function openReworkModal(rowId) {
-      if (!canDoRework()) { showToast("Fitur Rework khusus PIC QC & ADMIN."); return; }
+      if (!canDoRework()) {
+        showToast("Fitur Rework khusus PIC QC & ADMIN.");
+        return;
+      }
       const row = productionData.find(r => r.id === rowId);
       if (!row) return;
       currentReworkRowId = rowId;
       const curPack = parseNum(row.packing);
-      document.getElementById("reworkItemLabel").textContent = `${cleanPO(row.po)} — ${row.sku}`;
+      document.getElementById("reworkItemLabel").textContent = `${cleanPO(row.po)} — ${splitSkuAndFinishing(row.sku).code || row.sku}`;
       document.getElementById("reworkCurrentPack").textContent = curPack;
       const qtyInput = document.getElementById("reworkQty");
-      qtyInput.value = curPack > 0 ? 1 : 0; qtyInput.max = curPack;
+      qtyInput.value = curPack > 0 ? 1 : 0;
+      qtyInput.max = curPack;
       document.getElementById("reworkReason").value = "";
       document.getElementById("reworkError").classList.add("hidden");
+
       const modal = document.getElementById("reworkModal");
-      modal.classList.remove("hidden"); modal.classList.add("flex");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
     }
 
     function closeReworkModal() {
       currentReworkRowId = null;
       const modal = document.getElementById("reworkModal");
-      modal.classList.add("hidden"); modal.classList.remove("flex");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
     }
 
     function submitRework() {
       const row = productionData.find(r => r.id === currentReworkRowId);
       if (!row) return;
+
       const targetStage = document.getElementById("reworkTargetStage").value;
       const qty = parseInt(document.getElementById("reworkQty").value, 10);
       const reason = (document.getElementById("reworkReason").value || "").trim() || "Rework dari QC";
       const errEl = document.getElementById("reworkError");
-      const curPack = parseNum(row.packing);
 
-      if (isNaN(qty) || qty <= 0) { errEl.textContent = "Jumlah rework harus lebih dari 0."; errEl.classList.remove("hidden"); return; }
-      if (qty > curPack) { errEl.textContent = `Jumlah melebihi stok PACKING saat ini (${curPack} pcs).`; errEl.classList.remove("hidden"); return; }
+      const curPack = parseNum(row.packing);
+      if (isNaN(qty) || qty <= 0) {
+        errEl.textContent = "Jumlah rework harus lebih dari 0.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (qty > curPack) {
+        errEl.textContent = `Jumlah melebihi stok PACKING saat ini (${curPack} pcs).`;
+        errEl.classList.remove("hidden");
+        return;
+      }
 
       row.packing = String(Math.max(0, curPack - qty));
-      row[targetStage] = String(Math.min(parseNum(row.qty), parseNum(row[targetStage]) + qty));
+      const maxQty = parseNum(row.qty);
+      row[targetStage] = String(Math.min(maxQty, parseNum(row[targetStage]) + qty));
       row.qcStatus = "REJECT";
 
       const nowStr = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
       const stageLabel = STAGE_LABELS[targetStage] || targetStage.toUpperCase();
       const entry = `${nowStr} | -${qty} PACK → +${qty} ${stageLabel}: ${reason}`;
+
       if (!Array.isArray(row.reworkLog)) row.reworkLog = [];
       row.reworkLog.unshift(entry);
       row.notes = row.notes ? `${row.notes} | REWORK: ${entry}` : `REWORK: ${entry}`;
 
       recordStageTimestamp(row, targetStage, row[targetStage]);
       recordStageTimestamp(row, "packing", row.packing);
+
       closeReworkModal();
       saveData(`Rework QC dicatat: ${qty} pcs → ${stageLabel}`);
     }
 
     function renderClientFilters() {
-      document.getElementById("clientFilters").innerHTML = CLIENTS.map(c => {
+      const wrap = document.getElementById("clientFilters");
+      if (!wrap) return;
+      wrap.innerHTML = CLIENTS.map(c => {
         const active = clientFilter === c;
         return `<button onclick="setClientFilter('${c}')"
           class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
@@ -1401,176 +1773,228 @@
 
     function renderAll() {
       renderClientFilters();
-      const filtered = getFilteredData();
 
+      const filtered = getFilteredData();
       if (stuffingSortMode !== "DEFAULT") {
         filtered.sort((a, b) => {
-          const da = parseStuffingDate(a.stuffing), db = parseStuffingDate(b.stuffing);
-          if (!da && !db) return 0; if (!da) return 1; if (!db) return -1;
+          const da = parseStuffingDate(a.stuffing);
+          const db = parseStuffingDate(b.stuffing);
+          if (!da && !db) return 0;
+          if (!da) return 1;
+          if (!db) return -1;
           return stuffingSortMode === "ASC" ? (da - db) : (db - da);
         });
       } else if (groupByPO) {
         filtered.sort((a, b) => {
-          const mDiff = getMonthSortValue(getMonthLabel(a.stuffing)) - getMonthSortValue(getMonthLabel(b.stuffing));
-          if (mDiff !== 0) return mDiff;
-          const da = parseStuffingDate(a.stuffing), db = parseStuffingDate(b.stuffing);
-          if (!da && !db) return 0; if (!da) return 1; if (!db) return -1;
+          const monthDiff = getMonthSortValue(getMonthLabel(a.stuffing)) - getMonthSortValue(getMonthLabel(b.stuffing));
+          if (monthDiff !== 0) return monthDiff;
+          const da = parseStuffingDate(a.stuffing);
+          const db = parseStuffingDate(b.stuffing);
+          if (!da && !db) return 0;
+          if (!da) return 1;
+          if (!db) return -1;
           return da - db;
         });
       }
 
+      const poSet = new Set(filtered.map(r => cleanPO(r.po)));
+      const skuSet = new Set(filtered.map(r => splitSkuAndFinishing(r.sku).code || r.sku));
+      const clientSet = new Set(filtered.map(r => r.client));
+      const totalQty = filtered.reduce((s, r) => s + parseNum(r.qty), 0);
+      const totalPacked = filtered.reduce((s, r) => s + parseNum(r.packing), 0);
+
       document.getElementById("kpiRows").textContent = `${filtered.length} Baris`;
-      document.getElementById("kpiPOs").textContent = `${new Set(filtered.map(r => cleanPO(r.po))).size} Batch PO`;
-      document.getElementById("kpiQty").textContent = `${filtered.reduce((s, r) => s + parseNum(r.qty), 0)} pcs`;
-      document.getElementById("kpiPacked").textContent = `Packing: ${filtered.reduce((s, r) => s + parseNum(r.packing), 0)} pcs`;
-      document.getElementById("kpiSkus").textContent = `${new Set(filtered.map(r => r.sku)).size} SKU`;
-      document.getElementById("kpiClients").textContent = `${new Set(filtered.map(r => r.client)).size} Klien`;
+      document.getElementById("kpiPOs").textContent = `${poSet.size} Batch PO`;
+      document.getElementById("kpiQty").textContent = `${totalQty} pcs`;
+      document.getElementById("kpiPacked").textContent = `Packing: ${totalPacked} pcs`;
+      document.getElementById("kpiSkus").textContent = `${skuSet.size} SKU`;
+      document.getElementById("kpiClients").textContent = `${clientSet.size} Klien`;
 
       const tbody = document.getElementById("poTableBody");
-      const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"];
+      if (tbody) {
+        const totalCols = 17;
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center py-8 text-slate-400 text-xs">Tidak ada data yang cocok dengan filter.</td></tr>`;
+        } else {
+          let html = "";
+          let lastGroup = "";
+          const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph"];
 
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="17" class="text-center py-8 text-slate-400 text-xs">Tidak ada data yang cocok dengan filter.</td></tr>`;
-      } else {
-        let html = "", lastGroup = "";
-        filtered.forEach(row => {
-          if (groupByPO) {
-            const gKey = getMonthLabel(row.stuffing);
-            if (gKey !== lastGroup) {
-              lastGroup = gKey;
-              html += `<tr class="bg-slate-100"><td colspan="17" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
+          filtered.forEach(row => {
+            if (groupByPO) {
+              const gKey = getMonthLabel(row.stuffing);
+              if (gKey !== lastGroup) {
+                lastGroup = gKey;
+                html += `<tr class="bg-slate-100"><td colspan="${totalCols}" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
+              }
             }
-          }
 
-          const shippedEditable = canEditField("shipped");
-          const packingEditable = canEditField("packing");
-          const remainingVal = autoCalculateRemaining(row);
-          const isDoneLoaded = parseNum(remainingVal) <= 0;
-          const pendingClass = isDoneLoaded ? "bg-emerald-100 text-emerald-800" : "bg-amber-50 text-amber-800";
-          const urgent = !isDoneLoaded && isUrgentStuffing(row.stuffing);
-          const stuffingEditable = canEditField("stuffing");
-          const clientLabel = getClientDisplayLabel(row);
-          const poDisplay = cleanPO(row.po) || "-";
-          const poEditable = canImportData();
-          const qcEditable = canEditField("qcStatus");
-          const reworkAllowed = canDoRework();
-          const qcVal = String(row.qcStatus || "").toUpperCase().trim();
-          const qcClass = qcVal === "APPROVED" ? "border-emerald-300 bg-emerald-50 text-emerald-800 font-bold"
-            : qcVal === "REJECT" ? "border-rose-300 bg-rose-50 text-rose-700 font-bold"
-            : qcVal === "WAIT QC" ? "border-amber-300 bg-amber-50 text-amber-800 font-bold"
-            : "border-slate-300 bg-white text-slate-600";
+            const shippedEditable = canEditField("shipped");
+            const packingEditable = canEditField("packing");
+            const remainingVal = autoCalculateRemaining(row);
+            const isDoneLoaded = parseNum(remainingVal) <= 0;
+            const pendingClass = isDoneLoaded ? "bg-emerald-100 text-emerald-800" : "bg-amber-50 text-amber-800";
 
-          const stuffBadge = stuffingEditable
-            ? `<button type="button" onclick="openEditDateModal('${row.id}')" class="w-24 text-center px-2 py-1 rounded-lg border text-[10px] font-bold transition ${
-                isDoneLoaded ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : urgent ? "border-rose-300 bg-rose-50 text-rose-700"
-                : "border-blue-300 bg-white text-slate-800"
-              }">${row.stuffing || "Isi Tanggal"}</button>`
-            : `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${
-                isDoneLoaded ? "bg-emerald-100 text-emerald-800" : urgent ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"
-              }">${row.stuffing || "-"}</span>`;
+            const cleanStuffingText = String(row.stuffing || "").replace(/\s*\(URGENT\)/gi, "").trim();
+            const urgent = !isDoneLoaded && isUrgentStuffing(cleanStuffingText);
+            const stuffingEditable = canEditField("stuffing");
+            const clientLabel = getClientDisplayLabel(row);
+            const poDisplay = findFullPOFromPlan(row.po) || cleanPO(row.po) || "-";
+            const skuDisplay = splitSkuAndFinishing(row.sku).code || row.sku;
+            const poEditable = canImportData();
+            const qcEditable = canEditField("qcStatus");
+            const reworkAllowed = canDoRework();
+            const qcVal = String(row.qcStatus || "").toUpperCase().trim();
+            const qcClass = qcVal === "APPROVED"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800 font-bold"
+              : qcVal === "REJECT"
+                ? "border-rose-300 bg-rose-50 text-rose-700 font-bold"
+                : qcVal === "WAIT QC"
+                  ? "border-amber-300 bg-amber-50 text-amber-800 font-bold"
+                  : "border-slate-300 bg-white text-slate-600";
 
-          const reworkHtml = Array.isArray(row.reworkLog) && row.reworkLog.length > 0
-            ? row.reworkLog.map(lg => `<div class="text-[10px] text-rose-600 font-semibold leading-tight mt-0.5">• [REWORK] ${escapeHtml(lg)}</div>`).join("")
-            : "";
+            const stuffBadge = stuffingEditable
+              ? `<button type="button" onclick="openEditDateModal('${row.id}')" title="Klik untuk edit tanggal stuffing"
+                  class="w-24 text-center px-2 py-1 rounded-lg border text-[10px] font-bold transition ${
+                    isDoneLoaded ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    : urgent ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                    : "border-blue-300 bg-white text-slate-800 hover:bg-blue-50"
+                  }">${cleanStuffingText || "Isi Tanggal"}</button>`
+              : (cleanStuffingText
+                ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                    isDoneLoaded ? "bg-emerald-100 text-emerald-800" : urgent ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"
+                  }">${cleanStuffingText}</span>`
+                : `<span class="text-slate-400 text-[10px]">-</span>`);
 
-          html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
-            <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[135px] md:max-w-[135px] md:truncate">${escapeHtml(clientLabel)}</td>
-            <td class="px-3 py-2 text-center whitespace-nowrap md:sticky md:left-[135px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[110px] md:max-w-[110px]">${stuffBadge}</td>
-            <td class="px-2 py-1.5 font-medium text-slate-800 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[175px] md:max-w-[175px]">
-              <div class="flex items-center gap-1">
-                ${poEditable
-                  ? `<input type="text" data-field="po" value="${escapeAttr(poDisplay)}" onchange="updateField('${row.id}', 'po', cleanPO(this.value))"
-                      class="w-full min-w-0 px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-slate-900 bg-transparent focus:bg-white text-xs font-medium text-slate-800 focus:outline-none" />`
-                  : `<button type="button" onclick="openPoPreview('${escapeAttr(poDisplay)}')" class="truncate px-1.5 font-semibold text-blue-700 hover:underline text-left">${escapeHtml(poDisplay)}</button>`}
-                ${poEditable ? `<button type="button" onclick="openPoPreview('${escapeAttr(poDisplay)}')" title="Preview Lembar WO / PI" class="shrink-0 p-1 rounded hover:bg-blue-100 text-blue-700"><i data-lucide="file-text" class="w-3.5 h-3.5"></i></button>` : ""}
-              </div>
-            </td>
-            <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[420px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate">
-              <button type="button" onclick="openHistoryModal('${row.id}')" class="text-left hover:text-blue-700 hover:underline transition">${escapeHtml(row.sku)}</button>
-            </td>
-            <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900 md:sticky md:left-[540px] md:z-10 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-200 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]">${row.qty}</td>
-            ${stageFields.map(f => {
-              const editable = canEditField(f);
-              return `<td class="px-1.5 py-1.5 text-center">
-                <div class="inline-flex items-center gap-1">
-                  <input type="text" data-field="${f}" inputmode="numeric" value="${row[f] ?? "0"}" ${editable ? "" : "disabled"}
-                    oninput="this.value=this.value.replace(/[^0-9]/g,'')"
-                    onchange="updateField('${row.id}', '${f}', this.value)"
-                    class="w-12 text-center py-1 rounded-lg border text-xs ${editable ? "border-slate-300 bg-white focus:ring-2 focus:ring-slate-900" : "border-transparent bg-transparent text-slate-600"}" />
-                  ${editable ? `<button type="button" onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
+            const reworkHtml = Array.isArray(row.reworkLog) && row.reworkLog.length > 0
+              ? row.reworkLog.map(lg => `<div class="text-[10px] text-rose-600 font-semibold leading-tight mt-0.5">• [REWORK] ${escapeHtml(lg)}</div>`).join("")
+              : "";
+
+            const maxRowQty = parseNum(row.qty);
+
+            html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[135px] md:max-w-[135px] md:truncate" title="${escapeAttr(clientLabel)}">${escapeHtml(clientLabel)}</td>
+              <td class="px-3 py-2 text-center whitespace-nowrap md:sticky md:left-[135px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[110px] md:max-w-[110px]">${stuffBadge}</td>
+              <td class="px-2 py-1.5 font-medium text-slate-800 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[175px] md:max-w-[175px]" title="${escapeAttr(poDisplay)}">
+                <div class="flex items-center gap-1">
+                  ${poEditable
+                    ? `<input type="text" data-field="po" value="${escapeAttr(poDisplay)}" onchange="updateField('${row.id}', 'po', cleanPO(this.value))"
+                        class="w-full min-w-0 px-1.5 py-1 rounded-lg border border-transparent hover:border-slate-300 focus:border-slate-900 bg-transparent focus:bg-white text-xs font-medium text-slate-800 focus:outline-none" />`
+                    : `<button type="button" onclick="openPoPreview('${escapeAttr(poDisplay)}')" class="truncate px-1.5 font-semibold text-blue-700 hover:underline text-left" title="Klik untuk Preview Lembar WO / PI">${escapeHtml(poDisplay)}</button>`}
+                  ${poEditable && poDisplay !== "-" ? `<button type="button" onclick="openPoPreview('${escapeAttr(poDisplay)}')" title="Preview Lembar WO / PI" class="shrink-0 p-1 rounded hover:bg-blue-100 text-blue-700"><i data-lucide="file-text" class="w-3.5 h-3.5"></i></button>` : ""}
                 </div>
-              </td>`;
-            }).join("")}
-            <td class="px-2 py-2 text-center font-extrabold bg-emerald-50 text-emerald-800">
-              <div class="inline-flex items-center gap-1">
-                <input type="text" data-field="packing" inputmode="numeric" value="${row.packing ?? "0"}" ${packingEditable ? "" : "disabled"}
-                  oninput="this.value=this.value.replace(/[^0-9]/g,'')"
-                  onchange="updateField('${row.id}', 'packing', this.value)"
-                  class="w-14 text-center py-1 rounded-lg border text-xs font-extrabold ${packingEditable ? "border-emerald-300 bg-white text-emerald-800" : "border-transparent bg-transparent text-emerald-800"}" />
-                ${packingEditable ? `<button type="button" onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
-              </div>
-            </td>
-            <td class="px-1.5 py-1.5 text-center bg-blue-50/60">
-              <div class="inline-flex items-center gap-1">
-                <input type="text" data-field="shipped" inputmode="numeric" value="${row.shipped ?? "0"}" ${shippedEditable ? "" : "disabled"}
-                  oninput="this.value=this.value.replace(/[^0-9]/g,'')"
-                  onchange="updateField('${row.id}', 'shipped', this.value)"
-                  class="w-14 text-center py-1 rounded-lg border text-xs font-bold ${shippedEditable ? "border-blue-300 bg-white text-blue-800" : "border-transparent bg-transparent text-blue-700"}" />
-                ${shippedEditable ? `<button type="button" onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold">✓</button>` : ""}
-              </div>
-            </td>
-            <td class="px-2 py-2 text-center font-extrabold ${pendingClass}">${remainingVal}</td>
-            <td class="px-1.5 py-1.5 text-center bg-purple-50/40 whitespace-nowrap">
-              <div class="inline-flex items-center gap-1">
-                <select data-field="qcStatus" ${qcEditable ? "" : "disabled"} onchange="updateField('${row.id}', 'qcStatus', this.value)"
-                  class="px-2 py-1 rounded-lg border text-[10px] ${qcClass}">
-                  <option value="" ${qcVal === "" ? "selected" : ""}>-</option>
-                  <option value="WAIT QC" ${qcVal === "WAIT QC" ? "selected" : ""}>WAIT QC</option>
-                  <option value="APPROVED" ${qcVal === "APPROVED" ? "selected" : ""}>APPROVED</option>
-                  <option value="REJECT" ${qcVal === "REJECT" ? "selected" : ""}>REJECT</option>
-                </select>
-                ${reworkAllowed ? `<button type="button" onclick="openReworkModal('${row.id}')" title="Rework QC"
-                  class="px-1.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold leading-none shadow-sm transition">↩</button>` : ""}
-              </div>
-            </td>
-            <td class="px-2 py-1.5">
-              <input type="text" data-field="notes" value="${escapeAttr(cleanNotes(row.notes))}" ${canEditField("notes") ? "" : "disabled"}
-                onchange="updateField('${row.id}', 'notes', this.value)"
-                class="w-full px-2 py-1 rounded-lg border text-xs ${canEditField("notes") ? "border-slate-300 bg-white" : "border-transparent bg-transparent text-slate-500"}" />
-              ${reworkHtml}
-            </td>
-          </tr>`;
-        });
-        tbody.innerHTML = html;
+              </td>
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-[420px] md:z-10 md:bg-white md:group-hover:bg-slate-50 md:min-w-[120px] md:max-w-[120px] md:truncate" title="${escapeAttr(row.sku)}">
+                <button type="button" onclick="openHistoryModal('${row.id}')" class="text-left hover:text-blue-700 hover:underline transition" title="Klik untuk lihat deskripsi &amp; riwayat waktu">${escapeHtml(skuDisplay)}</button>
+              </td>
+              <td class="px-2 py-2 text-center font-extrabold bg-slate-50 text-slate-900 md:sticky md:left-[540px] md:z-10 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-200 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)]">${row.qty}</td>
+              ${stageFields.map(f => {
+                const editable = canEditField(f);
+                return `<td class="px-1.5 py-1.5 text-center">
+                  <div class="inline-flex items-center gap-1">
+                    <input type="text" data-field="${f}" inputmode="numeric" pattern="[0-9]*" value="${row[f] ?? "0"}" ${editable ? "" : "disabled"}
+                      oninput="enforceMaxQty(this, ${maxRowQty})"
+                      onchange="updateField('${row.id}', '${f}', this.value)"
+                      class="w-12 text-center py-1 rounded-lg border text-xs ${
+                        editable ? "border-slate-300 bg-white focus:ring-2 focus:ring-slate-900" : "border-transparent bg-transparent text-slate-600"
+                      }" />
+                    ${editable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan"
+                      class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                  </div>
+                </td>`;
+              }).join("")}
+              <td class="px-2 py-2 text-center font-extrabold bg-emerald-50 text-emerald-800">
+                <div class="inline-flex items-center gap-1">
+                  <input type="text" data-field="packing" inputmode="numeric" pattern="[0-9]*" value="${row.packing ?? "0"}" ${packingEditable ? "" : "disabled"}
+                    oninput="enforceMaxQty(this, ${maxRowQty})"
+                    onchange="updateField('${row.id}', 'packing', this.value)"
+                    class="w-14 text-center py-1 rounded-lg border text-xs font-extrabold ${
+                      packingEditable ? "border-emerald-300 bg-white text-emerald-800 focus:ring-2 focus:ring-emerald-600" : "border-transparent bg-transparent text-emerald-800"
+                    }" />
+                  ${packingEditable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan Packing"
+                    class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                </div>
+              </td>
+              <td class="px-1.5 py-1.5 text-center bg-blue-50/60">
+                <div class="inline-flex items-center gap-1">
+                  <input type="text" data-field="shipped" inputmode="numeric" pattern="[0-9]*" value="${row.shipped ?? "0"}" ${shippedEditable ? "" : "disabled"}
+                    oninput="enforceMaxQty(this, ${maxRowQty})"
+                    onchange="updateField('${row.id}', 'shipped', this.value)"
+                    class="w-14 text-center py-1 rounded-lg border text-xs font-bold ${
+                      shippedEditable ? "border-blue-300 bg-white text-blue-800 focus:ring-2 focus:ring-blue-600" : "border-transparent bg-transparent text-blue-700"
+                    }" />
+                  ${shippedEditable ? `<button type="button" onclick="saveRowNow('${row.id}')" title="Simpan Loaded"
+                    class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold transition shadow-sm">✓</button>` : ""}
+                </div>
+              </td>
+              <td class="px-2 py-2 text-center font-extrabold ${pendingClass}">${remainingVal}</td>
+              <td class="px-1.5 py-1.5 text-center bg-purple-50/40 whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <select data-field="qcStatus" ${qcEditable ? "" : "disabled"}
+                    onchange="updateField('${row.id}', 'qcStatus', this.value)"
+                    class="px-2 py-1 rounded-lg border text-[10px] focus:outline-none focus:ring-2 focus:ring-purple-600 ${qcClass}">
+                    <option value="" ${qcVal === "" ? "selected" : ""}>-</option>
+                    <option value="WAIT QC" ${qcVal === "WAIT QC" ? "selected" : ""}>WAIT QC</option>
+                    <option value="APPROVED" ${qcVal === "APPROVED" ? "selected" : ""}>APPROVED</option>
+                    <option value="REJECT" ${qcVal === "REJECT" ? "selected" : ""}>REJECT</option>
+                  </select>
+                  ${reworkAllowed ? `<button type="button" onclick="openReworkModal('${row.id}')" title="Rework QC (Kurangi PACKING → Tambah WIP divisi tujuan)"
+                    class="px-1.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold leading-none shadow-sm transition">↩</button>` : ""}
+                </div>
+              </td>
+              <td class="px-2 py-1.5">
+                <input type="text" data-field="notes" value="${escapeAttr(cleanNotes(row.notes))}" ${canEditField("notes") ? "" : "disabled"}
+                  onchange="updateField('${row.id}', 'notes', this.value)"
+                  class="w-full px-2 py-1 rounded-lg border text-xs ${
+                    canEditField("notes") ? "border-slate-300 bg-white" : "border-transparent bg-transparent text-slate-500"
+                  }" />
+                ${reworkHtml}
+              </td>
+            </tr>`;
+          });
+          tbody.innerHTML = html;
+        }
       }
 
-      // SKU Rekap
-      const map = {};
-      filtered.forEach(r => {
-        if (!map[r.sku]) map[r.sku] = { sku: r.sku, qty: 0, packing: 0, shipped: 0, remaining: 0 };
-        map[r.sku].qty += parseNum(r.qty);
-        map[r.sku].packing += parseNum(r.packing);
-        map[r.sku].shipped += parseNum(r.shipped);
-        map[r.sku].remaining += parseNum(autoCalculateRemaining(r));
-      });
-      const list = Object.values(map);
-      document.getElementById("skuTableBody").innerHTML = list.length
-        ? list.map(i => `<tr class="hover:bg-slate-50">
-            <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(i.sku)}</td>
-            <td class="px-3 py-2 text-center font-bold">${i.qty}</td>
-            <td class="px-3 py-2 text-center font-bold bg-emerald-50 text-emerald-800">${i.packing}</td>
-            <td class="px-3 py-2 text-center font-bold bg-blue-50 text-blue-800">${i.shipped}</td>
-            <td class="px-3 py-2 text-center font-bold bg-amber-50 text-amber-800">${i.remaining}</td>
-          </tr>`).join("")
-        : `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
+      const skuBody = document.getElementById("skuTableBody");
+      if (skuBody) {
+        const map = {};
+        filtered.forEach(r => {
+          const baseSku = splitSkuAndFinishing(r.sku).code || r.sku;
+          if (!map[baseSku]) map[baseSku] = { sku: baseSku, qty: 0, packing: 0, shipped: 0, remaining: 0 };
+          map[baseSku].qty += parseNum(r.qty);
+          map[baseSku].packing += parseNum(r.packing);
+          map[baseSku].shipped += parseNum(r.shipped);
+          map[baseSku].remaining += parseNum(autoCalculateRemaining(r));
+        });
+        const list = Object.values(map);
+        skuBody.innerHTML = list.length
+          ? list.map(item => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(item.sku)}</td>
+              <td class="px-3 py-2 text-center font-bold">${item.qty}</td>
+              <td class="px-3 py-2 text-center font-bold bg-emerald-50 text-emerald-800">${item.packing}</td>
+              <td class="px-3 py-2 text-center font-bold bg-blue-50 text-blue-800">${item.shipped}</td>
+              <td class="px-3 py-2 text-center font-bold bg-amber-50 text-amber-800">${item.remaining}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-xs">Belum ada data SKU.</td></tr>`;
+      }
 
       renderDurationReport(filtered);
 
       const resetBtn = document.getElementById("resetBtn");
-      const isAdmin = activePIC && activePIC.role === "ADMIN";
-      resetBtn.classList.toggle("hidden", !isAdmin);
-      resetBtn.classList.toggle("flex", isAdmin);
+      if (resetBtn) {
+        const isAdmin = activePIC && activePIC.role === "ADMIN";
+        resetBtn.classList.toggle("hidden", !isAdmin);
+        resetBtn.classList.toggle("flex", isAdmin);
+      }
+
+      const importTabBtn = document.getElementById("tab-import");
+      if (importTabBtn) {
+        const allowed = canImportData();
+        importTabBtn.classList.toggle("hidden", !allowed);
+        if (!allowed && activeTab === "import") switchTab("po");
+      }
 
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
@@ -1578,19 +2002,23 @@
     function renderDurationReport(rows) {
       const cardsEl = document.getElementById("durationSummaryCards");
       const tbody = document.getElementById("durationTableBody");
+      if (!cardsEl || !tbody) return;
+
       const stageStats = {};
       TRACKED_STAGES.forEach(k => { stageStats[k] = { totalMs: 0, count: 0 }; });
-      const trackedRows = [];
 
+      const trackedRows = [];
       rows.forEach(row => {
         const log = row.stageLog && typeof row.stageLog === "object" ? row.stageLog : {};
         const entries = TRACKED_STAGES
           .filter(k => log[k] && log[k].firstAt)
-          .map(k => ({ key: k, label: STAGE_LABELS[k], firstAt: log[k].firstAt, lastAt: log[k].lastAt }))
+          .map(k => ({ key: k, label: STAGE_LABELS[k], firstAt: log[k].firstAt || log[k].lastAt, lastAt: log[k].lastAt }))
           .sort((a, b) => a.firstAt - b.firstAt);
         if (!entries.length) return;
+
         for (let i = 1; i < entries.length; i++) {
-          stageStats[entries[i].key].totalMs += Math.max(0, entries[i].firstAt - entries[i - 1].firstAt);
+          const diff = Math.max(0, entries[i].firstAt - entries[i - 1].firstAt);
+          stageStats[entries[i].key].totalMs += diff;
           stageStats[entries[i].key].count += 1;
         }
         trackedRows.push({ row, first: entries[0], last: entries[entries.length - 1], totalSpan: Math.max(0, entries[entries.length - 1].lastAt - entries[0].firstAt) });
@@ -1599,7 +2027,10 @@
       let maxAvg = -1, maxKey = "";
       TRACKED_STAGES.forEach(k => {
         const st = stageStats[k];
-        if (st.count > 0 && st.totalMs / st.count > maxAvg) { maxAvg = st.totalMs / st.count; maxKey = k; }
+        if (st.count > 0) {
+          const avg = st.totalMs / st.count;
+          if (avg > maxAvg) { maxAvg = avg; maxKey = k; }
+        }
       });
 
       cardsEl.innerHTML = TRACKED_STAGES.map(k => {
@@ -1616,43 +2047,282 @@
         </div>`;
       }).join("");
 
+      if (!trackedRows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400 text-xs">
+          Belum ada catatan waktu perpindahan divisi.<br/>Begitu PIC mulai mengupdate angka di tabel utama, durasi akan otomatis muncul di sini.
+        </td></tr>`;
+        return;
+      }
+
       trackedRows.sort((a, b) => b.totalSpan - a.totalSpan);
-      tbody.innerHTML = trackedRows.length
-        ? trackedRows.map(i => `<tr class="hover:bg-slate-50">
-            <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(getClientDisplayLabel(i.row))}</td>
-            <td class="px-3 py-2 text-slate-700">${escapeHtml(cleanPO(i.row.po))}</td>
-            <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(i.row.sku)}</td>
-            <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">${i.first.label}</span></td>
-            <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px]">${i.last.label}</span></td>
-            <td class="px-3 py-2 text-center font-extrabold bg-amber-50 text-amber-900">${formatDurationMs(i.totalSpan)}</td>
-            <td class="px-3 py-2 text-center">
-              <button type="button" onclick="openHistoryModal('${i.row.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[10px] font-semibold">Lihat Riwayat</button>
-            </td>
-          </tr>`).join("")
-        : `<tr><td colspan="7" class="text-center py-8 text-slate-400 text-xs">Belum ada catatan waktu perpindahan divisi.</td></tr>`;
+      tbody.innerHTML = trackedRows.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(getClientDisplayLabel(item.row))}</td>
+          <td class="px-3 py-2 text-slate-700">${escapeHtml(findFullPOFromPlan(item.row.po) || cleanPO(item.row.po) || "-")}</td>
+          <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(splitSkuAndFinishing(item.row.sku).code || item.row.sku)}</td>
+          <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">${item.first.label}</span></td>
+          <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px]">${item.last.label}</span></td>
+          <td class="px-3 py-2 text-center font-extrabold bg-amber-50 text-amber-900">${formatDurationMs(item.totalSpan)}</td>
+          <td class="px-3 py-2 text-center">
+            <button type="button" onclick="openHistoryModal('${item.row.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[10px] font-semibold transition">Lihat Riwayat</button>
+          </td>
+        </tr>`).join("");
     }
 
+    // =========================================================================
+    // IMPORT EXCEL DENGAN CLIENT_DESC_OFFSET
+    // =========================================================================
     async function handleExcelImport(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length || typeof XLSX === "undefined") return;
-      showToast(`Simulasi pratinjau: ${files.length} file dipilih.`);
+
+      let totalImported = 0;
+      let totalSheets = 0;
+
+      for (const file of files) {
+        try {
+          const data = await file.arrayBuffer();
+          const wb = XLSX.read(data, { type: "array" });
+          totalSheets += wb.SheetNames.length;
+
+          for (const sheetName of wb.SheetNames) {
+            const ws = wb.Sheets[sheetName];
+            const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            if (!matrix || matrix.length === 0) continue;
+
+            let planHeaderIdx = -1;
+            for (let r = 0; r < Math.min(matrix.length, 30); r++) {
+              const rowU = matrix[r].map(c => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              if (rowU.includes("NOTIFYPARTY") && (rowU.includes("PINUMBER") || rowU.includes("PI"))) {
+                planHeaderIdx = r;
+                break;
+              }
+            }
+
+            if (planHeaderIdx !== -1) {
+              const headers = matrix[planHeaderIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              const iNotify = headers.indexOf("NOTIFYPARTY");
+              const iPI = headers.findIndex(h => ["PINUMBER", "PI", "PONUMBER"].includes(h));
+              const iStuff = headers.findIndex(h => ["STUFFINGDATE", "LOADINGDATE", "ETD"].includes(h));
+
+              let lastNotify = "", lastDest = "-";
+              for (let r = planHeaderIdx + 1; r < matrix.length; r++) {
+                const rowArr = matrix[r];
+                const joinedU = rowArr.join(" ").toUpperCase();
+                if (joinedU.includes("GRAND TOTAL") || joinedU.trim() === "") continue;
+                const rawNotifyCell = String(rowArr[iNotify] || "").trim();
+                const rawNotify = rawNotifyCell || lastNotify;
+                if (!rawNotify) continue;
+                if (rawNotifyCell) lastNotify = rawNotifyCell;
+
+                const piText = iPI !== -1 ? String(rowArr[iPI] || "").trim() : "";
+                if (!piText && rawNotify.toUpperCase().includes("TOTAL")) continue;
+                if (/GRANDOME|SHOWROOM|VIVERE/i.test(rawNotify + " " + piText)) continue;
+
+                const client = normalizeClientName(rawNotify);
+                let dest = normalizeDest(client, joinedU + " " + rawNotify);
+                if (client === "SUNPAN") {
+                  if (dest && dest !== "-") lastDest = dest;
+                  else if (lastDest && lastDest !== "-") dest = lastDest;
+                }
+                const stuff = iStuff !== -1 ? formatExcelDate(rowArr[iStuff]) : "";
+                if (piText) {
+                  const fullCleaned = cleanPO(piText);
+                  extractPIKeys(piText).forEach(k => {
+                    if (stuff) stuffingMap[k] = stuff;
+                    if ((client === "SUNPAN" || rawNotify.toUpperCase().includes("SUNPAN")) && dest && dest !== "-") destMap[k] = dest;
+                    if (fullCleaned && fullCleaned.includes("/")) poMap[k] = fullCleaned;
+                  });
+                }
+                totalImported++;
+              }
+              continue;
+            }
+
+            let metaClient = "", metaPO = "", metaWO = "", metaStuffing = "", headerRowIdx = -1;
+            for (let r = 0; r < Math.min(matrix.length, 30); r++) {
+              const rowArr = matrix[r].map(c => String(c ?? "").trim());
+              const rowUpper = rowArr.map(c => c.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              for (let c = 0; c < rowArr.length; c++) {
+                const u = rowUpper[c];
+                const nextVal = rowArr[c + 1] ? rowArr[c + 1].replace(/^:\s*/, "").trim() : "";
+                if (!metaClient && u === "CUSTOMER" && nextVal) metaClient = nextVal;
+                if (!metaWO && u === "WORKINGORDER" && nextVal) metaWO = nextVal;
+                if (!metaPO && u === "PO" && nextVal) metaPO = nextVal;
+                if (!metaStuffing && (u === "STARTLOADINGDATE" || u === "STUFFINGDATE") && matrix[r][c + 1]) metaStuffing = formatExcelDate(matrix[r][c + 1]);
+                if (!metaClient && rowArr[c].toUpperCase().includes("CUSTOMER") && rowArr[c].includes(":")) metaClient = rowArr[c].split(":").slice(1).join(":").trim();
+                if (!metaPO && /^PO\s*:/i.test(rowArr[c])) metaPO = rowArr[c].split(":").slice(1).join(":").trim();
+                if (!metaWO && /^WORKING\s*ORDER\s*:/i.test(rowArr[c])) metaWO = rowArr[c].split(":").slice(1).join(":").trim();
+              }
+              const hasPOorPI = rowUpper.some(h => ["PI", "PO", "POPI", "NOPO", "PONUMBER"].includes(h));
+              const hasCode = rowUpper.some(h => ["CODE", "SKU", "CODESKU", "ITEMCODE", "2XLCODE"].includes(h));
+              const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY", "JUMLAH"].includes(h));
+              if (headerRowIdx === -1 && hasPOorPI && (hasCode || hasQty)) headerRowIdx = r;
+            }
+
+            if (headerRowIdx !== -1) {
+              const range = XLSX.utils.decode_range(ws["!ref"] || "A1");
+              const rowOffset = range.s.r || 0;
+              const colOffset = range.s.c || 0;
+
+              const headers = matrix[headerRowIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              const colIdx = (names) => headers.findIndex(h => names.includes(h));
+              const iPI = colIdx(["PI", "PINUMBER", "PINO", "POPI", "NOPO", "PONUMBER"]);
+              const iPO = colIdx(["PO", "PONO", "NOPO", "PURCHASEORDER", "REFPO"]);
+              const iCode = colIdx(["CODE", "SKU", "CODESKU", "ITEMCODE", "2XLCODE"]);
+              const iFin = colIdx(["FINISHING", "FINISH", "FINISHINGCODE", "FINISHCODE", "COLOR", "COLOUR", "WARNA", "FIN"]);
+              const iQty = colIdx(["TOTALQTY", "QTY", "QUANTITY", "JUMLAH"]);
+              const iDest = colIdx(["TUJUANKONTINER", "TUJUAN", "DEST", "DESTINATION", "CONTAINER"]);
+              const iKet1 = colIdx(["KETERANGAN1", "KETERANGAN", "NOTES", "REMARKS", "CATATAN"]);
+              const iKet2 = colIdx(["KETERANGAN2"]);
+
+              const fileClient = normalizeClientName(file.name);
+              const metaClientNorm = normalizeClientName(metaClient);
+              const sheetClientNorm = normalizeClientName(sheetName);
+              const filePIMatch = String(file.name || "").toUpperCase().match(/(?:PI|PO)[#:\-\s]*(\d{6,})/);
+              const filePI = filePIMatch ? ("PI" + filePIMatch[1]) : "";
+
+              const getCellTextExact = (rIdx, cIdx) => {
+                if (cIdx < 0) return "";
+                try {
+                  const addr = XLSX.utils.encode_cell({ r: rIdx + rowOffset, c: cIdx + colOffset });
+                  const cell = ws[addr];
+                  if (cell && cell.v !== undefined && cell.v !== null && String(cell.v).trim() !== "") {
+                    return String(cell.w !== undefined && cell.w !== null ? cell.w : cell.v).replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim();
+                  }
+                } catch (e) {}
+                const fallback = matrix[rIdx] && matrix[rIdx][cIdx] !== undefined ? matrix[rIdx][cIdx] : "";
+                return String(fallback ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").trim();
+              };
+
+              for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+                const rowArr = matrix[r];
+                const joinedU = rowArr.join(" ").toUpperCase();
+                if (
+                  joinedU.includes("GRAND TOTAL") || joinedU.includes("TOTAL CBM") ||
+                  joinedU.includes("CREATED BY") || joinedU.includes("APPROVED BY") || joinedU.includes("CHECKED")
+                ) break;
+
+                const codeVal = iCode !== -1 ? String(rowArr[iCode] ?? "").trim() : "";
+                if (!codeVal || /^\(.*\)$/.test(codeVal)) continue;
+                const parsedCode = splitSkuAndFinishing(codeVal);
+                const finColVal = iFin !== -1 ? String(rowArr[iFin] ?? "").trim() : "";
+                const finVal = finColVal || parsedCode.finishing || "";
+
+                const piVal = iPI !== -1 ? String(rowArr[iPI] ?? "").trim() : "";
+                const poVal = iPO !== -1 ? String(rowArr[iPO] ?? "").trim() : "";
+                const qtyNum = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
+                if (qtyNum <= 0) continue;
+
+                const rawNotes = [iKet1 !== -1 ? rowArr[iKet1] : "", iKet2 !== -1 ? rowArr[iKet2] : ""].map(v => String(v || "").trim()).filter(Boolean).join(" | ");
+                const notes = cleanNotes(rawNotes);
+                const partPI = cleanPO(piVal || metaWO || filePI);
+                const partPO = cleanPO(poVal || metaPO);
+                const poParts = [];
+                if (partPI) poParts.push(partPI);
+                if (partPO && partPO !== partPI) poParts.push(partPO);
+                const poCombined = poParts.join(" / ") || "-";
+                const client = metaClientNorm || fileClient || detectClientFromPI(poCombined) || sheetClientNorm || "LAINNYA";
+
+                // Pemetaan CLIENT_DESC_OFFSET resmi
+                const descOffset = CLIENT_DESC_OFFSET[client] || 3;
+                const descColVal = iCode !== -1 ? getCellTextExact(r, iCode + descOffset) : "";
+                const descVal = descColVal || finVal || "";
+
+                const destRaw = (iDest !== -1 ? rowArr[iDest] : "") + " " + poCombined + " " + file.name + " " + sheetName + " " + rawNotes;
+                const dest = normalizeDest(client, destRaw);
+                const resolvedStuffing = metaStuffing || findStuffingFromPlan(poCombined);
+
+                if (/GRANDOME|SHOWROOM|VIVERE/i.test([metaClient, poCombined, codeVal, rawNotes].join(" "))) continue;
+
+                const dupKeyPo = String(poCombined || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const dupKeyPIOnly = String(partPI || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const dupKeySku = String(parsedCode.code || codeVal || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                const existingRow = productionData.find(x => {
+                  const xParsed = splitSkuAndFinishing(x.sku);
+                  const xSkuKey = String(xParsed.code || x.sku || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  if (xSkuKey !== dupKeySku) return false;
+                  const existingPoClean = String(x.po || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  const existingPIPart = String(x.po || "").split("/")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  return (existingPoClean === dupKeyPo || (dupKeyPIOnly.length >= 6 && existingPIPart === dupKeyPIOnly));
+                });
+
+                if (existingRow) {
+                  existingRow.client = client;
+                  if (poCombined && poCombined !== "-") existingRow.po = poCombined;
+                  if (dest && dest !== "-") existingRow.dest = dest;
+                  if (resolvedStuffing) existingRow.stuffing = resolvedStuffing;
+                  if (finVal) existingRow.finishing = finVal;
+                  if (descVal) existingRow.description = descVal;
+                  existingRow.qty = qtyNum;
+                  existingRow.remaining = autoCalculateRemaining(existingRow);
+                  if (notes) existingRow.notes = notes;
+                } else {
+                  productionData.push({
+                    id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                    client, dest,
+                    stuffing: resolvedStuffing,
+                    po: poCombined,
+                    sku: codeVal,
+                    finishing: finVal,
+                    description: descVal,
+                    qty: qtyNum,
+                    metal: "0", marmer: "0", manuf: "0", s1: "0", s2f: "0", acc: "0", uph: "0",
+                    packing: "0",
+                    shipped: "0",
+                    remaining: String(qtyNum),
+                    qcStatus: "",
+                    notes,
+                    reworkLog: []
+                  });
+                }
+                totalImported++;
+              }
+            }
+          }
+        } catch (err) {
+          console.error("Gagal baca file:", file.name, err);
+        }
+      }
+
+      saveStuffingMap();
+      saveDestMap();
+      savePoMap();
+      const syncedCount = syncStuffingFromPlan();
+      const dupRemoved = deduplicateProductionData();
       event.target.value = "";
+      const syncMsg = syncedCount > 0 ? ` • ${syncedCount} jadwal/PO tersambung otomatis` : "";
+      const dupMsg = dupRemoved > 0 ? ` • ${dupRemoved} duplikat digabung` : "";
+      saveData(`Berhasil import ${totalImported} baris dari ${files.length} file (${totalSheets} tab)${syncMsg}${dupMsg}`);
+      switchTab("po");
     }
 
     function exportToExcel() {
       if (typeof XLSX === "undefined") return;
       const rows = getFilteredData().map(r => ({
-        "KLIEN": getClientDisplayLabel(r), "STUFFING": r.stuffing || "-", "PI / PO": cleanPO(r.po),
-        "CODE / SKU": r.sku, "DESCRIPTION": r.description || "-", "QTY": parseNum(r.qty),
-        "METAL": parseNum(r.metal), "MARMER": parseNum(r.marmer), "MANUF": parseNum(r.manuf),
-        "S1": parseNum(r.s1), "S2/F": parseNum(r.s2f), "ACC": parseNum(r.acc), "UPH": parseNum(r.uph),
-        "PACKING": parseNum(r.packing), "LOADED": parseNum(r.shipped), "PENDING": parseNum(autoCalculateRemaining(r)),
-        "QC STATUS": r.qcStatus || "-", "KETERANGAN": cleanNotes(r.notes)
+        "KLIEN": (r.client === "SUNPAN" && r.dest && r.dest !== "-") ? `${r.client} ${r.dest}` : r.client,
+        "STUFFING": r.stuffing || "-",
+        "PI / PO": cleanPO(r.po) || "-",
+        "CODE / SKU": r.sku,
+        "DESCRIPTION": r.description || r.finishing || "-",
+        "QTY": parseNum(r.qty),
+        "METAL": parseNum(r.metal),
+        "MARMER": parseNum(r.marmer),
+        "MANUF": parseNum(r.manuf),
+        "S1": parseNum(r.s1),
+        "S2/F": parseNum(r.s2f),
+        "ACC": parseNum(r.acc),
+        "UPH": parseNum(r.uph),
+        "PACKING": parseNum(r.packing),
+        "LOADED": parseNum(r.shipped),
+        "PENDING": parseNum(autoCalculateRemaining(r)),
+        "QC STATUS": r.qcStatus || "-",
+        "KETERANGAN": cleanNotes(r.notes)
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "STATUS PRODUKSI");
-      XLSX.writeFile(wb, "CNF_Status_Produksi_Pratinjau.xlsx");
+      XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
     }
 
     function openLoginModal() {
@@ -1686,10 +2356,12 @@
       document.getElementById("picBadgeText").textContent = "Mode Lihat Saja";
       closeLoginModal();
       showToast("Semua kolom dikunci kembali");
+      if (activeTab === "import") switchTab("po");
       renderAll();
     }
 
     function openResetModal() {
+      if (!activePIC || activePIC.role !== "ADMIN") { showToast("Hanya ADMIN yang dapat mereset data."); return; }
       document.getElementById("resetModal").classList.remove("hidden");
       document.getElementById("resetModal").classList.add("flex");
     }
@@ -1698,9 +2370,16 @@
       document.getElementById("resetModal").classList.remove("flex");
     }
     function confirmReset() {
+      if (!activePIC || activePIC.role !== "ADMIN") { showToast("Hanya ADMIN yang dapat mereset data."); closeResetModal(); return; }
       productionData = [];
+      stuffingMap = {};
+      destMap = {};
+      poMap = {};
+      saveStuffingMap();
+      saveDestMap();
+      savePoMap();
       closeResetModal();
-      saveData("Data pratinjau direset");
+      saveData("Data direset");
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -1708,9 +2387,11 @@
         const savedPin = localStorage.getItem(PIC_STORAGE_KEY);
         if (savedPin && PIC_CONFIG[savedPin]) {
           activePIC = PIC_CONFIG[savedPin];
-          document.getElementById("picBadgeText").textContent = activePIC.label;
+          const badgeEl = document.getElementById("picBadgeText");
+          if (badgeEl) badgeEl.textContent = activePIC.label;
         }
       } catch (e) {}
+      deduplicateProductionData();
       renderAll();
     });
   </script>
