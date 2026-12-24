@@ -1097,6 +1097,10 @@ window.revertUnsavedCell = function (id, field, inputEl) {
   }, 200);
 };
 
+window.saveCellNow = function (id, field, elOrBtn) {
+  const row = window.productionData.find(r => r.id === id);
+  if (!row) return;
+
   // Cari elemen <input> yang berada tepat di satu wadah dengan tombol ✓
   const container = elOrBtn?.closest("div");
   const inputEl = container ? container.querySelector(`input[data-field="${field}"]`) : null;
