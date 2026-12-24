@@ -1087,9 +1087,15 @@
       saveData("Tersimpan");
     };
 
-window.saveCellNow = function (id, field, elOrBtn) {
-  const row = window.productionData.find(r => r.id === id);
-  if (!row) return;
+window.revertUnsavedCell = function (id, field, inputEl) {
+  // Beri jeda sebentar (200ms) agar klik pada tombol ✓ sempat dieksekusi lebih dulu
+  setTimeout(() => {
+    const row = window.productionData.find(r => r.id === id);
+    if (!row || !inputEl) return;
+    // Kembalikan nilai di kotak input ke nilai terakhir yang benar-benar tersimpan
+    inputEl.value = row[field] ?? "0";
+  }, 200);
+};
 
   // Cari elemen <input> yang berada tepat di satu wadah dengan tombol ✓
   const container = elOrBtn?.closest("div");
@@ -1601,6 +1607,7 @@ window.saveCellNow = function (id, field, elOrBtn) {
                        title="${escapeAttr(warn)}"
                        oninput="enforceMaxQty(this,${maxQty})"
                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','${f}',this); }"
+                       onblur="revertUnsavedCell('${row.id}','${f}',this)"
                        class="w-12 text-center py-1 rounded-lg border text-xs ${cls}" />
                 ${ed ? `<button type="button" onclick="saveCellNow('${row.id}','${f}',this)" title="Simpan ${STAGE_LABELS[f]}" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
               </div>
@@ -1612,6 +1619,7 @@ window.saveCellNow = function (id, field, elOrBtn) {
     <input type="text" data-field="packing" value="${row.packing ?? "0"}" ${canEditField("packing") ? "" : "disabled"}
            oninput="enforceMaxQty(this,${maxQty})"
            onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','packing',this); }"
+           onblur="revertUnsavedCell('${row.id}','packing',this)"
            class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("packing") ? "border-emerald-300 bg-white" : "border-transparent bg-transparent text-emerald-800"}" />
     ${canEditField("packing") ? `<button type="button" onclick="saveCellNow('${row.id}','packing',this)" title="Simpan PACKING" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
   </div>
@@ -1623,6 +1631,7 @@ window.saveCellNow = function (id, field, elOrBtn) {
     <input type="text" data-field="shipped" value="${row.shipped ?? "0"}" ${canEditField("shipped") ? "" : "disabled"}
            oninput="enforceMaxQty(this,${maxQty})"
            onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','shipped',this); }"
+           onblur="revertUnsavedCell('${row.id}','shipped',this)"
            class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("shipped") ? "border-blue-300 bg-white" : "border-transparent bg-transparent text-blue-700"}" />
     ${canEditField("shipped") ? `<button type="button" onclick="saveCellNow('${row.id}','shipped',this)" title="Simpan LOADED" class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold">✓</button>` : ""}
   </div>
