@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <link rel="icon" href="LogoCNF NEW.png" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CNF Production — Status Produksi &amp; WIP</title>
@@ -1626,7 +1627,6 @@ window.saveCellNow = function (id, field, elOrBtn) {
     ${canEditField("shipped") ? `<button type="button" onclick="saveCellNow('${row.id}','shipped',this)" title="Simpan LOADED" class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold">✓</button>` : ""}
   </div>
 </td>
-}).join("")}
           <td class="px-2 py-2 text-center bg-emerald-50"><div class="inline-flex items-center gap-1"><input type="text" data-field="packing" value="${row.packing ?? "0"}" ${canEditField("packing") ? "" : "disabled"} oninput="enforceMaxQty(this,${maxQty})" onchange="updateField('${row.id}','packing',this.value)" class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("packing") ? "border-emerald-300 bg-white" : "border-transparent bg-transparent text-emerald-800"}" />${canEditField("packing") ? `<button onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">✓</button>` : ""}</div></td>
           <td class="px-1.5 py-1.5 text-center bg-blue-50/60"><div class="inline-flex items-center gap-1"><input type="text" data-field="shipped" value="${row.shipped ?? "0"}" ${canEditField("shipped") ? "" : "disabled"} oninput="enforceMaxQty(this,${maxQty})" onchange="updateField('${row.id}','shipped',this.value)" class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("shipped") ? "border-blue-300 bg-white" : "border-transparent bg-transparent text-blue-700"}" />${canEditField("shipped") ? `<button onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">✓</button>` : ""}</div></td>
           <td class="px-2 py-2 text-center font-extrabold ${parseNum(rem) <= 0 ? "bg-emerald-100 text-emerald-800" : "bg-amber-50 text-amber-800"}">${rem}</td>
