@@ -1086,28 +1086,34 @@
       saveData("Tersimpan");
     };
 
-    window.saveRowNow = function (id) {
-      const tr = document.querySelector(`tr[data-row-id="${id}"]`);
-      const row = window.productionData.find(r => r.id === id);
-      if (tr && row) {
-        tr.querySelectorAll("input[data-field], select[data-field]").forEach(el => {
-          if (el.disabled) return;
-          const field = el.getAttribute("data-field");
-          if (field && ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"].includes(field)) {
-            const val = String(el.value ?? "").replace(/[^0-9]/g, "");
-            let newNum = val === "" ? 0 : parseInt(val, 10);
-            const maxQty = parseNum(row.qty);
-            if (maxQty > 0 && newNum > maxQty) newNum = maxQty;
-            const delta = newNum - parseNum(row[field]);
-            row[field] = String(newNum);
-            if (delta > 0) deductFromPreviousStages(row, field, delta);
-            recordStageTimestamp(row, field, row[field]);
-          }
-        });
-        row.remaining = autoCalculateRemaining(row);
-      }
-      saveData("Baris tersimpan!");
-    };
+window.saveCellNow = function (id, field, elOrBtn) {
+  const row = window.productionData.find(r => r.id === id);
+  if (!row) return;
+
+  // Cari elemen <input> yang berada tepat di satu wadah dengan tombol ✓
+  const container = elOrBtn?.closest("div");
+  const inputEl = container ? container.querySelector(`input[data-field="${field}"]`) : null;
+  if (!inputEl || inputEl.disabled) return;
+
+  const maxQty = parseNum(row.qty);
+  const cleaned = String(inputEl.value ?? "").replace(/[^0-9]/g, "");
+  let newNum = cleaned === "" ? 0 : parseInt(cleaned, 10);
+
+  if (maxQty > 0 && newNum > maxQty) {
+    newNum = maxQty;
+    showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
+  }
+
+  const prevNum = parseNum(row[field]);
+  const delta = newNum - prevNum;
+  row[field] = String(newNum);
+
+  if (delta > 0) deductFromPreviousStages(row, field, delta);
+  if (field === "shipped" || field === "qty") row.remaining = autoCalculateRemaining(row);
+
+  recordStageTimestamp(row, field, row[field]);
+  saveData(`${STAGE_LABELS[field] || field.toUpperCase()} disimpan: ${newNum} pcs`);
+};
 
     window.deleteSingleRow = function (rowId) {
       if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat menghapus baris."); return; }
@@ -1568,38 +1574,55 @@
           </td>
           <td class="px-2 py-2 text-center font-extrabold bg-slate-50 md:sticky md:left-[540px] md:z-10 md:min-w-[64px] md:border-r">${row.qty}</td>
           ${stageFields.map(f => {
-  // Cek apakah divisi ini dibutuhkan oleh komponen barang tersebut
-  const isCompMissing =
-    (f === "metal" && !row.hasMetal) ||
-    (f === "marmer" && !row.hasMarmer) ||
-    (f === "uph" && !row.hasUph);
+            const isCompMissing =
+              (f === "metal" && !row.hasMetal) ||
+              (f === "marmer" && !row.hasMarmer) ||
+              (f === "uph" && !row.hasUph);
 
-  // Jika komponen tidak ada, kunci & tampilkan tanda "-"
-  if (isCompMissing) {
-    return `<td class="px-1.5 py-1.5 text-center bg-slate-50/70">
-      <span title="Tidak ada komponen ${STAGE_LABELS[f]}"
-            class="inline-block w-12 py-1 text-center text-xs font-bold text-slate-300 select-none">-</span>
-    </td>`;
-  }
+            if (isCompMissing) {
+              return `<td class="px-1.5 py-1.5 text-center bg-slate-50/70">
+                <span title="Tidak ada komponen ${STAGE_LABELS[f]}"
+                      class="inline-block w-12 py-1 text-center text-xs font-bold text-slate-300 select-none">-</span>
+              </td>`;
+            }
 
-  const ed = canEditField(f);
-  const warn = window.getComponentWarning(row, f);
-  const cls = warn
-    ? "border-amber-500 bg-amber-50 text-amber-900 font-bold"
-    : ed
-      ? "border-slate-300 bg-white"
-      : "border-transparent bg-transparent text-slate-600";
+            const ed = canEditField(f);
+            const warn = window.getComponentWarning(row, f);
+            const cls = warn
+              ? "border-amber-500 bg-amber-50 text-amber-900 font-bold"
+              : ed
+                ? "border-slate-300 bg-white"
+                : "border-transparent bg-transparent text-slate-600";
 
-  return `<td class="px-1.5 py-1.5 text-center">
-    <div class="inline-flex items-center gap-1">
-      <input type="text" data-field="${f}" value="${row[f] ?? "0"}" ${ed ? "" : "disabled"}
-             title="${escapeAttr(warn)}"
-             oninput="enforceMaxQty(this,${maxQty})"
-             onchange="updateField('${row.id}','${f}',this.value)"
-             class="w-12 text-center py-1 rounded-lg border text-xs ${cls}" />
-      ${ed ? `<button onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">✓</button>` : ""}
-    </div>
-  </td>`;
+            return `<td class="px-1.5 py-1.5 text-center">
+              <div class="inline-flex items-center gap-1">
+                <input type="text" data-field="${f}" value="${row[f] ?? "0"}" ${ed ? "" : "disabled"}
+                       title="${escapeAttr(warn)}"
+                       oninput="enforceMaxQty(this,${maxQty})"
+                       onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','${f}',this); }"
+                       class="w-12 text-center py-1 rounded-lg border text-xs ${cls}" />
+                ${ed ? `<button type="button" onclick="saveCellNow('${row.id}','${f}',this)" title="Simpan ${STAGE_LABELS[f]}" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
+              </div>
+            </td>`;
+          }).join("")}
+          <td class="px-2 py-2 text-center bg-emerald-50">
+            <div class="inline-flex items-center gap-1">
+              <input type="text" data-field="packing" value="${row.packing ?? "0"}" ${canEditField("packing") ? "" : "disabled"}
+                     oninput="enforceMaxQty(this,${maxQty})"
+                     onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','packing',this); }"
+                     class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("packing") ? "border-emerald-300 bg-white" : "border-transparent bg-transparent text-emerald-800"}" />
+              ${canEditField("packing") ? `<button type="button" onclick="saveCellNow('${row.id}','packing',this)" title="Simpan PACKING" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
+            </div>
+          </td>
+          <td class="px-1.5 py-1.5 text-center bg-blue-50/60">
+            <div class="inline-flex items-center gap-1">
+              <input type="text" data-field="shipped" value="${row.shipped ?? "0"}" ${canEditField("shipped") ? "" : "disabled"}
+                     oninput="enforceMaxQty(this,${maxQty})"
+                     onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCellNow('${row.id}','shipped',this); }"
+                     class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("shipped") ? "border-blue-300 bg-white" : "border-transparent bg-transparent text-blue-700"}" />
+              ${canEditField("shipped") ? `<button type="button" onclick="saveCellNow('${row.id}','shipped',this)" title="Simpan LOADED" class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold">✓</button>` : ""}
+            </div>
+          </td>
 }).join("")}
           <td class="px-2 py-2 text-center bg-emerald-50"><div class="inline-flex items-center gap-1"><input type="text" data-field="packing" value="${row.packing ?? "0"}" ${canEditField("packing") ? "" : "disabled"} oninput="enforceMaxQty(this,${maxQty})" onchange="updateField('${row.id}','packing',this.value)" class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("packing") ? "border-emerald-300 bg-white" : "border-transparent bg-transparent text-emerald-800"}" />${canEditField("packing") ? `<button onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">✓</button>` : ""}</div></td>
           <td class="px-1.5 py-1.5 text-center bg-blue-50/60"><div class="inline-flex items-center gap-1"><input type="text" data-field="shipped" value="${row.shipped ?? "0"}" ${canEditField("shipped") ? "" : "disabled"} oninput="enforceMaxQty(this,${maxQty})" onchange="updateField('${row.id}','shipped',this.value)" class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("shipped") ? "border-blue-300 bg-white" : "border-transparent bg-transparent text-blue-700"}" />${canEditField("shipped") ? `<button onclick="saveRowNow('${row.id}')" class="px-1.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">✓</button>` : ""}</div></td>
