@@ -1123,14 +1123,28 @@ window.revertUnsavedCell = function (id, field, inputEl) {
 };
 
     window.deleteSingleRow = function (rowId) {
-      if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat menghapus baris."); return; }
-      const row = window.productionData.find(r => r.id === rowId);
-      if (!row) return;
-      const ok = confirm(`Hapus 1 baris ini?\n\nPO: ${row.po}\nSKU: ${row.sku}\nDeskripsi: ${row.description || "-"}`);
-      if (!ok) return;
-      window.productionData = window.productionData.filter(r => r.id !== rowId);
-      saveData(`Baris ${row.sku} berhasil dihapus.`);
-    };
+   if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat reset angka baris."); return; }
+  const row = window.productionData.find(r => r.id === rowId);
+  if (!row) return;
+  const ok = confirm(`Kosongkan semua angka progres untuk baris ini?\n\nPO: ${row.po}\nSKU: ${row.sku}`);
+  if (!ok) return;
+
+  row.metal = "0";
+  row.marmer = "0";
+  row.manuf = "0";
+  row.s1 = "0";
+  row.s2f = "0";
+  row.acc = "0";
+  row.uph = "0";
+  row.packing = "0";
+  row.shipped = "0";
+  row.remaining = String(parseNum(row.qty));
+  row.qcStatus = "";
+  row.reworkLog = [];
+  row.stageLog = {};
+
+  saveData(`Angka progres ${row.sku} berhasil dikosongkan ke 0.`);
+};
 
     window.openPoPreview = function (poNumber) {
       const targetPo = cleanPO(poNumber);
@@ -1564,8 +1578,9 @@ window.revertUnsavedCell = function (id, field, inputEl) {
         ].filter(Boolean).join(" ");
         const reworkHtml = (row.reworkLog || []).map(l => `<div class="text-[10px] text-rose-600 font-semibold">• [REWORK] ${escapeHtml(l)}</div>`).join("");
         const deleteRowBtn = adminMode
-          ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Hapus baris ini saja (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-semibold transition">Hapus Baris</button>`
-          : "";
+          const deleteRowBtn = adminMode
+  ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Kosongkan angka progres baris ini (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-semibold transition">Reset Angka</button>`
+  : "";
 
         html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
           <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:min-w-[135px]">${escapeHtml(row.client)}</td>
