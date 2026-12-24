@@ -1030,31 +1030,41 @@
       document.getElementById("iconPending").textContent = statusFilterMode === "PENDING" ? "✓" : "↕";
       window.renderAll();
     };
+function getFilteredData() {
+  const q = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+  const fromVal = document.getElementById("dateFrom")?.value || "";
+  const toVal = document.getElementById("dateTo")?.value || "";
+  const fromDate = fromVal ? new Date(fromVal + "T00:00:00") : null;
+  const toDate = toVal ? new Date(toVal + "T23:59:59") : null;
 
-    function getFilteredData() {
-      const q = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
-      const fromVal = document.getElementById("dateFrom")?.value || "";
-      const toVal = document.getElementById("dateTo")?.value || "";
-      const fromDate = fromVal ? new Date(fromVal + "T00:00:00") : null;
-      const toDate = toVal ? new Date(toVal + "T23:59:59") : null;
-
-      return window.productionData.filter(row => {
-        if (clientFilter !== "SEMUA" && row.client !== clientFilter) return false;
-        if (statusFilterMode === "LOADED" && parseNum(autoCalculateRemaining(row)) > 0) return false;
-        if (statusFilterMode === "PENDING" && parseNum(autoCalculateRemaining(row)) <= 0) return false;
-        if (fromDate || toDate) {
-          const sd = parseStuffingDate(row.stuffing);
-          if (!sd) return false;
-          if (fromDate && sd < fromDate) return false;
-          if (toDate && sd > toDate) return false;
-        }
-        if (q) {
-          const hay = [row.client, row.stuffing, row.po, row.sku, row.description, row.notes].join(" ").toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
+  const filtered = window.productionData.filter(row => {
+    if (clientFilter !== "SEMUA" && row.client !== clientFilter) return false;
+    if (statusFilterMode === "LOADED" && parseNum(autoCalculateRemaining(row)) > 0) return false;
+    if (statusFilterMode === "PENDING" && parseNum(autoCalculateRemaining(row)) <= 0) return false;
+    if (fromDate || toDate) {
+      const sd = parseStuffingDate(row.stuffing);
+      if (!sd) return false;
+      if (fromDate && sd < fromDate) return false;
+      if (toDate && sd > toDate) return false;
     }
+    if (q) {
+      const hay = [row.client, row.stuffing, row.po, row.sku, row.description, row.notes].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (stuffingSortMode === "ASC" || stuffingSortMode === "DESC") {
+    filtered.sort((a, b) => {
+      const da = parseStuffingDate(a.stuffing);
+      const db = parseStuffingDate(b.stuffing);
+      const ta = da ? da.getTime() : 0;
+      const tb = db ? db.getTime() : 0;
+      return stuffingSortMode === "ASC" ? ta - tb : tb - ta;
+    });
+  }
+  return filtered;
+}
 
     window.updateField = function (id, field, value) {
       const row = window.productionData.find(r => r.id === id);
