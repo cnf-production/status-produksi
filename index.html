@@ -829,8 +829,9 @@
           const rwDesc = String(row.description || "").trim();
           const oneMissingStuff = exHasStuff !== rwHasStuff;
           const sameDesc = exDesc.toUpperCase() === rwDesc.toUpperCase();
-          const oneShortDesc = exDesc.length < 25 || rwDesc.length < 25;
-          return oneMissingStuff || sameDesc || oneShortDesc;
+          // Hanya gabungkan jika deskripsinya benar-benar sama (atau salah satu kosong total)
+          const oneEmptyDesc = exDesc === "" || rwDesc === "";
+          return sameDesc || (oneMissingStuff && oneEmptyDesc);
         });
 
         if (!target) {
