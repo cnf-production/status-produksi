@@ -1389,11 +1389,9 @@
             const qty = iQty !== -1 ? parseNum(rowArr[iQty]) : 0;
             if (!code || qty <= 0) continue;
 
-            const piVal = iPI !== -1 ? cleanPO(rowArr[iPI]) : "";
-            // Prioritaskan WORKING ORDER (metaWO) di header atas agar tidak ketiban sisa template di kolom PI
+           const piVal = iPI !== -1 ? cleanPO(rowArr[iPI]) : "";
             const partPI = cleanPO(metaWO || piVal || file.name.replace(/\.(xlsx|xls|csv)$/i, ""));
-            // Khusus 2XL tidak menggunakan nomor PO, cukup tampilkan nomor PI saja
-            const partPO = client === "2XL" ? "" : cleanPO(metaPO);
+            const partPO = cleanPO(metaPO);
             const poCombined = partPO && partPO !== partPI ? `${partPI} / ${partPO}` : partPI;
 
             const iDescCol = hRow1.findIndex(h => h.includes("DESC"));
