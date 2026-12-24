@@ -1573,7 +1573,7 @@ window.saveCellNow = function (id, field, elOrBtn) {
             <div class="mt-0.5 flex gap-1">${badges}</div>
           </td>
           <td class="px-2 py-2 text-center font-extrabold bg-slate-50 md:sticky md:left-[540px] md:z-10 md:min-w-[64px] md:border-r">${row.qty}</td>
-          ${stageFields.map(f => {
+         ${stageFields.map(f => {
             const isCompMissing =
               (f === "metal" && !row.hasMetal) ||
               (f === "marmer" && !row.hasMarmer) ||
@@ -1604,7 +1604,7 @@ window.saveCellNow = function (id, field, elOrBtn) {
                 ${ed ? `<button type="button" onclick="saveCellNow('${row.id}','${f}',this)" title="Simpan ${STAGE_LABELS[f]}" class="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">✓</button>` : ""}
               </div>
             </td>`;
-            
+          }).join("")}
          <!-- PACKING -->
 <td class="px-2 py-2 text-center bg-emerald-50">
   <div class="inline-flex items-center gap-1">
