@@ -1357,12 +1357,12 @@
                   metaLoading = val;
                 }
               }
+            }
 
             const hasCode = rowUpper.some(h => ["CODE", "SKU", "ITEMCODE"].includes(h));
             const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY"].includes(h));
             if (headerIdx === -1 && hasCode && hasQty) headerIdx = r;
           }
-
           if (headerIdx === -1) continue;
 
           const hRow1 = matrix[headerIdx].map(h => String(h ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
