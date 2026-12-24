@@ -1348,8 +1348,15 @@
               if (!metaWO && u === "WORKINGORDER" && val) metaWO = val;
               if (!metaPO && u === "PO" && val) metaPO = val;
               if (!metaRelease && u === "RELEASEDATE" && val) metaRelease = val;
-              if (!metaLoading && (u === "STARTLOADINGDATE" || u === "LOADINGDATE" || u === "STUFFINGDATE") && val) metaLoading = val;
-            }
+              if (!metaLoading && (u === "STARTLOADINGDATE" || u === "LOADINGDATE" || u === "STUFFINGDATE") && val) {
+                if (/^\d{5}$/.test(val)) {
+                  const dt = new Date(Math.round((Number(val) - 25569) * 86400 * 1000));
+                  const ms = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                  metaLoading = `${dt.getDate()}-${ms[dt.getMonth()]}-${String(dt.getFullYear()).slice(-2)}`;
+                } else {
+                  metaLoading = val;
+                }
+              }
 
             const hasCode = rowUpper.some(h => ["CODE", "SKU", "ITEMCODE"].includes(h));
             const hasQty = rowUpper.some(h => ["QTY", "TOTALQTY", "QUANTITY"].includes(h));
@@ -1392,8 +1399,10 @@
             if (!code || qty <= 0) continue;
 
             const piVal = iPI !== -1 ? cleanPO(rowArr[iPI]) : "";
-            const partPI = cleanPO(piVal || metaWO || file.name.replace(/\.(xlsx|xls|csv)$/i, ""));
-            const partPO = cleanPO(metaPO);
+            // Prioritaskan WORKING ORDER (metaWO) di header atas agar tidak ketiban sisa template di kolom PI
+            const partPI = cleanPO(metaWO || piVal || file.name.replace(/\.(xlsx|xls|csv)$/i, ""));
+            // Khusus 2XL tidak menggunakan nomor PO, cukup tampilkan nomor PI saja
+            const partPO = client === "2XL" ? "" : cleanPO(metaPO);
             const poCombined = partPO && partPO !== partPI ? `${partPI} / ${partPO}` : partPI;
 
             const desc = String(rowArr[iCode + offset] ?? "").trim();
