@@ -2352,10 +2352,10 @@ const detectComp = (rows) => {
       if (tfoot) {
         tfoot.innerHTML = `<tr>
           <td class="py-2.5 px-3">TOTAL (${fmt(items.length)} SKU)</td>
-          <td class="py-2.5 px-3 text-right">${fmt(sum.qty)}</td>
-          <td class="py-2.5 px-3 text-right">${fmt(sum.packing)}</td>
-          <td class="py-2.5 px-3 text-right">${fmt(sum.loaded)}</td>
-          <td class="py-2.5 px-3 text-right text-rose-700">${fmt(sum.pending)}</td>
+          <td class="py-2.5 px-3 text-center">${fmt(sum.qty)}</td>
+          <td class="py-2.5 px-3 text-center">${fmt(sum.packing)}</td>
+          <td class="py-2.5 px-3 text-center">${fmt(sum.loaded)}</td>
+          <td class="py-2.5 px-3 text-center text-rose-700">${fmt(sum.pending)}</td>
           <td class="py-2.5 px-3 text-center">${sumPct}%</td>
         </tr>`;
       }
