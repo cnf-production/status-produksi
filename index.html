@@ -1084,7 +1084,6 @@ function getFilteredData() {
       saveData("Tersimpan");
     };
 window.deleteRow = function (id) {
-  if (typeof isAdmin !== "undefined" && !isAdmin) return;
   const row = window.productionData.find(r => r.id === id);
   if (!row) return;
   const yakin = confirm(`Hapus baris ini?\nPI/PO: ${row.po}\nSKU: ${row.sku}\nQTY: ${row.qty}`);
@@ -1679,7 +1678,7 @@ window.deleteRow = function (id) {
             </select>
             ${canDoRework() ? `<button onclick="openReworkModal('${row.id}')" class="px-1.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">↩</button>` : ""}
           </td>
-          <td class="px-2 py-1.5"><input type="text" value="${escapeAttr(row.notes || "")}" ${canEditField("notes") ? "" : "disabled"} onchange="updateField('${row.id}','notes',this.value)" class="w-full px-2 py-1 rounded-lg border text-xs" />${reworkHtml}${(typeof isAdmin !== "undefined" && isAdmin) ? `<button onclick="window.deleteRow('${row.id}')" title="Hapus baris" class="mt-1 px-2 py-0.5 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 text-[10px] font-bold">🗑️ Hapus</button>` : ""}</td>
+          <td class="px-2 py-1.5"><input type="text" value="${escapeAttr(row.notes || "")}" ${canEditField("notes") ? "" : "disabled"} onchange="updateField('${row.id}','notes',this.value)" class="w-full px-2 py-1 rounded-lg border text-xs" />${reworkHtml}${canEditField("notes") ? `<button onclick="window.deleteRow('${row.id}')" title="Hapus baris" class="mt-1 px-2 py-0.5 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 text-[10px] font-bold">🗑️ Hapus</button>` : ""}</td>
         </tr>`;
       });
       tbody.innerHTML = html || `<tr><td colspan="17" class="text-center py-8 text-slate-400">Tidak ada data.</td></tr>`;
