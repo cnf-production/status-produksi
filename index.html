@@ -1629,9 +1629,9 @@ const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po
         const maxQty = parseNum(row.qty);
         const rem = autoCalculateRemaining(row);
         const badges = [
-          row.hasMetal ? `<span class="px-1 rounded bg-slate-200 text-slate-800 text-[9px] font-bold">M</span>` : "",
-          row.hasMarmer ? `<span class="px-1 rounded bg-teal-100 text-teal-800 text-[9px] font-bold">B</span>` : "",
-          row.hasUph ? `<span class="px-1 rounded bg-purple-100 text-purple-800 text-[9px] font-bold">U</span>` : ""
+          row.hasMetal ? `<span class="px-1 rounded bg-slate-200 text-slate-800 text-[9px] font-bold">MTL</span>` : "",
+          row.hasMarmer ? `<span class="px-1 rounded bg-teal-100 text-teal-800 text-[9px] font-bold">MRB</span>` : "",
+          row.hasUph ? `<span class="px-1 rounded bg-purple-100 text-purple-800 text-[9px] font-bold">UPH</span>` : ""
         ].filter(Boolean).join(" ");
         const reworkHtml = (row.reworkLog || []).map(l => `<div class="text-[10px] text-rose-600 font-semibold">• [REWORK] ${escapeHtml(l)}</div>`).join("");
         const deleteRowBtn = adminMode
