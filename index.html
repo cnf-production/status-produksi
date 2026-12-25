@@ -7,7 +7,7 @@
   <title>CNF Production — Status Produksi &amp; WIP</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -1551,80 +1551,293 @@ if (poCombined && /HOUSTON|TORONTO/i.test(poCombined)) {
       window.switchTab("po");
     };
 
-    window.exportToExcel = function () {
-  if (typeof XLSX === "undefined") return;
-  const filtered = getFilteredData();
-  const rows = filtered.map(r => ({
-    KLIEN: r.client,
-    STUFFING: r.stuffing || "-",
-    PI_PO: cleanPO(r.po) || r.po,
-    CODE: cleanDisplaySku(r.sku),
-    DESCRIPTION: r.description || "-",
-    QTY: parseNum(r.qty),
-    METAL: parseNum(r.metal),
-    MARMER: parseNum(r.marmer),
-    MANUF: parseNum(r.manuf),
-    S1: parseNum(r.s1),
-    S2F: parseNum(r.s2f),
-    ACC: parseNum(r.acc),
-    UPH: parseNum(r.uph),
-    PACKING: parseNum(r.packing),
-    LOADED: parseNum(r.shipped),
-    PENDING: parseNum(autoCalculateRemaining(r)),
-    QC_STATUS: r.qcStatus || "-",
-    KETERANGAN: r.notes || ""
-  }));
-
-  // Baris TOTAL di paling bawah
-  if (rows.length > 0) {
-    const sum = k => rows.reduce((a, b) => a + (Number(b[k]) || 0), 0);
-    rows.push({
-      KLIEN: "TOTAL",
-      STUFFING: "",
-      PI_PO: `${rows.length} baris`,
-      CODE: "",
-      DESCRIPTION: "",
-      QTY: sum("QTY"),
-      METAL: sum("METAL"),
-      MARMER: sum("MARMER"),
-      MANUF: sum("MANUF"),
-      S1: sum("S1"),
-      S2F: sum("S2F"),
-      ACC: sum("ACC"),
-      UPH: sum("UPH"),
-      PACKING: sum("PACKING"),
-      LOADED: sum("LOADED"),
-      PENDING: sum("PENDING"),
-      QC_STATUS: "",
-      KETERANGAN: ""
-    });
+window.exportToExcel = function () {
+  if (typeof XLSX === "undefined") {
+    alert("Library Excel belum siap. Silakan refresh halaman.");
+    return;
   }
 
-  const ws = XLSX.utils.json_to_sheet(rows);
-  ws["!cols"] = [
-    { wch: 16 }, // KLIEN
-    { wch: 12 }, // STUFFING
-    { wch: 18 }, // PI_PO
-    { wch: 15 }, // CODE
-    { wch: 30 }, // DESCRIPTION
-    { wch: 8 },  // QTY
-    { wch: 8 },  // METAL
-    { wch: 10 }, // MARMER
-    { wch: 9 },  // MANUF
-    { wch: 6 },  // S1
-    { wch: 6 },  // S2F
-    { wch: 6 },  // ACC
-    { wch: 6 },  // UPH
-    { wch: 10 }, // PACKING
-    { wch: 10 }, // LOADED
-    { wch: 10 }, // PENDING
-    { wch: 12 }, // QC_STATUS
-    { wch: 24 }  // KETERANGAN
-  ];
-  ws["!autofilter"] = { ref: "A1:R1" };
+  const filtered = getFilteredData();
+  const nowStr = new Date().toLocaleString("id-ID", {
+    dateStyle: "long",
+    timeStyle: "short"
+  });
+  const activeClientLabel = typeof clientFilter !== "undefined" ? clientFilter : "SEMUA";
 
+  // Helper Style
+  const thinBorder = {
+    top: { style: "thin", color: { rgb: "CBD5E1" } },
+    bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+    left: { style: "thin", color: { rgb: "CBD5E1" } },
+    right: { style: "thin", color: { rgb: "CBD5E1" } }
+  };
+  const totalBorder = {
+    top: { style: "medium", color: { rgb: "0F172A" } },
+    bottom: { style: "double", color: { rgb: "0F172A" } },
+    left: { style: "thin", color: { rgb: "CBD5E1" } },
+    right: { style: "thin", color: { rgb: "CBD5E1" } }
+  };
+  const kopLineBorder = {
+    bottom: { style: "medium", color: { rgb: "0F172A" } }
+  };
+
+  const applyKopStyle = (ws, colCount) => {
+    ws["!merges"] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: colCount - 1 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: colCount - 1 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: colCount - 1 } }
+    ];
+    if (ws["A1"]) {
+      ws["A1"].s = {
+        font: { bold: true, sz: 16, color: { rgb: "0F172A" } },
+        alignment: { vertical: "center" }
+      };
+    }
+    if (ws["A2"]) {
+      ws["A2"].s = {
+        font: { bold: true, sz: 11, color: { rgb: "334155" } },
+        alignment: { vertical: "center" }
+      };
+    }
+    for (let C = 0; C < colCount; C++) {
+      const addr = XLSX.utils.encode_cell({ r: 2, c: C });
+      if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+      ws[addr].s = {
+        font: { italic: true, sz: 9, color: { rgb: "64748B" } },
+        alignment: { vertical: "center" },
+        border: kopLineBorder
+      };
+    }
+  };
+
+  // =========================================================
+  // SHEET 1: STATUS PRODUKSI (DETAIL PER PO / SKU)
+  // =========================================================
+  const headers1 = [
+    "KLIEN", "STUFFING", "PI / PO", "CODE / SKU", "DESCRIPTION",
+    "QTY", "METAL", "MARMER", "MANUF", "S1", "S2F", "ACC", "UPH",
+    "PACKING", "LOADED", "PENDING", "QC STATUS", "KETERANGAN"
+  ];
+
+  const aoa1 = [
+    ["CNF PRODUCTION"],
+    ["LAPORAN STATUS PRODUKSI & MONITORING WIP"],
+    [`Dicetak: ${nowStr}  |  Filter Klien: ${activeClientLabel}  |  Total Order: ${filtered.length} Baris`],
+    [],
+    headers1
+  ];
+
+  const sum1 = { QTY: 0, METAL: 0, MARMER: 0, MANUF: 0, S1: 0, S2F: 0, ACC: 0, UPH: 0, PACKING: 0, LOADED: 0, PENDING: 0 };
+  const rekapMap = {};
+
+  filtered.forEach(r => {
+    const client = r.client || "TANPA KLIEN";
+    const qty = parseNum(r.qty);
+    const metal = parseNum(r.metal);
+    const marmer = parseNum(r.marmer);
+    const manuf = parseNum(r.manuf);
+    const s1 = parseNum(r.s1);
+    const s2f = parseNum(r.s2f);
+    const acc = parseNum(r.acc);
+    const uph = parseNum(r.uph);
+    const packing = parseNum(r.packing);
+    const loaded = parseNum(r.shipped);
+    const pending = parseNum(autoCalculateRemaining(r));
+
+    sum1.QTY += qty; sum1.METAL += metal; sum1.MARMER += marmer;
+    sum1.MANUF += manuf; sum1.S1 += s1; sum1.S2F += s2f;
+    sum1.ACC += acc; sum1.UPH += uph; sum1.PACKING += packing;
+    sum1.LOADED += loaded; sum1.PENDING += pending;
+
+    // Kumpulkan data untuk Sheet 2 (REKAP KLIEN)
+    if (!rekapMap[client]) {
+      rekapMap[client] = { rows: 0, qty: 0, packing: 0, loaded: 0, pending: 0 };
+    }
+    rekapMap[client].rows += 1;
+    rekapMap[client].qty += qty;
+    rekapMap[client].packing += packing;
+    rekapMap[client].loaded += loaded;
+    rekapMap[client].pending += pending;
+
+    aoa1.push([
+      client,
+      r.stuffing || "-",
+      cleanPO(r.po) || r.po || "-",
+      cleanDisplaySku(r.sku) || "-",
+      r.description || "-",
+      qty, metal, marmer, manuf, s1, s2f, acc, uph,
+      packing, loaded, pending,
+      r.qcStatus || "-",
+      r.notes || ""
+    ]);
+  });
+
+  // Baris TOTAL Sheet 1
+  aoa1.push([
+    "TOTAL", "", `${filtered.length} Baris`, "", "",
+    sum1.QTY, sum1.METAL, sum1.MARMER, sum1.MANUF,
+    sum1.S1, sum1.S2F, sum1.ACC, sum1.UPH,
+    sum1.PACKING, sum1.LOADED, sum1.PENDING, "", ""
+  ]);
+
+  const ws1 = XLSX.utils.aoa_to_sheet(aoa1);
+  applyKopStyle(ws1, headers1.length);
+
+  const headerRow1 = 4; // Baris ke-5 di Excel
+  const totalRow1 = aoa1.length - 1;
+
+  for (let R = headerRow1; R <= totalRow1; R++) {
+    for (let C = 0; C < headers1.length; C++) {
+      const addr = XLSX.utils.encode_cell({ r: R, c: C });
+      if (!ws1[addr]) continue;
+
+      if (R === headerRow1) {
+        ws1[addr].s = {
+          fill: { fgColor: { rgb: "0F172A" } },
+          font: { bold: true, color: { rgb: "FFFFFF" }, sz: 10 },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder
+        };
+      } else if (R === totalRow1) {
+        const isNum = C >= 5 && C <= 15;
+        ws1[addr].s = {
+          fill: { fgColor: { rgb: "E2E8F0" } },
+          font: { bold: true, color: { rgb: "0F172A" }, sz: 10 },
+          alignment: { horizontal: isNum ? "right" : (C === 0 ? "left" : "center"), vertical: "center" },
+          border: totalBorder
+        };
+      } else {
+        const isZebra = (R % 2 === 0);
+        let bg = isZebra ? "F8FAFC" : "FFFFFF";
+        let fg = "1E293B";
+        let isBold = false;
+
+        if (C === 15) { // Highlight kolom PENDING
+          const val = Number(ws1[addr].v) || 0;
+          if (val > 0) {
+            bg = "FEE2E2"; fg = "991B1B"; isBold = true;
+          } else {
+            bg = "DCFCE7"; fg = "166534"; isBold = true;
+          }
+        }
+
+        let hAlign = "left";
+        if (C === 1 || C === 2 || C === 3 || C === 16) hAlign = "center";
+        else if (C >= 5 && C <= 15) hAlign = "right";
+
+        ws1[addr].s = {
+          fill: { fgColor: { rgb: bg } },
+          font: { bold: isBold, color: { rgb: fg }, sz: 10 },
+          alignment: { horizontal: hAlign, vertical: "center" },
+          border: thinBorder
+        };
+      }
+    }
+  }
+
+  ws1["!cols"] = [
+    { wch: 16 }, { wch: 12 }, { wch: 18 }, { wch: 15 }, { wch: 45 },
+    { wch: 8 },  { wch: 8 },  { wch: 10 }, { wch: 9 },  { wch: 6 },
+    { wch: 6 },  { wch: 6 },  { wch: 6 },  { wch: 10 }, { wch: 10 },
+    { wch: 10 }, { wch: 12 }, { wch: 24 }
+  ];
+  ws1["!rows"] = [{ hpt: 26 }, { hpt: 20 }, { hpt: 18 }, { hpt: 10 }, { hpt: 24 }];
+  ws1["!autofilter"] = { ref: `A5:R${totalRow1}` };
+
+  // =========================================================
+  // SHEET 2: REKAP KLIEN (RINGKASAN MANAJEMEN)
+  // =========================================================
+  const headers2 = [
+    "KLIEN", "JUMLAH ITEM (BARIS)", "TOTAL QTY",
+    "TOTAL PACKING", "TOTAL LOADED", "TOTAL PENDING", "% SELESAI"
+  ];
+
+  const aoa2 = [
+    ["CNF PRODUCTION"],
+    ["RINGKASAN STATUS PRODUKSI PER KLIEN"],
+    [`Dicetak: ${nowStr}  |  Filter Klien: ${activeClientLabel}`],
+    [],
+    headers2
+  ];
+
+  const sortedClients = Object.keys(rekapMap).sort((a, b) => rekapMap[b].pending - rekapMap[a].pending);
+  sortedClients.forEach(c => {
+    const d = rekapMap[c];
+    const pct = d.qty > 0 ? Math.round(((d.qty - d.pending) / d.qty) * 100) : 0;
+    aoa2.push([c, d.rows, d.qty, d.packing, d.loaded, d.pending, `${pct}%`]);
+  });
+
+  const totalPct = sum1.QTY > 0 ? Math.round(((sum1.QTY - sum1.PENDING) / sum1.QTY) * 100) : 0;
+  aoa2.push([
+    "TOTAL KESELURUHAN", filtered.length, sum1.QTY,
+    sum1.PACKING, sum1.LOADED, sum1.PENDING, `${totalPct}%`
+  ]);
+
+  const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+  applyKopStyle(ws2, headers2.length);
+
+  const headerRow2 = 4;
+  const totalRow2 = aoa2.length - 1;
+
+  for (let R = headerRow2; R <= totalRow2; R++) {
+    for (let C = 0; C < headers2.length; C++) {
+      const addr = XLSX.utils.encode_cell({ r: R, c: C });
+      if (!ws2[addr]) continue;
+
+      if (R === headerRow2) {
+        ws2[addr].s = {
+          fill: { fgColor: { rgb: "0F172A" } },
+          font: { bold: true, color: { rgb: "FFFFFF" }, sz: 10 },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder
+        };
+      } else if (R === totalRow2) {
+        ws2[addr].s = {
+          fill: { fgColor: { rgb: "E2E8F0" } },
+          font: { bold: true, color: { rgb: "0F172A" }, sz: 10 },
+          alignment: { horizontal: C === 0 ? "left" : (C === 6 ? "center" : "right"), vertical: "center" },
+          border: totalBorder
+        };
+      } else {
+        const isZebra = (R % 2 === 0);
+        let bg = isZebra ? "F8FAFC" : "FFFFFF";
+        let fg = "1E293B";
+        let isBold = false;
+
+        if (C === 5) { // Highlight TOTAL PENDING
+          const val = Number(ws2[addr].v) || 0;
+          if (val > 0) {
+            bg = "FEE2E2"; fg = "991B1B"; isBold = true;
+          } else {
+            bg = "DCFCE7"; fg = "166534"; isBold = true;
+          }
+        } else if (C === 6) {
+          isBold = true;
+        }
+
+        ws2[addr].s = {
+          fill: { fgColor: { rgb: bg } },
+          font: { bold: isBold, color: { rgb: fg }, sz: 10 },
+          alignment: { horizontal: C === 0 ? "left" : (C === 6 ? "center" : "right"), vertical: "center" },
+          border: thinBorder
+        };
+      }
+    }
+  }
+
+  ws2["!cols"] = [
+    { wch: 22 }, { wch: 20 }, { wch: 14 },
+    { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 14 }
+  ];
+  ws2["!rows"] = [{ hpt: 26 }, { hpt: 20 }, { hpt: 18 }, { hpt: 10 }, { hpt: 24 }];
+  ws2["!autofilter"] = { ref: `A5:G${totalRow2}` };
+
+  // =========================================================
+  // SIMPAN FILE EXCEL (2 SHEET)
+  // =========================================================
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "STATUS PRODUKSI");
+  XLSX.utils.book_append_sheet(wb, ws1, "STATUS PRODUKSI");
+  XLSX.utils.book_append_sheet(wb, ws2, "REKAP KLIEN");
   XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
 };
 
