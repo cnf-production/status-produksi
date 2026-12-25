@@ -1438,11 +1438,15 @@ window.deleteRow = function (id) {
             const notes = iKet1 !== -1 ? String(rowArr[iKet1] ?? "").trim() : "";
             const notes2 = iKet2 !== -1 ? String(rowArr[iKet2] ?? "").trim() : "";
             const comps = window.detectComponentsFromDesc(desc);
+// Otomatis aktifkan komponen UPH untuk semua kode kursi/sofa (CFC atau CWHP)
+const skuUpper = String(code || "").trim().toUpperCase();
+if (skuUpper.startsWith("CFC") || skuUpper.startsWith("CWHP")) {
+  comps.hasUph = true;
+}
 
-            const key = `${getRowUniqueKey(partPI, code, desc || finishing)}__${qty}`;
-            const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing)}__${parseNum(x.qty)}` === key);
-            
-            if (existing) {
+const key = `${getRowUniqueKey(partPI, code, desc || finishing)}__${qty}`;
+const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing || "")}__${x.qty}` === key);
+ if (existing) {
   // 1. Selalu ikuti data master terbaru dari Excel
   existing.po = poCombined || existing.po;
   existing.releasedDate = metaRelease || existing.releasedDate || "";
