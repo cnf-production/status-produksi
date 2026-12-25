@@ -1763,6 +1763,24 @@ const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po
       if (merged > 0) saveData(`Otomatis menggabungkan ${merged} baris dobel.`);
       else window.renderAll();
     });
+    // 1. Buka tab terakhir yang tersimpan saat halaman selesai dimuat
+if (typeof window.switchTab === "function") {
+  window.switchTab(activeTab);
+}
+// 2. Simpan posisi scroll tepat sebelum refresh
+window.addEventListener("beforeunload", () => {
+  sessionStorage.setItem("app_scrollY", window.scrollY);
+});
+
+// 3. Kembalikan posisi scroll setelah halaman & data selesai di-render
+window.addEventListener("load", () => {
+  const savedY = sessionStorage.getItem("app_scrollY");
+  if (savedY !== null) {
+    setTimeout(() => {
+      window.scrollTo(0, parseInt(savedY, 10));
+    }, 200);
+  }
+});
   </script>
 </body>
 </html>
