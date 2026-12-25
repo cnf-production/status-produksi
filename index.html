@@ -29,13 +29,25 @@
   overflow-x: auto;
   position: relative;
 }
+    
+#panel-sku table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background-color: #f1f5f9;
+}    
 
 #panel-sku table thead th {
   position: sticky;
   top: 0;
   z-index: 25;
 }
-
+    
+/* Samakan perataan angka di baris TOTAL (tfoot) dengan header */
+#panel-sku table tfoot td:nth-child(n+2) {
+  text-align: center !important;
+}
+    
 /* Pertahankan warna tiap kolom header saat nempel */
 #panel-sku table thead th:nth-child(1) { background-color: #020617; } /* hitam */
 #panel-sku table thead th:nth-child(2) { background-color: #020617; } /* total qty */
