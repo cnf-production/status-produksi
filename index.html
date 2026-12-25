@@ -721,7 +721,12 @@
 
     let calViewYear = 2026, calViewMonth = 11, calStart = null, calEnd = null;
     let editRowId = null, editCalYear = 2026, editCalMonth = 11, editSelectedDate = null;
-
+ function cleanDisplaySku(sku) {
+  return String(sku || "")
+    .trim()
+    .replace(/-(MW\d+|H1|F-?F22|W2|MI|Sandy|Latte)$/i, "")
+    .trim();
+}
     function parseNum(v) {
       const n = parseFloat(String(v ?? "").replace(/,/g, ""));
       return isNaN(n) ? 0 : n;
@@ -1647,7 +1652,7 @@ const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po
             <button onclick="openPoPreview('${escapeAttr(row.po)}')" class="font-semibold text-blue-700 hover:underline text-left">${escapeHtml(cleanPO(row.po) || "-")}</button>
           </td>
           <td class="px-3 py-2 font-bold whitespace-nowrap md:sticky md:left-[420px] md:z-10 md:bg-white md:min-w-[120px]">
-            <button onclick="openHistoryModal('${row.id}')" class="hover:text-blue-700 hover:underline block">${escapeHtml(row.sku)}</button>
+            <button onclick="openHistoryModal('${row.id}')" class="hover:text-blue-700 hover:underline block">${escapeHtml(cleanDisplaySku(row.sku))}</button>
             <div class="mt-0.5 flex gap-1">${badges}</div>
           </td>
           <td class="px-2 py-2 text-center font-extrabold bg-slate-50 md:sticky md:left-[540px] md:z-10 md:min-w-[64px] md:border-r">${row.qty}</td>
