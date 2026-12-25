@@ -1180,7 +1180,10 @@ window.deleteRow = function (id) {
       if (field === "shipped" || field === "qty") row.remaining = autoCalculateRemaining(row);
 
       recordStageTimestamp(row, field, row[field]);
-      saveData(`${STAGE_LABELS[field] || field.toUpperCase()} disimpan: ${newNum} pcs`);
+  if (typeof window.addAuditLog === "function") {
+    window.addAuditLog(row, field, prevNum, row[field]);
+  }
+  saveData(`${STAGE_LABELS[field] || field.toUpperCase()} disimpan: ${newNum} pcs`);
     };
 
     window.deleteSingleRow = function (rowId) {
@@ -1677,6 +1680,10 @@ if (poCombined && /HOUSTON|TORONTO/i.test(poCombined)) {
           row.hasUph ? `<span class="px-1 rounded bg-purple-100 text-purple-800 text-[9px] font-bold">UPH</span>` : ""
         ].filter(Boolean).join(" ");
         const reworkHtml = (row.reworkLog || []).map(l => `<div class="text-[10px] text-rose-600 font-semibold">• [REWORK] ${escapeHtml(l)}</div>`).join("");
+        const lastLog = (row.auditLog && row.auditLog.length > 0) ? row.auditLog[0] : null;
+const auditHtml = lastLog
+  ? `<div class="text-[9px] text-slate-400 mt-0.5 leading-tight" title="Riwayat terakhir">🕒 ${escapeHtml(lastLog.pic)}: ${escapeHtml(lastLog.field)} ${lastLog.from}→${lastLog.to} (${lastLog.time})</div>`
+  : "";
         const deleteRowBtn = adminMode
           ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Kosongkan angka progres baris ini (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-semibold transition">Reset Angka</button>`
           : "";
@@ -1692,6 +1699,7 @@ if (poCombined && /HOUSTON|TORONTO/i.test(poCombined)) {
           <td class="px-3 py-2 font-bold whitespace-nowrap md:sticky md:left-[420px] md:z-10 md:bg-white md:min-w-[120px]">
             <button onclick="openHistoryModal('${row.id}')" class="hover:text-blue-700 hover:underline block">${escapeHtml(cleanDisplaySku(row.sku))}</button>
             <div class="mt-0.5 flex gap-1">${badges}</div>
+            ${auditHtml}
           </td>
           <td class="px-2 py-2 text-center font-extrabold bg-slate-50 md:sticky md:left-[540px] md:z-10 md:min-w-[64px] md:border-r">${row.qty}</td>
           ${stageFields.map(f => {
