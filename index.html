@@ -230,24 +230,28 @@
           </table>
         </div>
       </div>
+      
+     <!-- PANEL 2: REKAP PER BARANG (SKU) -->
+<div id="panel-sku" class="p-4 hidden">
+  <div id="rekapToolbar"></div>
 
-      <!-- PANEL 2: REKAP PER BARANG (SKU) -->
-      <div id="panel-sku" class="p-4 hidden">
-        <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-xs text-left border-collapse min-w-[500px]">
-            <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
-              <tr>
-                <th class="px-3 py-3">Code / SKU</th>
-                <th class="px-3 py-3 text-center">Total QTY</th>
-                <th class="px-3 py-3 text-center bg-emerald-900">Total Packing</th>
-                <th class="px-3 py-3 text-center bg-blue-900">Total Loaded</th>
-                <th class="px-3 py-3 text-center bg-amber-900">Total Pending</th>
-              </tr>
-            </thead>
-            <tbody id="skuTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
-          </table>
-        </div>
-      </div>
+  <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <table class="w-full text-xs text-left border-collapse min-w-[680px]">
+      <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px]">
+        <tr>
+          <th class="px-3 py-3">Code / SKU &amp; Komponen</th>
+          <th class="px-3 py-3 text-right">Total QTY</th>
+          <th class="px-3 py-3 text-right bg-emerald-900">Packing</th>
+          <th class="px-3 py-3 text-right bg-blue-900">Loaded</th>
+          <th class="px-3 py-3 text-right bg-amber-900">Pending</th>
+          <th class="px-3 py-3 text-center w-40">Progress</th>
+        </tr>
+      </thead>
+      <tbody id="skuTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+      <tfoot id="skuTableFoot" class="bg-slate-100 border-t-2 border-slate-900 font-bold text-slate-900"></tfoot>
+    </table>
+  </div>
+</div>
 
       <!-- PANEL 2B: DURASI DIVISI -->
       <div id="panel-duration" class="p-4 hidden space-y-4">
@@ -2096,6 +2100,240 @@ window.addEventListener("load", () => {
     }, 200);
   }
 });
+(() => {
+    window.rekapCompFilter = window.rekapCompFilter || "ALL";
+    window.rekapStatusFilter = window.rekapStatusFilter || "ALL";
+    window.rekapSearchText = window.rekapSearchText || "";
+    window.rekapPeriod = window.rekapPeriod || "ALL";
+    window.rekapSortBy = window.rekapSortBy || "QTY";
+
+    const num = (v) => {
+      if (typeof parseNum === "function") return parseNum(v);
+      const n = Number(String(v ?? 0).replace(/[^\d.-]/g, ""));
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    const pendingOf = (r) => {
+      if (typeof autoCalculateRemaining === "function") return num(autoCalculateRemaining(r));
+      return Math.max(0, num(r.qty) - num(r.shipped));
+    };
+
+    const skuOf = (r) =>
+      (typeof cleanDisplaySku === "function" ? cleanDisplaySku(r.sku) : r.sku) || "TANPA SKU";
+
+    const getRows = () => {
+      if (typeof getFilteredData === "function") return getFilteredData() || [];
+      if (Array.isArray(window.productionData)) return window.productionData;
+      if (Array.isArray(window.allData)) return window.allData;
+      return [];
+    };
+
+    const parseDate = (raw) => {
+      if (!raw) return null;
+      if (raw instanceof Date && !isNaN(raw)) return raw;
+      const s = String(raw).trim();
+      const months = {
+        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, mei: 4, jun: 5,
+        jul: 6, aug: 7, agu: 7, sep: 8, oct: 9, okt: 9, nov: 10, dec: 11, des: 11
+      };
+      const m = s.match(/^(\d{1,2})[-/\s]([a-zA-Z]{3,})[-/\s](\d{2,4})$/);
+      if (m) {
+        const mon = months[m[2].slice(0, 3).toLowerCase()];
+        let yr = Number(m[3]);
+        if (yr < 100) yr += 2000;
+        if (mon !== undefined) return new Date(yr, mon, Number(m[1]));
+      }
+      const d = new Date(s);
+      return isNaN(d) ? null : d;
+    };
+
+    const inPeriod = (r) => {
+      if (window.rekapPeriod === "ALL") return true;
+      const d = parseDate(r.stuffing || r.date || r.createdAt);
+      if (!d) return false;
+      const now = new Date();
+      if (window.rekapPeriod === "MONTH") {
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      }
+      return d.getFullYear() === now.getFullYear();
+    };
+
+    const detectComp = (rows) => {
+      const desc = rows.map(r => (r.description || "").toLowerCase()).join(" ");
+      const has = (f) => rows.some(r => num(r[f]) > 0);
+      return {
+        METAL:  has("metal")  || /\b(metal|iron|steel|brass|stainless|frame|feet)\b/.test(desc),
+        MARMER: has("marmer") || /\b(marble|marmer|granite|stone)\b/.test(desc),
+        UPH:    has("uph")    || /\b(fabric|uph|upholstery|pillow|cushion|linen|leather|velvet)\b/.test(desc),
+        WOOD:   has("manuf")  || /\b(wood|oak|mahogany|sungkai|walnut|veneer|teak)\b/.test(desc),
+        ACC:    has("acc")    || /\b(acc|accessory|hardware|handle|knob|glass|mirror)\b/.test(desc)
+      };
+    };
+
+    const badgeStyle = {
+      METAL:  "bg-slate-100 text-slate-700 border-slate-200",
+      MARMER: "bg-amber-50 text-amber-700 border-amber-200",
+      UPH:    "bg-purple-50 text-purple-700 border-purple-200",
+      WOOD:   "bg-emerald-50 text-emerald-700 border-emerald-200",
+      ACC:    "bg-sky-50 text-sky-700 border-sky-200"
+    };
+    const compKeys = ["METAL", "MARMER", "UPH", "WOOD", "ACC"];
+    const cardMeta = [
+      { key: "ALL",    label: "Semua SKU",    cls: "border-slate-900 bg-slate-900 text-white" },
+      { key: "METAL",  label: "Metal",        cls: "border-slate-700 bg-slate-100 text-slate-800" },
+      { key: "MARMER", label: "Marmer",       cls: "border-amber-500 bg-amber-50 text-amber-800" },
+      { key: "UPH",    label: "Upholstery",   cls: "border-purple-500 bg-purple-50 text-purple-800" },
+      { key: "WOOD",   label: "Wood / Manuf", cls: "border-emerald-500 bg-emerald-50 text-emerald-800" },
+      { key: "ACC",    label: "Aksesoris",    cls: "border-sky-500 bg-sky-50 text-sky-800" }
+    ];
+
+    window.setRekapCompFilter = (v) => { window.rekapCompFilter = v; window.renderRekap(); };
+    window.setRekapStatusFilter = (v) => { window.rekapStatusFilter = v; window.renderRekap(); };
+    window.setRekapSearch = (v) => { window.rekapSearchText = (v || "").toLowerCase().trim(); window.renderRekap(); };
+    window.setRekapPeriod = (v) => { window.rekapPeriod = v; window.renderRekap(); };
+    window.setRekapSortBy = (v) => { window.rekapSortBy = v; window.renderRekap(); };
+
+    window.renderRekap = () => {
+      const toolbar = document.getElementById("rekapToolbar");
+      const tbody = document.getElementById("skuTableBody");
+      const tfoot = document.getElementById("skuTableFoot");
+      if (!toolbar || !tbody) return;
+
+      const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
+      const rows = getRows().filter(inPeriod);
+
+      const map = {};
+      rows.forEach(r => {
+        const sku = skuOf(r);
+        if (!map[sku]) map[sku] = { sku, rows: [], qty: 0, packing: 0, loaded: 0, pending: 0 };
+        map[sku].rows.push(r);
+        map[sku].qty += num(r.qty);
+        map[sku].packing += num(r.packing);
+        map[sku].loaded += num(r.shipped);
+        map[sku].pending += pendingOf(r);
+      });
+
+      const allItems = Object.values(map).map(it => {
+        const comps = detectComp(it.rows);
+        const pct = it.qty > 0 ? Math.max(0, Math.min(100, Math.round(((it.qty - it.pending) / it.qty) * 100))) : 0;
+        const desc = (it.rows[0]?.description || "").toLowerCase();
+        return { ...it, comps, pct, desc };
+      });
+
+      const stats = { ALL: { sku: allItems.length, qty: allItems.reduce((a, b) => a + b.qty, 0) } };
+      compKeys.forEach(k => {
+        const m = allItems.filter(it => it.comps[k]);
+        stats[k] = { sku: m.length, qty: m.reduce((a, b) => a + b.qty, 0) };
+      });
+
+      const items = allItems
+        .filter(it => {
+          if (window.rekapCompFilter !== "ALL" && !it.comps[window.rekapCompFilter]) return false;
+          if (window.rekapStatusFilter === "PENDING" && it.pending <= 0) return false;
+          if (window.rekapStatusFilter === "DONE" && it.pending > 0) return false;
+          if (window.rekapSearchText && !`${it.sku.toLowerCase()} ${it.desc}`.includes(window.rekapSearchText)) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          if (window.rekapSortBy === "PENDING") return b.pending - a.pending || b.qty - a.qty;
+          if (window.rekapSortBy === "LOADED")  return b.loaded - a.loaded || b.qty - a.qty;
+          return b.qty - a.qty || b.pending - a.pending;
+        });
+
+      const periodLabel =
+        window.rekapPeriod === "MONTH" ? "Bulan Ini" :
+        window.rekapPeriod === "YEAR"  ? "Tahun Ini" : "Semua Data";
+      const top5 = [...allItems].sort((a, b) => b.qty - a.qty).slice(0, 5);
+      const totalQtyPeriod = Math.max(1, allItems.reduce((a, b) => a + b.qty, 0));
+
+      toolbar.innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 mb-3">
+          ${cardMeta.map(m => {
+            const active = window.rekapCompFilter === m.key;
+            const st = stats[m.key];
+            return `<button type="button" onclick="setRekapCompFilter('${m.key}')" class="text-left p-2.5 rounded-xl border ${active ? `${m.cls} ring-2 ring-slate-900` : "bg-white border-slate-200 text-slate-800"}">
+              <div class="text-[11px] font-semibold opacity-80">${m.label}</div>
+              <div class="text-base font-bold">${fmt(st.sku)} SKU</div>
+              <div class="text-[11px] opacity-75">${fmt(st.qty)} pcs</div>
+            </button>`;
+          }).join("")}
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+          <div class="flex gap-1.5">
+            ${[["MONTH","Bulan Ini"],["YEAR","1 Tahun Ini"],["ALL","Semua Data"]].map(([k,l]) =>
+              `<button type="button" onclick="setRekapPeriod('${k}')" class="px-3 py-1.5 rounded-lg border font-medium ${window.rekapPeriod===k?"bg-slate-900 text-white border-slate-900":"bg-white text-slate-600 border-slate-300"}">${l}</button>`
+            ).join("")}
+          </div>
+          <select onchange="setRekapSortBy(this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium">
+            <option value="QTY" ${window.rekapSortBy==="QTY"?"selected":""}>Paling Laku (QTY)</option>
+            <option value="PENDING" ${window.rekapSortBy==="PENDING"?"selected":""}>Paling Banyak Pending</option>
+            <option value="LOADED" ${window.rekapSortBy==="LOADED"?"selected":""}>Paling Banyak Loaded</option>
+          </select>
+        </div>
+        ${top5.length ? `<div class="mb-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="text-[11px] font-bold uppercase text-slate-600 mb-2">Top 5 Barang Terlaris (${periodLabel})</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            ${top5.map((it, i) => `<button type="button" onclick="setRekapSearch('${it.sku}')" class="text-left p-2 rounded-lg bg-white border border-slate-200 hover:border-slate-400">
+              <div class="flex justify-between text-[11px] text-slate-500"><span class="font-bold text-slate-900">#${i+1}</span><span>${((it.qty/totalQtyPeriod)*100).toFixed(1)}%</span></div>
+              <div class="font-bold text-xs text-slate-900 truncate">${it.sku}</div>
+              <div class="text-[11px] text-slate-600">${fmt(it.qty)} pcs · Pending ${fmt(it.pending)}</div>
+            </button>`).join("")}
+          </div>
+        </div>` : ""}
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+          <input type="text" value="${window.rekapSearchText}" oninput="setRekapSearch(this.value)" placeholder="Cari SKU / deskripsi..." class="px-3 py-1.5 rounded-lg border border-slate-300 w-full sm:w-64" />
+          <div class="flex gap-1.5">
+            ${[["ALL","Semua"],["PENDING","Masih Pending"],["DONE","Selesai"]].map(([k,l]) =>
+              `<button type="button" onclick="setRekapStatusFilter('${k}')" class="px-3 py-1.5 rounded-lg border font-medium ${window.rekapStatusFilter===k?"bg-slate-900 text-white border-slate-900":"bg-white text-slate-600 border-slate-300"}">${l}</button>`
+            ).join("")}
+          </div>
+        </div>
+      `;
+
+      tbody.innerHTML = items.length ? items.map((it, idx) => {
+        const badges = compKeys.filter(k => it.comps[k]).map(k =>
+          `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border ${badgeStyle[k]}">${k}</span>`
+        ).join(" ");
+        const bar = it.pct === 100 ? "bg-emerald-500" : (it.pct === 0 ? "bg-rose-500" : "bg-sky-500");
+        const pendBadge = it.pending === 0
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">0</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">${fmt(it.pending)}</span>`;
+        return `<tr class="${idx % 2 ? "bg-slate-50/60" : "bg-white"}">
+          <td class="py-2 px-3"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-900">${it.sku}</span>${badges}</div></td>
+          <td class="py-2 px-3 text-right font-semibold">${fmt(it.qty)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${fmt(it.packing)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${fmt(it.loaded)}</td>
+          <td class="py-2 px-3 text-right">${pendBadge}</td>
+          <td class="py-2 px-3"><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ${bar}" style="width:${it.pct}%"></div></div><span class="w-9 text-right font-semibold">${it.pct}%</span></div></td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="6" class="py-8 text-center text-slate-400">Tidak ada SKU yang cocok.</td></tr>`;
+
+      const sum = items.reduce((a, b) => ({
+        qty: a.qty + b.qty, packing: a.packing + b.packing, loaded: a.loaded + b.loaded, pending: a.pending + b.pending
+      }), { qty: 0, packing: 0, loaded: 0, pending: 0 });
+      const sumPct = sum.qty > 0 ? Math.round(((sum.qty - sum.pending) / sum.qty) * 100) : 0;
+
+      if (tfoot) {
+        tfoot.innerHTML = `<tr>
+          <td class="py-2.5 px-3">TOTAL (${fmt(items.length)} SKU)</td>
+          <td class="py-2.5 px-3 text-right">${fmt(sum.qty)}</td>
+          <td class="py-2.5 px-3 text-right">${fmt(sum.packing)}</td>
+          <td class="py-2.5 px-3 text-right">${fmt(sum.loaded)}</td>
+          <td class="py-2.5 px-3 text-right text-rose-700">${fmt(sum.pending)}</td>
+          <td class="py-2.5 px-3 text-center">${sumPct}%</td>
+        </tr>`;
+      }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll('[onclick*="panel-sku"], [data-tab="panel-sku"], [data-target="panel-sku"]').forEach(el => {
+        el.addEventListener("click", () => setTimeout(() => window.renderRekap(), 0));
+      });
+      if (!document.getElementById("panel-sku")?.classList.contains("hidden")) {
+        window.renderRekap();
+      }
+    });
+  })();
   </script>
 </body>
 </html>
