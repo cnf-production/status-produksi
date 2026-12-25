@@ -2199,12 +2199,16 @@ const detectComp = (rows) => {
       .toLowerCase())
     .join(" ");
   const has = (f) => rows.some(r => num(r[f]) > 0);
+  const skuSample = String(rows[0]?.sku || "").toUpperCase();
 
-  return {
-    METAL:  has("metal")  || /\b(metal|iron|steel|brass|stainless|frame|feet|leg|besi|kaki)\b/.test(desc),
-    MARMER: has("marmer") || /\b(marble|marmer|granite|stone|terrazzo|batu)\b/.test(desc),
-    UPH:    has("uph")    || /\b(fabric|uph|upholstery|pillow|cushion|linen|leather|velvet|kain|busa|jok)\b/.test(desc)
-  };
+  const metal  = has("metal")  || /\b(metal|iron|steel|brass|stainless|frame|feet|leg|besi|kaki)\b/.test(desc);
+  let   marmer = has("marmer") || /\b(marble|marmer|granite|stone|terrazzo|batu)\b/.test(desc);
+  const uph    = has("uph")    || /\b(fabric|uph|upholstery|pillow|cushion|linen|leather|velvet|kain|busa|jok)\b/.test(desc);
+
+  if (/^CWHP\b/.test(skuSample)) marmer = false;
+
+  return { METAL: metal, MARMER: marmer, UPH: uph };
+};
 
     const badgeStyle = {
       METAL:  "bg-slate-100 text-slate-700 border-slate-200",
