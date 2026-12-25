@@ -1552,19 +1552,81 @@ if (poCombined && /HOUSTON|TORONTO/i.test(poCombined)) {
     };
 
     window.exportToExcel = function () {
-      if (typeof XLSX === "undefined") return;
-      const rows = getFilteredData().map(r => ({
-        KLIEN: r.client, STUFFING: r.stuffing || "-", PI_PO: r.po, CODE: r.sku, DESCRIPTION: r.description || "-",
-        QTY: parseNum(r.qty), METAL: parseNum(r.metal), MARMER: parseNum(r.marmer), MANUF: parseNum(r.manuf),
-        S1: parseNum(r.s1), S2F: parseNum(r.s2f), ACC: parseNum(r.acc), UPH: parseNum(r.uph),
-        PACKING: parseNum(r.packing), LOADED: parseNum(r.shipped), PENDING: parseNum(autoCalculateRemaining(r)),
-        QC_STATUS: r.qcStatus || "-", KETERANGAN: r.notes || ""
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "STATUS PRODUKSI");
-      XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
-    };
+  if (typeof XLSX === "undefined") return;
+  const filtered = getFilteredData();
+  const rows = filtered.map(r => ({
+    KLIEN: r.client,
+    STUFFING: r.stuffing || "-",
+    PI_PO: cleanPO(r.po) || r.po,
+    CODE: cleanDisplaySku(r.sku),
+    DESCRIPTION: r.description || "-",
+    QTY: parseNum(r.qty),
+    METAL: parseNum(r.metal),
+    MARMER: parseNum(r.marmer),
+    MANUF: parseNum(r.manuf),
+    S1: parseNum(r.s1),
+    S2F: parseNum(r.s2f),
+    ACC: parseNum(r.acc),
+    UPH: parseNum(r.uph),
+    PACKING: parseNum(r.packing),
+    LOADED: parseNum(r.shipped),
+    PENDING: parseNum(autoCalculateRemaining(r)),
+    QC_STATUS: r.qcStatus || "-",
+    KETERANGAN: r.notes || ""
+  }));
+
+  // Baris TOTAL di paling bawah
+  if (rows.length > 0) {
+    const sum = k => rows.reduce((a, b) => a + (Number(b[k]) || 0), 0);
+    rows.push({
+      KLIEN: "TOTAL",
+      STUFFING: "",
+      PI_PO: `${rows.length} baris`,
+      CODE: "",
+      DESCRIPTION: "",
+      QTY: sum("QTY"),
+      METAL: sum("METAL"),
+      MARMER: sum("MARMER"),
+      MANUF: sum("MANUF"),
+      S1: sum("S1"),
+      S2F: sum("S2F"),
+      ACC: sum("ACC"),
+      UPH: sum("UPH"),
+      PACKING: sum("PACKING"),
+      LOADED: sum("LOADED"),
+      PENDING: sum("PENDING"),
+      QC_STATUS: "",
+      KETERANGAN: ""
+    });
+  }
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws["!cols"] = [
+    { wch: 16 }, // KLIEN
+    { wch: 12 }, // STUFFING
+    { wch: 18 }, // PI_PO
+    { wch: 15 }, // CODE
+    { wch: 30 }, // DESCRIPTION
+    { wch: 8 },  // QTY
+    { wch: 8 },  // METAL
+    { wch: 10 }, // MARMER
+    { wch: 9 },  // MANUF
+    { wch: 6 },  // S1
+    { wch: 6 },  // S2F
+    { wch: 6 },  // ACC
+    { wch: 6 },  // UPH
+    { wch: 10 }, // PACKING
+    { wch: 10 }, // LOADED
+    { wch: 10 }, // PENDING
+    { wch: 12 }, // QC_STATUS
+    { wch: 24 }  // KETERANGAN
+  ];
+  ws["!autofilter"] = { ref: "A1:R1" };
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "STATUS PRODUKSI");
+  XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
+};
 
     window.toggleDatePopover = function () { document.getElementById("datePopover")?.classList.toggle("hidden"); renderCalendar(); };
     window.changeCalMonth = function (d) { calViewMonth += d; if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; } if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; } renderCalendar(); };
