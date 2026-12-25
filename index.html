@@ -724,9 +724,36 @@
  function cleanDisplaySku(sku) {
   return String(sku || "")
     .trim()
-    .replace(/-(MW\d+|H1|F-?F22|W2|W1|F21|F22|MI|H1/F22|Sandy|Latte)$/i, "")
+    .replace(/-(MW\d+|H1|F-?F22|W2|W1|F21|F22|MI|H1\/F22|Sandy|Latte)$/i, "")
     .trim();
 }
+    window.addAuditLog = function(row, field, oldVal, newVal) {
+  if (!row || String(oldVal) === String(newVal)) return;
+  if (!Array.isArray(row.auditLog)) row.auditLog = [];
+
+  const picName = (typeof activePIC !== "undefined" && activePIC?.label)
+    ? activePIC.label
+    : "Sistem";
+
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const hh = String(now.getHours()).padStart(2, "0");
+  const min = String(now.getMinutes()).padStart(2, "0");
+  const timeStr = `${dd}/${mm} ${hh}:${min}`;
+
+  // Simpan di paling depan (terbaru di atas)
+  row.auditLog.unshift({
+    pic: picName,
+    field: String(field).toUpperCase(),
+    from: oldVal,
+    to: newVal,
+    time: timeStr
+  });
+
+  // Batasi maksimal 20 riwayat per baris agar Firebase tetap ringan
+  if (row.auditLog.length > 20) row.auditLog.length = 20;
+};
     function parseNum(v) {
       const n = parseFloat(String(v ?? "").replace(/,/g, ""));
       return isNaN(n) ? 0 : n;
