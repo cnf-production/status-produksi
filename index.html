@@ -1447,7 +1447,10 @@ window.deleteRow = function (id) {
             const cbmTotal = iCbmTotal !== -1 ? parseNum(rowArr[iCbmTotal]) : cbmUnit * qty;
             const notes = iKet1 !== -1 ? String(rowArr[iKet1] ?? "").trim() : "";
             const notes2 = iKet2 !== -1 ? String(rowArr[iKet2] ?? "").trim() : "";
-            const comps = window.detectComponentsFromDesc(desc);
+            const descForDetect = String(desc || "")
+  .replace(/finishing\s+wrought\s+iron/gi, "")
+  .replace(/wrought\s+iron/gi, "");
+const comps = window.detectComponentsFromDesc(descForDetect);
 // Otomatis aktifkan komponen UPH untuk semua kode kursi/sofa (CFC atau CWHP)
 const skuUpper = String(code || "").trim().toUpperCase();
 if (skuUpper.startsWith("CFC") || skuUpper.startsWith("CWHP")) {
