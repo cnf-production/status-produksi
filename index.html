@@ -712,8 +712,8 @@
 
     window.productionData = loadData();
     let activePIC = null;
-    let activeTab = "po";
-    let clientFilter = "SEMUA";
+    let activeTab = localStorage.getItem("app_activeTab") || "po";
+    let clientFilter = localStorage.getItem("app_clientFilter") || "SEMUA";
     let statusFilterMode = "ALL";
     let stuffingSortMode = "DEFAULT";
     let currentPreviewPo = null;
@@ -1000,10 +1000,15 @@
       return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
 
-    window.setClientFilter = function (c) { clientFilter = c; window.renderAll(); };
+    window.setClientFilter = function (c) {
+  clientFilter = c;
+  localStorage.setItem("app_clientFilter", c);
+  window.renderAll();
+};
     window.switchTab = function (tab) {
       if (tab === "import" && !canImportData()) { showToast("Hanya ADMIN & EXIM yang dapat import data."); return; }
       activeTab = tab;
+      localStorage.setItem("app_activeTab", activeTab);
       ["po", "sku", "duration", "import"].forEach(t => {
         const panel = document.getElementById("panel-" + t);
         const btn = document.getElementById("tab-" + t);
