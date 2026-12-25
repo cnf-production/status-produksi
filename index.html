@@ -657,11 +657,11 @@
             if (d.destMap) window.destMap = JSON.parse(d.destMap);
             if (d.poMap) window.poMap = JSON.parse(d.poMap);
             if (Array.isArray(window.productionData)) {
-              window.productionData.forEach(r => {
-                r.po = window.cleanPO(r.po);
-                window.clampStagesToQty(r);
-              });
-            }
+  window.productionData.forEach(r => {
+    if (typeof window.cleanPO === "function") r.po = window.cleanPO(r.po);
+    if (typeof window.clampStagesToQty === "function") window.clampStagesToQty(r);
+  });
+}
             if (typeof window.mergeDuplicateRows === "function") {
               const merged = window.mergeDuplicateRows();
               if (merged > 0) {
@@ -2361,15 +2361,15 @@ const detectComp = (rows) => {
       }
     };
 
-    document.addEventListener("DOMContentLoaded", () => {
-      document.querySelectorAll('[onclick*="panel-sku"], [data-tab="panel-sku"], [data-target="panel-sku"]').forEach(el => {
-        el.addEventListener("click", () => setTimeout(() => window.renderRekap(), 0));
-      });
-      if (!document.getElementById("panel-sku")?.classList.contains("hidden")) {
-        window.renderRekap();
-      }
-    });
-  })();
+   document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll('[onclick*="panel-sku"], [data-tab="panel-sku"], [data-target="panel-sku"]').forEach(el => {
+    el.addEventListener("click", () => setTimeout(() => window.renderRekap(), 0));
+  });
+  if (!document.getElementById("panel-sku")?.classList.contains("hidden")) {
+    window.renderRekap();
+  }
+});
+})();
   </script>
 </body>
 </html>
