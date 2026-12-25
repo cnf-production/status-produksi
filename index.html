@@ -2205,10 +2205,8 @@ const detectComp = (rows) => {
       let   marmer = has("marmer") || /\b(marble|marmer|granite|stone|terrazzo|batu)\b/.test(desc);
       const uph    = has("uph")    || /\b(fabric|uph|upholstery|pillow|cushion|leather|velvet|kain|busa|jok)\b/.test(desc);
 
-      if (/^CWHP\b/.test(skuSample)) marmer = false;
-
       const allSkus = rows.map(r => String(r.sku || "").toUpperCase());
-      if (allSkus.some(s => /^CWHP361-10\b/.test(s))) {
+      if (/^(CWHP|CFC)\b/.test(skuSample) || allSkus.some(s => /^(CWHP|CFC)\b/.test(s))) {
         marmer = false;
       }
 
