@@ -2203,7 +2203,7 @@ const detectComp = (rows) => {
 
   const metal  = has("metal")  || /\b(metal|iron|steel|brass|stainless|frame|feet|leg|besi|kaki)\b/.test(desc);
   let   marmer = has("marmer") || /\b(marble|marmer|granite|stone|terrazzo|batu)\b/.test(desc);
-  const uph    = has("uph")    || /\b(fabric|uph|upholstery|pillow|cushion|linen|leather|velvet|kain|busa|jok)\b/.test(desc);
+  const uph    = has("uph")    || /\b(fabric|uph|upholstery|pillow|cushion|leather|velvet|kain|busa|jok)\b/.test(desc);
 
   if (/^CWHP\b/.test(skuSample)) marmer = false;
 
