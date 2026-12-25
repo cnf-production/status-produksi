@@ -1464,7 +1464,12 @@ const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po
   existing.hasMetal = comps.hasMetal;
   existing.hasMarmer = comps.hasMarmer;
   existing.hasUph = comps.hasUph;
+  // Jika poCombined dari Excel tidak memuat HOUSTON/TORONTO, pertahankan label yang sudah ada
+if (poCombined && /HOUSTON|TORONTO/i.test(poCombined)) {
+  existing.po = poCombined;
+} else if (!/HOUSTON|TORONTO/i.test(existing.po || "")) {
   existing.po = poCombined || existing.po;
+}
   existing.releasedDate = metaRelease || existing.releasedDate || "";
   existing.stuffing = metaLoading || existing.stuffing || "";
   existing.clientCode = clientCode || existing.clientCode || "";
