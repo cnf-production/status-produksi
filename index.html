@@ -1054,15 +1054,13 @@ function getFilteredData() {
     return true;
   });
 
-  if (stuffingSortMode === "ASC" || stuffingSortMode === "DESC") {
     filtered.sort((a, b) => {
-      const da = parseStuffingDate(a.stuffing);
-      const db = parseStuffingDate(b.stuffing);
-      const ta = da ? da.getTime() : 0;
-      const tb = db ? db.getTime() : 0;
-      return stuffingSortMode === "ASC" ? ta - tb : tb - ta;
-    });
-  }
+    const da = parseStuffingDate(a.stuffing);
+    const db = parseStuffingDate(b.stuffing);
+    const ta = da ? da.getTime() : 0;
+    const tb = db ? db.getTime() : 0;
+    return stuffingSortMode === "DESC" ? tb - ta : ta - tb;
+  });
   return filtered;
 }
 
