@@ -1461,6 +1461,9 @@ const key = `${getRowUniqueKey(partPI, code, desc || finishing)}__${qty}`;
 const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing || "")}__${x.qty}` === key);
  if (existing) {
   // 1. Selalu ikuti data master terbaru dari Excel
+  existing.hasMetal = comps.hasMetal;
+  existing.hasMarmer = comps.hasMarmer;
+  existing.hasUph = comps.hasUph;
   existing.po = poCombined || existing.po;
   existing.releasedDate = metaRelease || existing.releasedDate || "";
   existing.stuffing = metaLoading || existing.stuffing || "";
