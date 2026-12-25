@@ -1443,21 +1443,36 @@ window.deleteRow = function (id) {
             const existing = window.productionData.find(x => `${getRowUniqueKey(cleanPO(x.po).split("/")[0], x.sku, x.description || x.finishing)}__${parseNum(x.qty)}` === key);
             
             if (existing) {
-              existing.po = poCombined;
-              existing.releaseDate = metaRelease || existing.releaseDate || "";
-              existing.stuffing = metaLoading || existing.stuffing || "";
-              existing.clientCode = clientCode || existing.clientCode || "";
-              existing.productName = productName || existing.productName || "";
-              existing.finishing = finishing || existing.finishing || "";
-              existing.sizeL = sizeL || existing.sizeL || "";
-              existing.sizeD = sizeD || existing.sizeD || "";
-              existing.sizeH = sizeH || existing.sizeH || "";
-              existing.cbmUnit = cbmUnit || existing.cbmUnit || 0;
-              existing.cbmTotal = cbmTotal || existing.cbmTotal || 0;
-              existing.notes = notes || existing.notes || "";
-              existing.notes2 = notes2 || existing.notes2 || "";
-              Object.assign(existing, comps);
-            } else {
+  // 1. Selalu ikuti data master terbaru dari Excel
+  existing.po = poCombined || existing.po;
+  existing.releasedDate = metaRelease || existing.releasedDate || "";
+  existing.stuffing = metaLoading || existing.stuffing || "";
+  existing.clientCode = clientCode || existing.clientCode || "";
+  existing.productName = productName || existing.productName || "";
+  existing.description = desc || existing.description || "";
+  existing.finishing = finishing || existing.finishing || "";
+  existing.sizeL = sizeL || existing.sizeL || "";
+  existing.sizeD = sizeD || existing.sizeD || "";
+  existing.sizeH = sizeH || existing.sizeH || "";
+  existing.cbmUnit = cbmUnit || existing.cbmUnit || 0;
+  existing.cbmTotal = cbmTotal || existing.cbmTotal || 0;
+
+  // 2. Update QTY jika di Excel berubah, lalu sesuaikan remaining tanpa mengubah input PIC
+  if (qty && qty !== existing.qty) {
+    existing.qty = qty;
+    const shippedVal = parseFloat(existing.shipped) || 0;
+    existing.remaining = String(Math.max(0, qty - shippedVal));
+  }
+
+  // 3. Jangan hapus centang komponen (UPH/Metal/Marmer) yang sudah diaktifkan manual
+  Object.keys(comps || {}).forEach(k => {
+    if (comps[k]) existing[k] = true;
+  });
+
+  // 4. Catatan (notes) dari Excel hanya mengisi jika catatan di web masih kosong
+  if (!existing.notes && notes) existing.notes = notes;
+  if (!existing.notes2 && notes2) existing.notes2 = notes2;
+} else {
               window.productionData.push({
                 id: "imp_" + Date.now() + "_" + r + "_" + Math.random().toString(36).slice(2, 5),
                 client, dest: "-", stuffing: metaLoading || "", releaseDate: metaRelease || "",
