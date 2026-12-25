@@ -1671,7 +1671,6 @@ window.exportToExcel = function () {
     ]);
   });
 
-  // Baris TOTAL Sheet 1
   aoa1.push([
     "TOTAL", "", `${filtered.length} Baris`, "", "",
     sum1.QTY, sum1.METAL, sum1.MARMER, sum1.MANUF,
@@ -1682,13 +1681,15 @@ window.exportToExcel = function () {
   const ws1 = XLSX.utils.aoa_to_sheet(aoa1);
   applyKopStyle(ws1, headers1.length);
 
-  const headerRow1 = 4;
+  const headerRow1 = 4; // Baris ke-5 di Excel
   const totalRow1 = aoa1.length - 1;
 
   for (let R = headerRow1; R <= totalRow1; R++) {
     for (let C = 0; C < headers1.length; C++) {
       const addr = XLSX.utils.encode_cell({ r: R, c: C });
       if (!ws1[addr]) continue;
+
+      const isNumCol = C >= 5 && C <= 15;
 
       if (R === headerRow1) {
         ws1[addr].s = {
@@ -1698,22 +1699,18 @@ window.exportToExcel = function () {
           border: thinBorder
         };
       } else if (R === totalRow1) {
-        const isNum = C >= 5 && C <= 15;
-        if (isNum) ws1[addr].z = "#,##0";
         ws1[addr].s = {
           fill: { fgColor: { rgb: "E2E8F0" } },
           font: { bold: true, color: { rgb: "0F172A" }, sz: 10 },
-          alignment: { horizontal: isNum ? "right" : (C === 0 ? "left" : "center"), vertical: "center" },
+          alignment: { horizontal: isNumCol ? "right" : (C === 0 ? "left" : "center"), vertical: "center" },
           border: totalBorder
         };
+        if (isNumCol) ws1[addr].z = "#,##0";
       } else {
         const isZebra = (R % 2 === 0);
         let bg = isZebra ? "F8FAFC" : "FFFFFF";
         let fg = "1E293B";
         let isBold = false;
-        const isNum = C >= 5 && C <= 15;
-
-        if (isNum) ws1[addr].z = "#,##0";
 
         if (C === 15) { // Highlight kolom PENDING
           const val = Number(ws1[addr].v) || 0;
@@ -1726,7 +1723,7 @@ window.exportToExcel = function () {
 
         let hAlign = "left";
         if (C === 1 || C === 2 || C === 3 || C === 16) hAlign = "center";
-        else if (isNum) hAlign = "right";
+        else if (isNumCol) hAlign = "right";
 
         ws1[addr].s = {
           fill: { fgColor: { rgb: bg } },
@@ -1734,11 +1731,123 @@ window.exportToExcel = function () {
           alignment: { horizontal: hAlign, vertical: "center" },
           border: thinBorder
         };
+        if (isNumCol) ws1[addr].z = "#,##0";
       }
     }
   }
 
-  //
+  // Lebar kolom lega agar tidak tertutup tombol filter
+  ws1["!cols"] = [
+    { wch: 16 }, { wch: 14 }, { wch: 24 }, { wch: 16 }, { wch: 52 },
+    { wch: 10 }, { wch: 11 }, { wch: 13 }, { wch: 12 }, { wch: 8 },
+    { wch: 9 },  { wch: 9 },  { wch: 9 },  { wch: 13 }, { wch: 13 },
+    { wch: 13 }, { wch: 15 }, { wch: 24 }
+  ];
+  ws1["!rows"] = [{ hpt: 26 }, { hpt: 20 }, { hpt: 18 }, { hpt: 10 }, { hpt: 26 }];
+  ws1["!autofilter"] = { ref: `A5:R${totalRow1}` };
+  ws1["!views"] = [{ state: "frozen", ySplit: 5 }];
+
+  // =========================================================
+  // SHEET 2: REKAP KLIEN (RINGKASAN MANAJEMEN)
+  // =========================================================
+  const headers2 = [
+    "KLIEN", "JUMLAH ITEM (BARIS)", "TOTAL QTY",
+    "TOTAL PACKING", "TOTAL LOADED", "TOTAL PENDING", "% SELESAI"
+  ];
+
+  const aoa2 = [
+    ["CNF PRODUCTION"],
+    ["RINGKASAN STATUS PRODUKSI PER KLIEN"],
+    [`Dicetak: ${nowStr}  |  Filter Klien: ${activeClientLabel}`],
+    [],
+    headers2
+  ];
+
+  const sortedClients = Object.keys(rekapMap).sort((a, b) => rekapMap[b].pending - rekapMap[a].pending);
+  sortedClients.forEach(c => {
+    const d = rekapMap[c];
+    const pct = d.qty > 0 ? Math.round(((d.qty - d.pending) / d.qty) * 100) : 0;
+    aoa2.push([c, d.rows, d.qty, d.packing, d.loaded, d.pending, `${pct}%`]);
+  });
+
+  const totalPct = sum1.QTY > 0 ? Math.round(((sum1.QTY - sum1.PENDING) / sum1.QTY) * 100) : 0;
+  aoa2.push([
+    "TOTAL KESELURUHAN", filtered.length, sum1.QTY,
+    sum1.PACKING, sum1.LOADED, sum1.PENDING, `${totalPct}%`
+  ]);
+
+  const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+  applyKopStyle(ws2, headers2.length);
+
+  const headerRow2 = 4;
+  const totalRow2 = aoa2.length - 1;
+
+  for (let R = headerRow2; R <= totalRow2; R++) {
+    for (let C = 0; C < headers2.length; C++) {
+      const addr = XLSX.utils.encode_cell({ r: R, c: C });
+      if (!ws2[addr]) continue;
+
+      const isNumCol = C >= 1 && C <= 5;
+
+      if (R === headerRow2) {
+        ws2[addr].s = {
+          fill: { fgColor: { rgb: "0F172A" } },
+          font: { bold: true, color: { rgb: "FFFFFF" }, sz: 10 },
+          alignment: { horizontal: "center", vertical: "center" },
+          border: thinBorder
+        };
+      } else if (R === totalRow2) {
+        ws2[addr].s = {
+          fill: { fgColor: { rgb: "E2E8F0" } },
+          font: { bold: true, color: { rgb: "0F172A" }, sz: 10 },
+          alignment: { horizontal: C === 0 ? "left" : (C === 6 ? "center" : "right"), vertical: "center" },
+          border: totalBorder
+        };
+        if (isNumCol) ws2[addr].z = "#,##0";
+      } else {
+        const isZebra = (R % 2 === 0);
+        let bg = isZebra ? "F8FAFC" : "FFFFFF";
+        let fg = "1E293B";
+        let isBold = false;
+
+        if (C === 5) { // Highlight TOTAL PENDING
+          const val = Number(ws2[addr].v) || 0;
+          if (val > 0) {
+            bg = "FEE2E2"; fg = "991B1B"; isBold = true;
+          } else {
+            bg = "DCFCE7"; fg = "166534"; isBold = true;
+          }
+        } else if (C === 6) {
+          isBold = true;
+        }
+
+        ws2[addr].s = {
+          fill: { fgColor: { rgb: bg } },
+          font: { bold: isBold, color: { rgb: fg }, sz: 10 },
+          alignment: { horizontal: C === 0 ? "left" : (C === 6 ? "center" : "right"), vertical: "center" },
+          border: thinBorder
+        };
+        if (isNumCol) ws2[addr].z = "#,##0";
+      }
+    }
+  }
+
+  ws2["!cols"] = [
+    { wch: 24 }, { wch: 23 }, { wch: 16 },
+    { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 15 }
+  ];
+  ws2["!rows"] = [{ hpt: 26 }, { hpt: 20 }, { hpt: 18 }, { hpt: 10 }, { hpt: 26 }];
+  ws2["!autofilter"] = { ref: `A5:G${totalRow2}` };
+  ws2["!views"] = [{ state: "frozen", ySplit: 5 }];
+
+  // =========================================================
+  // SIMPAN FILE EXCEL (2 SHEET)
+  // =========================================================
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws1, "STATUS PRODUKSI");
+  XLSX.utils.book_append_sheet(wb, ws2, "REKAP KLIEN");
+  XLSX.writeFile(wb, "CNF_Status_Produksi.xlsx");
+};
 
     window.toggleDatePopover = function () { document.getElementById("datePopover")?.classList.toggle("hidden"); renderCalendar(); };
     window.changeCalMonth = function (d) { calViewMonth += d; if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; } if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; } renderCalendar(); };
