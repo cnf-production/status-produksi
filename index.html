@@ -1093,6 +1093,20 @@ window.deleteRow = function (id) {
   saveData("Baris dihapus");
   if (typeof window.renderAll === "function") window.renderAll();
 };
+    window.resetRow = function (id) {
+  const row = window.productionData.find(r => r.id === id);
+  if (!row) return;
+  const yakin = confirm(`Reset semua angka progres ke 0?\nPI/PO: ${row.po}\nSKU: ${row.sku}`);
+  if (!yakin) return;
+
+  const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"];
+  stageFields.forEach(f => { row[f] = "0"; });
+  if (typeof autoCalculateRemaining === "function") {
+    row.remaining = autoCalculateRemaining(row);
+  }
+  saveData("Angka direset");
+  if (typeof window.renderAll === "function") window.renderAll();
+};
     window.revertUnsavedCell = function (id, field, inputEl) {
       // Beri jeda sebentar (200ms) agar klik pada tombol ✓ sempat dieksekusi lebih dulu
       setTimeout(() => {
@@ -1678,7 +1692,7 @@ window.deleteRow = function (id) {
             </select>
             ${canDoRework() ? `<button onclick="openReworkModal('${row.id}')" class="px-1.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">↩</button>` : ""}
           </td>
-          <td class="px-2 py-1.5"><input type="text" value="${escapeAttr(row.notes || "")}" ${canEditField("notes") ? "" : "disabled"} onchange="updateField('${row.id}','notes',this.value)" class="w-full px-2 py-1 rounded-lg border text-xs" />${reworkHtml}${canEditField("notes") ? `<button onclick="window.deleteRow('${row.id}')" title="Hapus baris" class="mt-1 px-2 py-0.5 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 text-[10px] font-bold">🗑️ Hapus</button>` : ""}</td>
+          <td class="px-2 py-1.5"><input type="text" value="${escapeAttr(row.notes || "")}" ${canEditField("notes") ? "" : "disabled"} onchange="updateField('${row.id}','notes',this.value)" class="w-full px-2 py-1 rounded-lg border text-xs" />${reworkHtml}${canEditField("notes") ? `<div class="mt-1 flex gap-1"><button onclick="window.resetRow('${row.id}')" title="Reset semua angka ke 0" class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 text-[10px] font-bold">↺ Reset</button><button onclick="window.deleteRow('${row.id}')" title="Hapus baris" class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 text-[10px] font-bold">🗑️ Hapus</button></div>` : ""}</td>
         </tr>`;
       });
       tbody.innerHTML = html || `<tr><td colspan="17" class="text-center py-8 text-slate-400">Tidak ada data.</td></tr>`;
