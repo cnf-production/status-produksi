@@ -2217,11 +2217,10 @@ const detectComp = (rows) => {
     };
     const compKeys = ["METAL", "MARMER", "UPH"];
     const cardMeta = [
-      { key: "ALL",    label: "Semua SKU",  cls: "border-slate-900 bg-slate-900 text-white" },
-      { key: "METAL",  label: "Metal",      cls: "border-slate-700 bg-slate-100 text-slate-800" },
-      { key: "MARMER", label: "Marmer",     cls: "border-amber-500 bg-amber-50 text-amber-800" },
-      { key: "UPH",    label: "Upholstery", cls: "border-purple-500 bg-purple-50 text-purple-800" }
-    ];
+  { key: "ALL",       label: "Semua SKU",  cls: "border-slate-900 bg-slate-900 text-white" },
+  { key: "FURNITURE", label: "Furniture",  cls: "border-slate-700 bg-slate-100 text-slate-800" },
+  { key: "UPH",       label: "UPH",        cls: "border-purple-500 bg-purple-50 text-purple-800" }
+];
 
     window.setRekapCompFilter = (v) => { window.rekapCompFilter = v; window.renderRekap(); };
     window.setRekapStatusFilter = (v) => { window.rekapStatusFilter = v; window.renderRekap(); };
@@ -2256,26 +2255,37 @@ const detectComp = (rows) => {
         return { ...it, comps, pct, desc };
       });
 
-      const stats = { ALL: { sku: allItems.length, qty: allItems.reduce((a, b) => a + b.qty, 0) } };
-      compKeys.forEach(k => {
-        const m = allItems.filter(it => it.comps[k]);
-        stats[k] = { sku: m.length, qty: m.reduce((a, b) => a + b.qty, 0) };
+      const isUphItem = (comps) => Boolean(comps?.UPH);
+    const isFurnitureItem = (comps) => !Boolean(comps?.UPH);
+
+    const stats = { ALL: { sku: allItems.length, qty: allItems.reduce((a, b) => a + b.qty, 0) } };
+    compKeys.forEach(k => {
+      const m = allItems.filter(it => it.comps[k]);
+      stats[k] = { sku: m.length, qty: m.reduce((a, b) => a + b.qty, 0) };
+    });
+    const furItems = allItems.filter(it => isFurnitureItem(it.comps));
+    const uphItems = allItems.filter(it => isUphItem(it.comps));
+    stats.FURNITURE = { sku: furItems.length, qty: furItems.reduce((a, b) => a + b.qty, 0) };
+    stats.UPH = { sku: uphItems.length, qty: uphItems.reduce((a, b) => a + b.qty, 0) };
+
+    const items = allItems
+      .filter(it => {
+        const f = window.rekapCompFilter;
+        if (f && f !== "ALL") {
+          if (f === "UPH" && !isUphItem(it.comps)) return false;
+          else if (f === "FURNITURE" && !isFurnitureItem(it.comps)) return false;
+          else if (f !== "UPH" && f !== "FURNITURE" && !it.comps[f]) return false;
+        }
+        if (window.rekapStatusFilter === "PENDING" && it.pending <= 0) return false;
+        if (window.rekapStatusFilter === "DONE" && it.pending > 0) return false;
+        if (window.rekapSearchText && !`${it.sku.toLowerCase()} ${it.desc}`.includes(window.rekapSearchText)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (window.rekapSortBy === "PENDING") return b.pending - a.pending || b.qty - a.qty;
+        if (window.rekapSortBy === "LOADED") return b.loaded - a.loaded || b.qty - a.qty;
+        return b.qty - a.qty || b.pending - a.pending;
       });
-
-      const items = allItems
-        .filter(it => {
-          if (window.rekapCompFilter !== "ALL" && !it.comps[window.rekapCompFilter]) return false;
-          if (window.rekapStatusFilter === "PENDING" && it.pending <= 0) return false;
-          if (window.rekapStatusFilter === "DONE" && it.pending > 0) return false;
-          if (window.rekapSearchText && !`${it.sku.toLowerCase()} ${it.desc}`.includes(window.rekapSearchText)) return false;
-          return true;
-        })
-        .sort((a, b) => {
-          if (window.rekapSortBy === "PENDING") return b.pending - a.pending || b.qty - a.qty;
-          if (window.rekapSortBy === "LOADED")  return b.loaded - a.loaded || b.qty - a.qty;
-          return b.qty - a.qty || b.pending - a.pending;
-        });
-
       const periodLabel =
         window.rekapPeriod === "MONTH" ? "Bulan Ini" :
         window.rekapPeriod === "YEAR"  ? "Tahun Ini" : "Semua Data";
@@ -2283,7 +2293,7 @@ const detectComp = (rows) => {
       const totalQtyPeriod = Math.max(1, allItems.reduce((a, b) => a + b.qty, 0));
 
       toolbar.innerHTML = `
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mb-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
           ${cardMeta.map(m => {
             const active = window.rekapCompFilter === m.key;
             const st = stats[m.key];
