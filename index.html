@@ -648,6 +648,16 @@
         if (gKey !== lastGroup) { lastGroup = gKey; html += `<tr class="bg-slate-100"><td colspan="17" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase">${gKey}</td></tr>`; }
         const maxQty = parseNum(row.qty), rem = autoCalculateRemaining(row);
         const lastLog = row.auditLog?.[0];
+        const finText = String(row.finishing || row.spec || row.finish || row.description || "").trim();
+const finShort = finText.length > 34 ? finText.slice(0, 34) + "…" : finText;
+const finHtml = finShort
+  ? `<div class="text-[10px] font-medium text-slate-500 truncate max-w-[165px]" title="${escapeAttr(finText)}">${escapeHtml(finShort)}</div>`
+  : "";
+const badges = [
+  row.hasMetal ? `<span class="px-1 rounded bg-slate-200 text-slate-800 text-[9px] font-bold">MTL</span>` : "",
+  row.hasMarmer ? `<span class="px-1 rounded bg-teal-100 text-teal-800 text-[9px] font-bold">MRB</span>` : "",
+  row.hasUph ? `<span class="px-1 rounded bg-purple-100 text-purple-800 text-[9px] font-bold">UPH</span>` : ""
+].filter(Boolean).join(" ");
         const auditHtml = lastLog ? `<div class="text-[9px] text-slate-400 mt-0.5">🕒 ${escapeHtml(lastLog.pic)}: ${escapeHtml(lastLog.field)} ${lastLog.from}→${lastLog.to} (${lastLog.time})</div>` : "";
         html += `<tr class="group hover:bg-slate-50">
           <td class="px-3 py-2 font-bold whitespace-nowrap">${escapeHtml(row.client)}</td>
@@ -663,8 +673,13 @@
           <td class="px-1.5 py-1.5 text-center bg-blue-50/60"><div class="inline-flex items-center gap-1"><input type="text" data-field="shipped" value="${row.shipped??"0"}" ${canEditField("shipped")?"":"disabled"} oninput="enforceMaxQty(this,${maxQty})" onkeydown="if(event.key==='Enter'){event.preventDefault();saveCellNow('${row.id}','shipped',this);}" onblur="revertUnsavedCell('${row.id}','shipped',this)" class="w-12 text-center py-1 rounded-lg border text-xs font-bold ${canEditField("shipped")?"border-blue-300 bg-white":"border-transparent bg-transparent text-blue-700"}" />${canEditField("shipped")?`<button type="button" onclick="saveCellNow('${row.id}','shipped',this)" class="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold">✓</button>`:""}</div></td>
           <td class="px-2 py-2 text-center font-extrabold ${parseNum(rem)<=0?"bg-emerald-100 text-emerald-800":"bg-amber-50 text-amber-800"}">${rem}</td>
           <td class="px-1.5 py-1.5 text-center bg-purple-50/40 whitespace-nowrap"><select ${canEditField("qcStatus")?"":"disabled"} onchange="updateField('${row.id}','qcStatus',this.value)" class="px-1.5 py-1 rounded-lg border text-[10px] font-bold"><option value="" ${!row.qcStatus?"selected":""}>-</option><option value="WAIT QC" ${row.qcStatus==="WAIT QC"?"selected":""}>WAIT QC</option><option value="APPROVED" ${row.qcStatus==="APPROVED"?"selected":""}>APPROVED</option><option value="REJECT" ${row.qcStatus==="REJECT"?"selected":""}>REJECT</option></select>${canDoRework()?`<button onclick="openReworkModal('${row.id}')" class="px-1.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">↩</button>`:""}</td>
-          <td class="px-2 py-1.5"><input type="text" value="${escapeAttr(row.notes||"")}" ${canEditField("notes")?"":"disabled"} onchange="updateField('${row.id}','notes',this.value)" class="w-full px-2 py-1 rounded-lg border text-xs" />${canEditField("notes")?`<div class="mt-1 flex gap-1"><button onclick="window.resetRow('${row.id}')" class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">↺ Reset</button><button onclick="window.deleteRow('${row.id}')" class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-bold">🗑️ Hapus</button></div>`:""}</td>
-        </tr>`;
+          <td class="px-3 py-2 font-bold whitespace-nowrap md:sticky md:left-[420px] md:z-10 md:bg-white md:min-w-[170px] md:max-w-[170px]">
+            <button onclick="openHistoryModal('${row.id}')" class="hover:text-blue-700 hover:underline block text-left">${escapeHtml(cleanDisplaySku(row.sku))}</button>
+            ${finHtml}
+            <div class="mt-0.5 flex flex-wrap gap-1">${badges}</div>
+            ${auditHtml}
+          </td>
+          <td class="px-2 py-2 text-center font-extrabold bg-slate-50 md:sticky md:left-[590px] md:z-10 md:min-w-[64px] md:border-r">${row.qty}</td>
       });
       tbody.innerHTML = html || `<tr><td colspan="17" class="text-center py-8 text-slate-400">Tidak ada data.</td></tr>`;
       document.getElementById("resetBtn")?.classList.toggle("hidden", !isAdminUser());
