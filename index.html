@@ -1247,22 +1247,135 @@
       };
 
       window.exportMonthlyRekapExcel = async function () {
-        if (typeof ExcelJS === "undefined") return alert("ExcelJS belum siap.");
-        const pivots = window._lastMonthlyPivots || [];
-        if (!pivots.length) return alert("Belum ada data rekap bulanan.");
-        const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("REKAP BULANAN");
-        ws.getCell(1,1).value = "TYPE"; ws.mergeCells(1,1,2,1);
-        let col = 2;
-        pivots.forEach(p => { ws.mergeCells(1,col,1,col+2); ws.getCell(1,col).value = p.label; ws.getCell(2,col).value="QTY"; ws.getCell(2,col+1).value="CBM"; ws.getCell(2,col+2).value="VALUE"; col+=3; });
-        [["FURNITURE",p=>p.FURNITURE],["UPHOLSTERY",p=>p.UPHOLSTERY],["TOTAL",p=>({qty:p.FURNITURE.qty+p.UPHOLSTERY.qty,cbm:p.FURNITURE.cbm+p.UPHOLSTERY.cbm,value:p.FURNITURE.value+p.UPHOLSTERY.value})]].forEach(([lbl,fn],idx)=>{
-          const r = idx+3; ws.getCell(r,1).value = lbl; let c = 2;
-          pivots.forEach(p => { const m=fn(p); ws.getCell(r,c).value=m.qty; ws.getCell(r,c+1).value=+m.cbm.toFixed(2); ws.getCell(r,c+2).value=+m.value.toFixed(2); ws.getCell(r,c).numFmt="#,##0"; ws.getCell(r,c+1).numFmt="#,##0.00"; ws.getCell(r,c+2).numFmt="$ #,##0.00"; c+=3; });
-        });
-        const buf = await wb.xlsx.writeBuffer();
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([buf], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-        a.download = "CNF_Rekap_Bulanan.xlsx"; a.click();
-      };
+  if (typeof ExcelJS === "undefined") return alert("ExcelJS belum siap.");
+  const pivots = window._lastMonthlyPivots || [];
+  if (!pivots.length) return alert("Belum ada data rekap bulanan.");
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "CNF Production";
+  const ws = wb.addWorksheet("REKAP BULANAN", {
+    views: [{ state: "frozen", xSplit: 1, ySplit: 5 }]
+  });
+
+  const totalCols = 1 + pivots.length * 3;
+  const colLetter = (n) => {
+    let s = "";
+    while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  };
+
+  // Kop laporan
+  ws.mergeCells(1, 1, 1, totalCols);
+  ws.getCell(1, 1).value = "CNF PRODUCTION — REKAP BULANAN (QTY, CBM, VALUE)";
+  ws.getCell(1, 1).font = { bold: true, size: 13, color: { argb: "FF0F172A" } };
+  ws.getCell(1, 1).alignment = { vertical: "middle" };
+  ws.getRow(1).height = 24;
+
+  ws.mergeCells(2, 1, 2, totalCols);
+  ws.getCell(2, 1).value = `Dicetak: ${new Date().toLocaleString("id-ID")}  |  Pengelompokan FURNITURE & UPHOLSTERY berdasarkan stuffing`;
+  ws.getCell(2, 1).font = { italic: true, size: 9, color: { argb: "FF475569" } };
+  ws.getRow(2).height = 18;
+  ws.getRow(3).height = 8;
+
+  // Header bulan (baris 4) & metrik (baris 5)
+  ws.mergeCells(4, 1, 5, 1);
+  ws.getCell(4, 1).value = "TYPE";
+
+  let col = 2;
+  pivots.forEach((p) => {
+    ws.mergeCells(4, col, 4, col + 2);
+    ws.getCell(4, col).value = p.label;
+
+    const cQty = ws.getCell(5, col);
+    const cCbm = ws.getCell(5, col + 1);
+    const cVal = ws.getCell(5, col + 2);
+    cQty.value = "QTY"; cCbm.value = "CBM"; cVal.value = "VALUE";
+
+    cQty.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD1FAE5" } };
+    cCbm.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDBEAFE" } };
+    cVal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFEF3C7" } };
+    [cQty, cCbm, cVal].forEach(c => { c.font = { bold: true, size: 10, color: { argb: "FF0F172A" } }; });
+    col += 3;
+  });
+
+  // Data FURNITURE (6) & UPHOLSTERY (7)
+  [
+    { r: 6, label: "FURNITURE", pick: p => p.FURNITURE, bg: "FFFFFFFF" },
+    { r: 7, label: "UPHOLSTERY", pick: p => p.UPHOLSTERY, bg: "FFF8FAFC" }
+  ].forEach(({ r, label, pick, bg }) => {
+    ws.getCell(r, 1).value = label;
+    let c = 2;
+    pivots.forEach((p) => {
+      const m = pick(p);
+      ws.getCell(r, c).value = m.qty;
+      ws.getCell(r, c + 1).value = Number(m.cbm.toFixed(2));
+      ws.getCell(r, c + 2).value = Number(m.value.toFixed(2));
+      ws.getCell(r, c).numFmt = "#,##0";
+      ws.getCell(r, c + 1).numFmt = "#,##0.00";
+      ws.getCell(r, c + 2).numFmt = "$ #,##0.00";
+      for (let k = 0; k < 3; k++) {
+        ws.getCell(r, c + k).fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
+      }
+      c += 3;
+    });
+  });
+
+  // Baris TOTAL (8) pakai rumus SUM
+  ws.getCell(8, 1).value = "TOTAL";
+  for (let c = 2; c <= totalCols; c++) {
+    const L = colLetter(c);
+    const cell = ws.getCell(8, c);
+    cell.value = { formula: `SUM(${L}6:${L}7)` };
+    const m = (c - 2) % 3;
+    cell.numFmt = m === 0 ? "#,##0" : (m === 1 ? "#,##0.00" : "$ #,##0.00");
+  }
+
+  const thin = { style: "thin", color: { argb: "FFCBD5E1" } };
+  const borderThin = { top: thin, bottom: thin, left: thin, right: thin };
+  const borderTotal = { top: { style: "medium", color: { argb: "FF0F172A" } }, bottom: { style: "double", color: { argb: "FF0F172A" } }, left: thin, right: thin };
+
+  for (let r = 4; r <= 8; r++) {
+    ws.getRow(r).height = r <= 5 ? 22 : 20;
+    for (let c = 1; c <= totalCols; c++) {
+      const cell = ws.getCell(r, c);
+      cell.border = r === 8 ? borderTotal : borderThin;
+      if (r === 4) {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+        cell.font = { bold: true, size: 10, color: { argb: "FF0F172A" } };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+      } else if (r === 5 && c === 1) {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+        cell.font = { bold: true, size: 10, color: { argb: "FF0F172A" } };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+      } else if (r === 5) {
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+      } else if (r === 8) {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+        cell.font = { bold: true, size: 10, color: { argb: "FF0F172A" } };
+        cell.alignment = { horizontal: c === 1 ? "left" : "right", vertical: "middle" };
+      } else {
+        cell.font = { bold: c === 1, size: 10, color: { argb: "FF1E293B" } };
+        cell.alignment = { horizontal: c === 1 ? "left" : "right", vertical: "middle" };
+      }
+    }
+  }
+
+  ws.getColumn(1).width = 18;
+  for (let c = 2; c <= totalCols; c++) {
+    ws.getColumn(c).width = (c - 2) % 3 === 2 ? 15 : 12;
+  }
+
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "CNF_Rekap_Bulanan.xlsx";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
 
       window.renderRekap = function () {
         const tbody = document.getElementById("skuTableBody");
