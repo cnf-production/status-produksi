@@ -2709,13 +2709,12 @@ window.renderMonthlyRekap();
     });
   };
 
-const prevMonthlyRekap = window.renderMonthlyRekap;
+  const prevMonthlyRekap = window.renderMonthlyRekap;
   window.renderMonthlyRekap = function (...args) {
     if (typeof prevMonthlyRekap === "function") prevMonthlyRekap.apply(this, args);
     applyPastelMonthlyTheme();
   };
   applyPastelMonthlyTheme();
-  }});
 })();
 </script>
 </body>
