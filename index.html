@@ -2709,13 +2709,20 @@ const detectComp = (rows) => {
     });
   };
 
-  const prev = window.renderMonthlyRekap;
+ const prev = window.renderMonthlyRekap;
   window.renderMonthlyRekap = function (...args) {
     if (typeof prev === "function") prev.apply(this, args);
     applyPastelMonthlyTheme();
   };
   applyPastelMonthlyTheme();
 })();
+```[cite: 14]
+
+### Cek Singkat Setelah Disimpan
+* **Baris 2710** menutup `applyPastelMonthlyTheme`[cite: 14].
+* **Baris 2716** menutup `window.renderMonthlyRekap`[cite: 14].
+* **Baris 2718** cukup `})();` (bukan `}})();`)[cite: 14].
+* **Commit / Save** → **`Ctrl + Shift + R`**, lalu pastikan **X merah** di Console hilang dan data KPI/tabel langsung muncul[cite: 13, 14].
   </script>
 </body>
 </html>
