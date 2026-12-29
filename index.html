@@ -55,6 +55,23 @@
 #panel-sku table thead th:nth-child(4) { background-color: #1e3a8a; } /* loaded biru */
 #panel-sku table thead th:nth-child(5) { background-color: #78350f; } /* pending amber */
 #panel-sku table thead th:nth-child(6) { background-color: #020617; } /* progress */
+    
+    /* === TEMA PASTEL GLOBAL === */
+body { background-color: #f8fafc !important; color: #1e293b !important; }
+header.bg-slate-950 { background-color: #eef2ff !important; color: #0f172a !important; border-bottom: 1px solid #cbd5e1 !important; }
+header .text-slate-400 { color: #475569 !important; }
+header button.bg-slate-800, header #picBadgeBtn { background-color: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+header button.bg-white { background-color: #d1fae5 !important; color: #065f46 !important; border: 1px solid #a7f3d0 !important; }
+header button.bg-rose-600 { background-color: #ffe4e6 !important; color: #9f1239 !important; border: 1px solid #fecdd3 !important; }
+thead.bg-slate-950, thead.bg-slate-950 th { background-color: #e2e8f0 !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+.bg-emerald-900 { background-color: #d1fae5 !important; color: #065f46 !important; }
+.bg-blue-900    { background-color: #dbeafe !important; color: #1e3a8a !important; }
+.bg-amber-900   { background-color: #fef3c7 !important; color: #92400e !important; }
+.bg-purple-900  { background-color: #ede9fe !important; color: #5b21b6 !important; }
+#panel-sku table thead th:nth-child(1), #panel-sku table thead th:nth-child(2), #panel-sku table thead th:nth-child(6) { background-color: #e2e8f0 !important; color: #0f172a !important; }
+#panel-sku table thead th:nth-child(3) { background-color: #d1fae5 !important; color: #065f46 !important; }
+#panel-sku table thead th:nth-child(4) { background-color: #dbeafe !important; color: #1e3a8a !important; }
+#panel-sku table thead th:nth-child(5) { background-color: #fef3c7 !important; color: #92400e !important; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
@@ -2651,6 +2668,53 @@ const detectComp = (rows) => {
     if (typeof prevRenderRekap === "function") prevRenderRekap.apply(this, args);
     window.renderMonthlyRekap();
   };
+})();
+      (() => {
+  const applyPastelMonthlyTheme = () => {
+    const table = document.querySelector("#monthlyRekapTable table");
+    if (!table) return;
+    const headRow = table.querySelector("thead tr:first-child");
+    const subRow = table.querySelector("thead tr:nth-child(2)");
+    if (!headRow || !subRow) return;
+
+    const corner = headRow.querySelector("th");
+    if (corner) corner.className = "border border-slate-200 bg-slate-200 text-slate-900 px-3 py-2 sticky left-0 z-20 font-extrabold uppercase text-[10px] tracking-wider";
+
+    const monthThs = Array.from(headRow.querySelectorAll("th")).slice(1);
+    const subThs = Array.from(subRow.querySelectorAll("th"));
+    monthThs.forEach((th, idx) => {
+      th.className = "border border-slate-200 bg-slate-200 text-slate-900 px-2 py-2 text-center font-extrabold uppercase text-[10px] tracking-wider";
+      const sQty = subThs[idx * 3], sCbm = subThs[idx * 3 + 1], sVal = subThs[idx * 3 + 2];
+      if (sQty) sQty.className = "border border-emerald-200 bg-emerald-100 text-emerald-900 px-2 py-1.5 text-center text-[10px] font-bold uppercase";
+      if (sCbm) sCbm.className = "border border-blue-200 bg-blue-100 text-blue-900 px-2 py-1.5 text-center text-[10px] font-bold uppercase";
+      if (sVal) sVal.className = "border border-amber-200 bg-amber-100 text-amber-900 px-2 py-1.5 text-center text-[10px] font-bold uppercase";
+    });
+
+    const bodyRows = Array.from(table.querySelectorAll("tbody tr"));
+    bodyRows.forEach((tr, rIdx) => {
+      const isTotal = rIdx === bodyRows.length - 1;
+      Array.from(tr.querySelectorAll("td")).forEach((td, cIdx) => {
+        if (cIdx === 0) {
+          td.className = isTotal
+            ? "border border-slate-300 px-3 py-2 sticky left-0 z-10 whitespace-nowrap font-extrabold bg-slate-200 text-slate-900 text-[11px]"
+            : "border border-slate-200 px-3 py-2 sticky left-0 z-10 whitespace-nowrap font-bold bg-slate-50 text-slate-800 text-[11px]";
+          return;
+        }
+        const m = (cIdx - 1) % 3;
+        const tint = m === 0 ? "bg-emerald-50/60" : m === 1 ? "bg-blue-50/60" : "bg-amber-50/60";
+        td.className = isTotal
+          ? "border border-slate-300 px-2 py-1.5 text-right whitespace-nowrap tabular-nums font-extrabold bg-slate-100 text-slate-900"
+          : `border border-slate-200 px-2 py-1.5 text-right whitespace-nowrap tabular-nums text-slate-800 ${tint}`;
+      });
+    });
+  };
+
+  const prev = window.renderMonthlyRekap;
+  window.renderMonthlyRekap = function (...args) {
+    if (typeof prev === "function") prev.apply(this, args);
+    applyPastelMonthlyTheme();
+  };
+  applyPastelMonthlyTheme();
 })();
   </script>
 </body>
