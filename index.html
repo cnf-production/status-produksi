@@ -2708,12 +2708,13 @@ const detectComp = (rows) => {
     });
   };
 
-  const prev = window.renderMonthlyRekap;
+const prev = window.renderMonthlyRekap;
   window.renderMonthlyRekap = function (...args) {
     if (typeof prev === "function") prev.apply(this, args);
     applyPastelMonthlyTheme();
   };
   applyPastelMonthlyTheme();
+  })();
   </script>
 </body>
 </html>
