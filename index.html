@@ -1244,7 +1244,14 @@ window.deleteRow = function (id) {
           const info = ahead.map(x => `${x.k}: ${x.v}`).join(", ");
           window._pendingRevisiToast = `Revisi ${STAGE_LABELS[field] || field.toUpperCase()} turun (${prevNum}→${newNum}). Cek tahap di depan: ${info}`;
         }
+     }
+      if (window._pendingRevisiToast) {
+        showToast(window._pendingRevisiToast);
+        window._pendingRevisiToast = "";
       }
+      row.remaining = autoCalculateRemaining(row);
+      saveData("Tersimpan");
+    };
 
     window.deleteSingleRow = function (rowId) {
       if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat reset angka baris."); return; }
