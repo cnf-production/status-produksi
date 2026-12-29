@@ -266,6 +266,19 @@
       
      <!-- PANEL 2: REKAP PER BARANG (SKU) -->
 <div id="panel-sku" class="p-4 hidden">
+  <div id="monthlyRekapWrap" class="mb-4 rounded-2xl border border-slate-200 bg-white p-3 space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h3 class="text-sm font-bold text-slate-900">Rekap Bulanan (QTY, CBM, VALUE)</h3>
+      <p class="text-[11px] text-slate-500">Pengelompokan FURNITURE (non-UPH) &amp; UPHOLSTERY berdasarkan tanggal stuffing.</p>
+    </div>
+    <button type="button" onclick="exportMonthlyRekapExcel()"
+            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+      Ekspor Rekap Bulanan (.xlsx)
+    </button>
+  </div>
+  <div id="monthlyRekapTable" class="table-scroll overflow-x-auto rounded-xl border border-slate-200"></div>
+</div>
   <div id="rekapToolbar"></div>
 
   <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -1221,6 +1234,15 @@ window.deleteRow = function (id) {
   if (typeof window.addAuditLog === "function") {
     window.addAuditLog(row, field, prevNum, row[field]);
   }
+      if (newNum < prevNum) {
+        const ahead = ["s2f", "acc", "uph", "packing"]
+          .map(k => ({ k: STAGE_LABELS[k] || k.toUpperCase(), v: parseNum(row[k]) }))
+          .filter(x => x.v > newNum);
+        if (ahead.length) {
+          const info = ahead.map(x => `${x.k}: ${x.v}`).join(", ");
+          showToast(`Revisi ${STAGE_LABELS[field] || field.toUpperCase()} turun (${prevNum}→${newNum}). Cek tahap di depan: ${info}`);
+        }
+      }
   saveData(`${STAGE_LABELS[field] || field.toUpperCase()} disimpan: ${newNum} pcs`);
     };
 
@@ -2382,6 +2404,253 @@ const detectComp = (rows) => {
     window.renderRekap();
   }
 });
+})();
+    (() => {
+  const MONTH_NAMES = [
+    "JANUARI", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
+    "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
+  ];
+
+  const toNum = (v) => {
+    if (typeof parseNum === "function") return parseNum(v);
+    const n = parseFloat(String(v ?? 0).replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const parseStuffing = (raw) => {
+    if (!raw || raw === "-") return null;
+    const s = String(raw).trim();
+    const map = {
+      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, mei: 4, jun: 5,
+      jul: 6, aug: 7, agu: 7, sep: 8, oct: 9, okt: 9, nov: 10, dec: 11, des: 11
+    };
+    const m = s.match(/^(\d{1,2})[-/\s]([a-zA-Z]{3,})[-/\s](\d{2,4})$/);
+    if (m) {
+      const mo = map[m[2].slice(0, 3).toLowerCase()];
+      let yr = Number(m[3]);
+      if (yr < 100) yr += 2000;
+      if (mo !== undefined) return new Date(yr, mo, Number(m[1]));
+    }
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  };
+
+  const getRowCbm = (r) => {
+    const direct = toNum(r.cbmTotal ?? r.cbm ?? r.totalCbm);
+    if (direct > 0) return direct;
+    return toNum(r.cbmUnit) * toNum(r.qty);
+  };
+
+  const getRowValue = (r) => toNum(r.value ?? r.amount ?? r.totalUsd ?? r.usd ?? r.price);
+
+  const isUphRow = (r) => {
+    if (r.hasUph === true) return true;
+    const txt = [r.description, r.desc, r.material, r.productName]
+      .filter(Boolean).join(" ").toLowerCase();
+    return /\b(fabric|uph|upholstery|pillow|cushion|leather|velvet|kain|busa|jok)\b/.test(txt);
+  };
+
+  const fmtQty = (n) => Math.round(n).toLocaleString("id-ID");
+  const fmtCbm = (n) => Number(n || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtUsd = (n) => "$ " + Number(n || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function buildMonthlyPivot(rows) {
+    const monthsMap = new Map();
+
+    rows.forEach((r) => {
+      const dt = parseStuffing(r.stuffing || r.startLoadingDate || r.date);
+      const key = dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}` : "NO_DATE";
+      const label = dt ? `${MONTH_NAMES[dt.getMonth()]} ${dt.getFullYear()}` : "TANPA TANGGAL";
+
+      if (!monthsMap.has(key)) {
+        monthsMap.set(key, {
+          key,
+          label,
+          sortKey: dt ? dt.getFullYear() * 100 + dt.getMonth() : 999999,
+          FURNITURE: { qty: 0, cbm: 0, value: 0 },
+          UPHOLSTERY: { qty: 0, cbm: 0, value: 0 }
+        });
+      }
+
+      const bucket = monthsMap.get(key);
+      const typeKey = isUphRow(r) ? "UPHOLSTERY" : "FURNITURE";
+      bucket[typeKey].qty += toNum(r.qty);
+      bucket[typeKey].cbm += getRowCbm(r);
+      bucket[typeKey].value += getRowValue(r);
+    });
+
+    return Array.from(monthsMap.values()).sort((a, b) => a.sortKey - b.sortKey);
+  }
+
+  window.renderMonthlyRekap = function () {
+    const el = document.getElementById("monthlyRekapTable");
+    if (!el) return;
+
+    const rows = typeof getFilteredData === "function"
+      ? getFilteredData()
+      : (Array.isArray(window.productionData) ? window.productionData : []);
+
+    const pivots = buildMonthlyPivot(rows);
+    window._lastMonthlyPivots = pivots;
+
+    if (!pivots.length) {
+      el.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada data untuk rekap bulanan.</div>`;
+      return;
+    }
+
+    const headMonths = pivots.map(p =>
+      `<th colspan="3" class="border border-slate-300 bg-sky-100 text-slate-900 px-2 py-2 text-center font-extrabold">${p.label}</th>`
+    ).join("");
+
+    const headMetrics = pivots.map(() =>
+      `<th class="border border-slate-300 bg-slate-100 text-slate-800 px-2 py-1.5 text-center font-bold">QTY</th>
+       <th class="border border-slate-300 bg-slate-100 text-slate-800 px-2 py-1.5 text-center font-bold">CBM</th>
+       <th class="border border-slate-300 bg-slate-100 text-slate-800 px-2 py-1.5 text-center font-bold">VALUE</th>`
+    ).join("");
+
+    const makeRow = (label, getter, isTotal = false) => {
+      const clsRow = isTotal ? "bg-slate-200 font-extrabold text-slate-950" : "bg-white text-slate-800";
+      const clsType = isTotal ? "bg-slate-300 font-extrabold" : "bg-sky-50 font-bold";
+      const cells = pivots.map(p => {
+        const m = getter(p);
+        return `<td class="border border-slate-300 px-2 py-1.5 text-right whitespace-nowrap">${fmtQty(m.qty)}</td>
+                <td class="border border-slate-300 px-2 py-1.5 text-right whitespace-nowrap">${fmtCbm(m.cbm)}</td>
+                <td class="border border-slate-300 px-2 py-1.5 text-right whitespace-nowrap">${fmtUsd(m.value)}</td>`;
+      }).join("");
+      return `<tr class="${clsRow}">
+        <td class="border border-slate-300 px-3 py-2 sticky left-0 z-10 ${clsType} whitespace-nowrap">${label}</td>
+        ${cells}
+      </tr>`;
+    };
+
+    const sumMetric = (p) => ({
+      qty: p.FURNITURE.qty + p.UPHOLSTERY.qty,
+      cbm: p.FURNITURE.cbm + p.UPHOLSTERY.cbm,
+      value: p.FURNITURE.value + p.UPHOLSTERY.value
+    });
+
+    el.innerHTML = `<table class="w-full text-[11px] border-collapse min-w-[780px]">
+      <thead>
+        <tr>
+          <th rowspan="2" class="border border-slate-300 bg-sky-200 text-slate-950 px-3 py-2 sticky left-0 z-20 font-extrabold">TYPE</th>
+          ${headMonths}
+        </tr>
+        <tr>${headMetrics}</tr>
+      </thead>
+      <tbody>
+        ${makeRow("FURNITURE", p => p.FURNITURE, false)}
+        ${makeRow("UPHOLSTERY", p => p.UPHOLSTERY, false)}
+        ${makeRow("TOTAL", sumMetric, true)}
+      </tbody>
+    </table>`;
+  };
+
+  window.exportMonthlyRekapExcel = async function () {
+    if (typeof ExcelJS === "undefined") {
+      alert("Library ExcelJS belum siap.");
+      return;
+    }
+    const pivots = window._lastMonthlyPivots || [];
+    if (!pivots.length) {
+      alert("Tidak ada data rekap bulanan untuk diekspor.");
+      return;
+    }
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("REKAP BULANAN");
+
+    ws.getCell(1, 1).value = "TYPE";
+    ws.mergeCells(1, 1, 2, 1);
+
+    let col = 2;
+    pivots.forEach((p) => {
+      ws.mergeCells(1, col, 1, col + 2);
+      ws.getCell(1, col).value = p.label;
+      ws.getCell(2, col).value = "QTY";
+      ws.getCell(2, col + 1).value = "CBM";
+      ws.getCell(2, col + 2).value = "VALUE";
+      col += 3;
+    });
+
+    const rowsSpec = [
+      { r: 3, label: "FURNITURE", pick: (p) => p.FURNITURE },
+      { r: 4, label: "UPHOLSTERY", pick: (p) => p.UPHOLSTERY },
+      {
+        r: 5,
+        label: "TOTAL",
+        pick: (p) => ({
+          qty: p.FURNITURE.qty + p.UPHOLSTERY.qty,
+          cbm: p.FURNITURE.cbm + p.UPHOLSTERY.cbm,
+          value: p.FURNITURE.value + p.UPHOLSTERY.value
+        })
+      }
+    ];
+
+    rowsSpec.forEach(({ r, label, pick }) => {
+      ws.getCell(r, 1).value = label;
+      let c = 2;
+      pivots.forEach((p) => {
+        const m = pick(p);
+        ws.getCell(r, c).value = m.qty;
+        ws.getCell(r, c + 1).value = Number(m.cbm.toFixed(2));
+        ws.getCell(r, c + 2).value = Number(m.value.toFixed(2));
+        ws.getCell(r, c).numFmt = "#,##0";
+        ws.getCell(r, c + 1).numFmt = "#,##0.00";
+        ws.getCell(r, c + 2).numFmt = "$ #,##0.00";
+        c += 3;
+      });
+    });
+
+    const totalCols = 1 + pivots.length * 3;
+    for (let r = 1; r <= 5; r++) {
+      ws.getRow(r).height = r <= 2 ? 22 : 20;
+      for (let c = 1; c <= totalCols; c++) {
+        const cell = ws.getCell(r, c);
+        cell.border = {
+          top: { style: "thin", color: { argb: "FF94A3B8" } },
+          bottom: { style: r === 5 ? "double" : "thin", color: { argb: "FF0F172A" } },
+          left: { style: "thin", color: { argb: "FF94A3B8" } },
+          right: { style: "thin", color: { argb: "FF94A3B8" } }
+        };
+        if (r === 1) {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBAE6FD" } };
+          cell.font = { bold: true, size: 10 };
+          cell.alignment = { horizontal: "center", vertical: "middle" };
+        } else if (r === 2) {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+          cell.font = { bold: true, size: 10 };
+          cell.alignment = { horizontal: "center", vertical: "middle" };
+        } else if (r === 5) {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFCBD5E1" } };
+          cell.font = { bold: true, size: 10 };
+          cell.alignment = { horizontal: c === 1 ? "left" : "right", vertical: "middle" };
+        } else {
+          cell.font = { bold: c === 1, size: 10 };
+          cell.alignment = { horizontal: c === 1 ? "left" : "right", vertical: "middle" };
+        }
+      }
+    }
+
+    ws.getColumn(1).width = 18;
+    for (let c = 2; c <= totalCols; c++) ws.getColumn(c).width = 15;
+
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "CNF_Rekap_Bulanan.xlsx";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const prevRenderRekap = window.renderRekap;
+  window.renderRekap = function (...args) {
+    if (typeof prevRenderRekap === "function") prevRenderRekap.apply(this, args);
+    window.renderMonthlyRekap();
+  };
 })();
   </script>
 </body>
