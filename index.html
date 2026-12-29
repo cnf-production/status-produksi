@@ -1235,16 +1235,16 @@ window.deleteRow = function (id) {
     window.addAuditLog(row, field, prevNum, row[field]);
   }
       if (newNum < prevNum) {
-        const ahead = ["s2f", "acc", "uph", "packing"]
+        const order = ["manuf", "s1", "s2f", "acc", "uph", "packing"];
+        const idx = order.indexOf(field);
+        const ahead = (idx >= 0 ? order.slice(idx + 1) : ["s2f", "acc", "uph", "packing"])
           .map(k => ({ k: STAGE_LABELS[k] || k.toUpperCase(), v: parseNum(row[k]) }))
           .filter(x => x.v > newNum);
         if (ahead.length) {
           const info = ahead.map(x => `${x.k}: ${x.v}`).join(", ");
-          showToast(`Revisi ${STAGE_LABELS[field] || field.toUpperCase()} turun (${prevNum}→${newNum}). Cek tahap di depan: ${info}`);
+          window._pendingRevisiToast = `Revisi ${STAGE_LABELS[field] || field.toUpperCase()} turun (${prevNum}→${newNum}). Cek tahap di depan: ${info}`;
         }
       }
-  saveData(`${STAGE_LABELS[field] || field.toUpperCase()} disimpan: ${newNum} pcs`);
-    };
 
     window.deleteSingleRow = function (rowId) {
       if (!isAdminUser()) { showToast("Hanya ADMIN yang dapat reset angka baris."); return; }
