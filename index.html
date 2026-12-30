@@ -1002,7 +1002,8 @@ window.clampStagesToQty = function (row) {
   return changed;
 };
 
-if (window.__isRemoteUpdate || row?._inDeduct) return;
+function deductFromPreviousStages(row, stage, delta) {
+  if (window.__isRemoteUpdate || row?._inDeduct) return;
   if (delta === 0) return;
   if (stage === "metal" || stage === "marmer" || stage === "manuf") return;
   row._inDeduct = true;
@@ -1021,7 +1022,6 @@ if (window.__isRemoteUpdate || row?._inDeduct) return;
       }
     };
 
-    // Refund saat nilai stage diturunkan (koreksi salah input)
     if (delta < 0) {
       const refundAmount = Math.abs(delta);
       const refundSequence = (targets, amount) => {
