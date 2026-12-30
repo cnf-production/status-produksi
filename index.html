@@ -625,68 +625,76 @@
       if (dotEl) dotEl.className = "w-2 h-2 rounded-full " + colorClass;
     }
 
+try {
+  const app = initializeApp(MANUAL_FIREBASE_CONFIG);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const stateDocRef = doc(db, "artifacts", appId, "public", "data", "cnf_production", "main_state");
+  let cloudReady = false;
+  let isRemoteUpdate = false;
+  window.__isRemoteUpdate = false;
+
+  (async function initCloudSync() {
+    setCloudStatus("Menghubungkan...", "bg-amber-400 animate-pulse");
     try {
-      const app = initializeApp(MANUAL_FIREBASE_CONFIG);
-      const auth = getAuth(app);
-      const db = getFirestore(app);
-      const stateDocRef = doc(db, "artifacts", appId, "public", "data", "cnf_production", "main_state");
-      let cloudReady = false;
-      let isRemoteUpdate = false;
+      await signInAnonymously(auth);
+    } catch (authErr) {
+      console.warn("Anonymous auth dilewati:", authErr);
+    }
+    cloudReady = true;
+    setCloudStatus("Real-Time Aktif", "bg-emerald-400");
 
-      (async function initCloudSync() {
-        setCloudStatus("Menghubungkan...", "bg-amber-400 animate-pulse");
-        try {
-          await signInAnonymously(auth);
-        } catch (authErr) {
-          console.warn("Anonymous auth dilewati:", authErr);
-        }
-        cloudReady = true;
+    window.cloudSaveState = async () => {
+      if (!cloudReady || isRemoteUpdate || window.__isRemoteUpdate) return;
+      try {
+        setCloudStatus("Menyimpan...", "bg-blue-400 animate-pulse");
+        await setDoc(stateDocRef, {
+          productionData: JSON.stringify(window.productionData || []),
+          stuffingMap: JSON.stringify(window.stuffingMap || {}),
+          destMap: JSON.stringify(window.destMap || {}),
+          poMap: JSON.stringify(window.poMap || {}),
+          updatedAt: Date.now()
+        });
         setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+      } catch (err) {
+        setCloudStatus("Gagal Simpan", "bg-rose-500");
+      }
+    };
 
-        window.cloudSaveState = async () => {
-          if (!cloudReady || isRemoteUpdate) return;
-          try {
-            setCloudStatus("Menyimpan...", "bg-blue-400 animate-pulse");
-            await setDoc(stateDocRef, {
-              productionData: JSON.stringify(window.productionData || []),
-              stuffingMap: JSON.stringify(window.stuffingMap || {}),
-              destMap: JSON.stringify(window.destMap || {}),
-              poMap: JSON.stringify(window.poMap || {}),
-              updatedAt: Date.now()
-            });
-            setCloudStatus("Real-Time Aktif", "bg-emerald-400");
-          } catch (err) {
-            setCloudStatus("Gagal Simpan", "bg-rose-500");
+    onSnapshot(stateDocRef, (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      isRemoteUpdate = true;
+      window.__isRemoteUpdate = true;
+      try {
+        if (d.productionData) window.productionData = JSON.parse(d.productionData);
+        if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
+        if (d.destMap) window.destMap = JSON.parse(d.destMap);
+        if (d.poMap) window.poMap = JSON.parse(d.poMap);
+        if (Array.isArray(window.productionData)) {
+          window.productionData.forEach(r => {
+            if (typeof window.cleanPO === "function") r.po = window.cleanPO(r.po);
+            if (typeof window.clampStagesToQty === "function") window.clampStagesToQty(r);
+          });
+        }
+        if (typeof window.mergeDuplicateRows === "function") {
+          const merged = window.mergeDuplicateRows();
+          if (merged > 0) {
+            localStorage.setItem("cnf_production_data_v4", JSON.stringify(window.productionData));
           }
-        };
-
-        onSnapshot(stateDocRef, (snap) => {
-          if (!snap.exists()) return;
-          const d = snap.data();
-          isRemoteUpdate = true;
-          try {
-            if (d.productionData) window.productionData = JSON.parse(d.productionData);
-            if (d.stuffingMap) window.stuffingMap = JSON.parse(d.stuffingMap);
-            if (d.destMap) window.destMap = JSON.parse(d.destMap);
-            if (d.poMap) window.poMap = JSON.parse(d.poMap);
-            if (Array.isArray(window.productionData)) {
-  window.productionData.forEach(r => {
-    if (typeof window.cleanPO === "function") r.po = window.cleanPO(r.po);
-    if (typeof window.clampStagesToQty === "function") window.clampStagesToQty(r);
-  });
+        }
+        if (typeof window.deduplicateProductionData === "function") window.deduplicateProductionData();
+        if (typeof window.renderAll === "function") window.renderAll();
+        setCloudStatus("Real-Time Aktif", "bg-emerald-400");
+      } finally {
+        isRemoteUpdate = false;
+        window.__isRemoteUpdate = false;
+      }
+    });
+  })();
+} catch (err) {
+  setCloudStatus("Mode Lokal", "bg-amber-400");
 }
-            if (typeof window.mergeDuplicateRows === "function") {
-              const merged = window.mergeDuplicateRows();
-              if (merged > 0) {
-                localStorage.setItem("cnf_production_data_v4", JSON.stringify(window.productionData));
-              }
-            }
-            if (typeof window.deduplicateProductionData === "function") window.deduplicateProductionData();
-            if (typeof window.renderAll === "function") window.renderAll();
-            setCloudStatus("Real-Time Aktif", "bg-emerald-400");
-          } finally {
-            isRemoteUpdate = false;
-          }
         }, () => setCloudStatus("Mode Lokal", "bg-amber-400"));
       })();
     } catch (err) {
@@ -826,17 +834,19 @@ function cleanDisplaySku(sku) {
       window._toastTimer = setTimeout(() => { el.textContent = ""; }, 4000);
     }
 
-    function saveData(msg) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(window.productionData));
-        localStorage.setItem(STUFFING_MAP_KEY, JSON.stringify(window.stuffingMap));
-        localStorage.setItem(DEST_MAP_KEY, JSON.stringify(window.destMap));
-        localStorage.setItem(PO_MAP_KEY, JSON.stringify(window.poMap));
-      } catch (e) {}
-      if (typeof window.cloudSaveState === "function") window.cloudSaveState();
-      if (msg) showToast(msg);
-      window.renderAll();
-    }
+function saveData(msg) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(window.productionData));
+    localStorage.setItem(STUFFING_MAP_KEY, JSON.stringify(window.stuffingMap));
+    localStorage.setItem(DEST_MAP_KEY, JSON.stringify(window.destMap));
+    localStorage.setItem(PO_MAP_KEY, JSON.stringify(window.poMap));
+  } catch (e) {}
+  if (!window.__isRemoteUpdate && typeof window.cloudSaveState === "function") {
+    window.cloudSaveState();
+  }
+  if (!window.__isRemoteUpdate && msg) showToast(msg);
+  window.renderAll();
+}
 
     window.loadSampleData = function () {
       window.productionData = JSON.parse(JSON.stringify(SAMPLE_DATA));
@@ -986,38 +996,41 @@ function cleanDisplaySku(sku) {
       }
     };
 
-    window.clampStagesToQty = function (row) {
-      const maxQty = parseNum(row.qty);
-      if (maxQty <= 0) return false;
-      const fields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"];
-      let changed = false;
-      fields.forEach(f => {
-        if (parseNum(row[f]) > maxQty) { row[f] = String(maxQty); changed = true; }
-      });
-      return changed;
-    };
+window.clampStagesToQty = function (row) {
+  const maxQty = parseNum(row.qty);
+  if (maxQty <= 0) return false;
+  const fields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"];
+  let changed = false;
+  fields.forEach(f => {
+    if (parseNum(row[f]) > maxQty) { row[f] = String(maxQty); changed = true; }
+  });
+  return changed;
+};
 
 function deductFromPreviousStages(row, stage, delta) {
+  if (window.__isRemoteUpdate || row?._inDeduct) return;
   if (delta === 0) return;
   if (stage === "metal" || stage === "marmer" || stage === "manuf") return;
-console.log("[deduct]", row?.id || row?.sku, stage, delta, {
-    s2f: row?.s2f,
-    s1: row?.s1,
-    acc: row?.acc,
-  });
-  const maxQty = parseNum(row.qty);
-  const deductSequence = (sources, amount) => {
-    let remaining = amount;
-    for (const src of sources) {
-      if (remaining <= 0) break;
-      const avail = parseNum(row[src]);
-      if (avail > 0) {
-        const take = Math.min(avail, remaining);
-        row[src] = String(avail - take);
-        remaining -= take;
+  row._inDeduct = true;
+  try {
+    console.log("[deduct]", row?.id || row?.sku, stage, delta, {
+      s2f: row?.s2f,
+      s1: row?.s1,
+      acc: row?.acc,
+    });
+    const maxQty = parseNum(row.qty);
+    const deductSequence = (sources, amount) => {
+      let remaining = amount;
+      for (const src of sources) {
+        if (remaining <= 0) break;
+        const avail = parseNum(row[src]);
+        if (avail > 0) {
+          const take = Math.min(avail, remaining);
+          row[src] = String(avail - take);
+          remaining -= take;
+        }
       }
-    }
-  };
+    };
 
   // Refund saat nilai stage diturunkan (koreksi salah input)
   if (delta < 0) {
