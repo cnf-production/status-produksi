@@ -2321,8 +2321,9 @@ const detectComp = (rows) => {
         window.rekapPeriod === "YEAR"  ? "Tahun Ini" : "Semua Data";
       const top5 = [...allItems].sort((a, b) => b.qty - a.qty).slice(0, 5);
       const totalQtyPeriod = Math.max(1, allItems.reduce((a, b) => a + b.qty, 0));
+      const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-      toolbar.innerHTML = `
+toolbar.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
           ${cardMeta.map(m => {
             const active = window.rekapCompFilter === m.key;
@@ -2349,15 +2350,15 @@ const detectComp = (rows) => {
         ${top5.length ? `<div class="mb-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
           <div class="text-[11px] font-bold uppercase text-slate-600 mb-2">Top 5 Barang Terlaris (${periodLabel})</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-            ${top5.map((it, i) => `<button type="button" onclick="setRekapSearch('${it.sku}')" class="text-left p-2 rounded-lg bg-white border border-slate-200 hover:border-slate-400">
+            ${top5.map((it, i) => `<button type="button" onclick="setRekapSearch('${esc(it.sku)}')" class="text-left p-2 rounded-lg bg-white border border-slate-200 hover:border-slate-400">
               <div class="flex justify-between text-[11px] text-slate-500"><span class="font-bold text-slate-900">#${i+1}</span><span>${((it.qty/totalQtyPeriod)*100).toFixed(1)}%</span></div>
-              <div class="font-bold text-xs text-slate-900 truncate">${it.sku}</div>
+              <div class="font-bold text-xs text-slate-900 truncate">${esc(it.sku)}</div>
               <div class="text-[11px] text-slate-600">${fmt(it.qty)} pcs · Pending ${fmt(it.pending)}</div>
             </button>`).join("")}
           </div>
         </div>` : ""}
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
-          <input type="text" value="${window.rekapSearchText}" oninput="setRekapSearch(this.value)" placeholder="Cari SKU / deskripsi..." class="px-3 py-1.5 rounded-lg border border-slate-300 w-full sm:w-64" />
+          <input type="text" value="${esc(window.rekapSearchText)}" oninput="setRekapSearch(this.value)" placeholder="Cari SKU / deskripsi..." class="px-3 py-1.5 rounded-lg border border-slate-300 w-full sm:w-64" />
           <div class="flex gap-1.5">
             ${[["ALL","Semua"],["PENDING","Masih Pending"],["DONE","Selesai"]].map(([k,l]) =>
               `<button type="button" onclick="setRekapStatusFilter('${k}')" class="px-3 py-1.5 rounded-lg border font-medium ${window.rekapStatusFilter===k?"bg-slate-900 text-white border-slate-900":"bg-white text-slate-600 border-slate-300"}">${l}</button>`
@@ -2366,7 +2367,7 @@ const detectComp = (rows) => {
         </div>
       `;
 
-      tbody.innerHTML = items.length ? items.map((it, idx) => {
+tbody.innerHTML = items.length ? items.map((it, idx) => {
         const badges = compKeys.filter(k => it.comps[k]).map(k =>
           `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border ${badgeStyle[k]}">${k}</span>`
         ).join(" ");
@@ -2401,14 +2402,15 @@ const detectComp = (rows) => {
       }
     };
 
-   document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll('[onclick*="panel-sku"], [data-tab="panel-sku"], [data-target="panel-sku"]').forEach(el => {
-    el.addEventListener("click", () => setTimeout(() => window.renderRekap(), 0));
-  });
-  if (!document.getElementById("panel-sku")?.classList.contains("hidden")) {
-    window.renderRekap();
-  }
-})();
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll('[onclick*="panel-sku"], [data-tab="panel-sku"], [data-target="panel-sku"]').forEach(el => {
+        el.addEventListener("click", () => setTimeout(() => window.renderRekap(), 0));
+      });
+      if (!document.getElementById("panel-sku")?.classList.contains("hidden")) {
+        window.renderRekap();
+      }
+    });
+  })();
   </script>
 </body>
 </html>
