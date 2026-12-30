@@ -29,7 +29,7 @@
   overflow-x: auto;
   position: relative;
 }
-    
+    deductFromPreviousStages
 #panel-sku table tfoot td {
   position: sticky;
   bottom: 0;
@@ -1241,30 +1241,39 @@ function getFilteredData() {
   return filtered;
 }
 
-    window.updateField = function (id, field, value) {
-      const row = window.productionData.find(r => r.id === id);
-      if (!row) return;
-      const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"];
-      const maxQty = parseNum(row.qty);
-      if (stageFields.includes(field)) {
-        const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
-        let newNum = cleaned === "" ? 0 : parseInt(cleaned, 10);
-        if (maxQty > 0 && newNum > maxQty) { newNum = maxQty; showToast(`Maksimal sesuai QTY (${maxQty} pcs).`); }
-        const stageCap = getMaxAllowedForStage(row, field);
-        if (newNum > stageCap) {
-          newNum = stageCap;
-          showToast(`Dibatasi ke ${stageCap} pcs (mengikuti tahap sebelumnya).`);
-        }
-        const delta = newNum - parseNum(row[field]);
-        row[field] = String(newNum);
-        if (delta > 0) deductFromPreviousStages(row, field, delta);
-      } else {
-        row[field] = value;
+window.updateField = function (id, field, value) {
+  const row = window.productionData.find(r => r.id === id);
+  if (!row) return;
+  if (row._inStageUpdate) return;
+  row._inStageUpdate = true;
+  try {
+    const stageFields = ["metal", "marmer", "manuf", "s1", "s2f", "acc", "uph", "packing", "shipped"];
+    const maxQty = parseNum(row.qty);
+    if (stageFields.includes(field)) {
+      const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
+      let newNum = cleaned === "" ? 0 : parseInt(cleaned, 10);
+      if (maxQty > 0 && newNum > maxQty) {
+        newNum = maxQty;
+        showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
       }
-      if (field === "shipped" || field === "qty") row.remaining = autoCalculateRemaining(row);
-      recordStageTimestamp(row, field, row[field]);
-      saveData("Tersimpan");
-    };
+      const stageCap = getMaxAllowedForStage(row, field);
+      if (newNum > stageCap) {
+        newNum = stageCap;
+        showToast(`Dibatasi ke ${stageCap} pcs (mengikuti tahap sebelumnya).`);
+      }
+      const delta = newNum - parseNum(row[field]);
+      row[field] = String(newNum);
+      if (delta !== 0) deductFromPreviousStages(row, field, delta);
+    } else {
+      row[field] = value;
+    }
+    if (field === "shipped" || field === "qty") row.remaining = autoCalculateRemaining(row);
+    recordStageTimestamp(row, field, row[field]);
+    saveData("Tersimpan");
+  } finally {
+    row._inStageUpdate = false;
+  }
+};
 window.deleteRow = function (id) {
   const row = window.productionData.find(r => r.id === id);
   if (!row) return;
