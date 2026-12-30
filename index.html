@@ -231,14 +231,14 @@
           <table class="w-full text-xs text-left border-separate border-spacing-0 min-w-[1680px]">
             <thead class="bg-slate-950 text-white uppercase tracking-wider text-[10px] sticky top-0 z-20">
               <tr>
-                <th class="px-3 py-3 font-semibold md:sticky md:left-0 md:z-30 md:bg-slate-950 md:min-w-[135px] md:max-w-[135px]">Klien</th>
-                <th id="thStuffing" onclick="toggleStuffingSort()"
-                    class="px-3 py-3 font-semibold text-center whitespace-nowrap hover:bg-slate-800 cursor-pointer select-none transition md:sticky md:left-[135px] md:z-30 md:bg-slate-950 md:min-w-[110px] md:max-w-[110px]">
-                  <span class="inline-flex items-center justify-center gap-1">Stuffing <span id="iconStuffing" class="text-xs font-extrabold opacity-90">↕</span></span>
-                </th>
-                <th class="px-3 py-3 font-semibold md:sticky md:left-[245px] md:z-30 md:bg-slate-950 md:min-w-[175px] md:max-w-[175px]">PI / PO (Klik Preview)</th>
-                <th class="px-3 py-3 font-semibold md:sticky md:left-[420px] md:z-30 md:bg-slate-950 md:min-w-[120px] md:max-w-[120px]">Code / SKU</th>
-                <th class="px-2 py-3 font-semibold text-center w-16 md:sticky md:left-[540px] md:z-30 md:bg-slate-950 md:min-w-[64px] md:max-w-[64px] md:border-r md:border-slate-700 md:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">QTY</th>
+                <th class="px-2.5 py-3 font-semibold md:sticky md:left-0 md:z-30 md:bg-slate-950 md:min-w-[115px] md:max-w-[115px]">Klien</th>
+<th id="thStuffing" onclick="toggleStuffingSort()"
+  class="px-2 py-3 font-semibold text-center whitespace-nowrap hover:bg-slate-800 cursor-pointer select-none transition md:sticky md:left-[115px] md:z-30 md:bg-slate-950 md:min-w-[105px] md:max-w-[105px]">
+  <span class="inline-flex items-center justify-center gap-1">Stuffing <span id="iconStuffing" class="text-xs font-extrabold opacity-90"></span></span>
+</th>
+<th class="px-2 py-3 font-semibold md:sticky md:left-[220px] md:z-30 md:bg-slate-950 md:min-w-[165px] md:max-w-[165px]">PI / PO (Klik Preview)</th>
+<th class="px-2.5 py-3 font-semibold md:sticky md:left-[385px] md:z-30 md:bg-slate-950 md:min-w-[165px] md:max-w-[165px]">Code / SKU</th>
+<th class="px-2 py-3 font-semibold text-center md:sticky md:left-[550px] md:z-30 md:bg-slate-950 md:min-w-[68px] md:max-w-[68px] md:border-r">QTY</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">METAL</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">MARMER</th>
                 <th class="px-2 py-3 font-semibold text-center w-16">MANUF</th>
@@ -2048,24 +2048,25 @@ window.exportToExcel = async function () {
 const auditHtml = lastLog
   ? `<div class="text-[9px] text-slate-400 mt-0.5 leading-tight" title="Riwayat terakhir">🕒 ${escapeHtml(lastLog.pic)}: ${escapeHtml(lastLog.field)} ${lastLog.from}→${lastLog.to} (${lastLog.time})</div>`
   : "";
-        const deleteRowBtn = adminMode
+const deleteRowBtn = adminMode
           ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Kosongkan angka progres baris ini (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-semibold transition">Reset Angka</button>`
           : "";
 
         html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
-          <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:min-w-[135px]">${escapeHtml(row.client)}</td>
-          <td class="px-3 py-2 text-center whitespace-nowrap md:sticky md:left-[135px] md:z-10 md:bg-white md:min-w-[110px]">
+          <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:min-w-[115px] md:max-w-[115px] truncate">${escapeHtml(row.client)}</td>
+          <td class="px-2 py-2 text-center whitespace-nowrap md:sticky md:left-[115px] md:z-10 md:bg-white md:min-w-[105px] md:max-w-[105px]">
             ${canEditField("stuffing") ? `<button onclick="openEditDateModal('${row.id}')" class="w-24 px-2 py-1 rounded-lg border border-blue-300 bg-white text-[10px] font-bold">${escapeHtml(row.stuffing || "Isi")}</button>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-[10px] font-bold">${escapeHtml(row.stuffing || "-")}</span>`}
           </td>
-          <td class="px-2 py-1.5 whitespace-nowrap md:sticky md:left-[245px] md:z-10 md:bg-white md:min-w-[175px]">
-            <button onclick="openPoPreview('${escapeAttr(row.po)}')" class="font-semibold text-blue-700 hover:underline text-left">${escapeHtml(cleanPO(row.po) || "-")}</button>
+          <td class="px-2 py-1.5 whitespace-nowrap md:sticky md:left-[220px] md:z-10 md:bg-white md:min-w-[165px] md:max-w-[165px] truncate">
+            <button onclick="openPoPreview('${escapeAttr(row.po)}')" class="font-semibold text-blue-700 hover:underline text-left truncate max-w-full">${escapeHtml(cleanPO(row.po) || "-")}</button>
           </td>
-          <td class="px-3 py-2 font-bold whitespace-nowrap md:sticky md:left-[420px] md:z-10 md:bg-white md:min-w-[120px]">
-            <button onclick="openHistoryModal('${row.id}')" class="hover:text-blue-700 hover:underline block">${escapeHtml(cleanDisplaySku(row.sku))}</button>
-            <div class="mt-0.5 flex gap-1">${badges}</div>
-            ${auditHtml}
+          <td class="px-2.5 py-2 font-bold whitespace-nowrap overflow-hidden md:sticky md:left-[385px] md:z-10 md:bg-white md:min-w-[165px] md:max-w-[165px]">
+            <button onclick="openHistoryModal('${row.id}')" class="hover:text-blue-700 hover:underline block truncate max-w-full text-left">${escapeHtml(cleanDisplaySku(row.sku))}</button>
+            <div class="mt-0.5 flex flex-wrap gap-1">${badges}</div>
+            <div class="truncate max-w-[150px]">${auditHtml}</div>
+            ${deleteRowBtn}
           </td>
-          <td class="px-2 py-2 text-center font-extrabold bg-slate-50 md:sticky md:left-[540px] md:z-10 md:min-w-[64px] md:border-r">${row.qty}</td>
+          <td class="px-2 py-2 text-center font-extrabold bg-slate-50 md:sticky md:left-[550px] md:z-10 md:min-w-[68px] md:max-w-[68px] md:border-r">${row.qty}</td>
           ${stageFields.map(f => {
             const isCompMissing =
               (f === "metal" && !row.hasMetal) ||
