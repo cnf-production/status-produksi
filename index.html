@@ -1021,19 +1021,40 @@ function cleanDisplaySku(sku) {
     }
 function getMaxAllowedForStage(row, stage) {
   const maxQty = parseNum(row.qty);
-  const man = parseNum(row.manuf);
-  const s1  = parseNum(row.s1);
-  const s2f = parseNum(row.s2f);
-  const acc = parseNum(row.acc);
-  const uph = parseNum(row.uph);
-  const pck = parseNum(row.packing);
+  const man    = parseNum(row.manuf);
+  const metal  = parseNum(row.metal);
+  const marmer = parseNum(row.marmer);
+  const s1     = parseNum(row.s1);
+  const s2f    = parseNum(row.s2f);
+  const acc    = parseNum(row.acc);
+  const uph    = parseNum(row.uph);
+  const pck    = parseNum(row.packing);
 
-  if (stage === "s1")      return Math.min(maxQty, man);
-  if (stage === "s2f")     return Math.min(maxQty, s1);
-  if (stage === "acc")     return Math.min(maxQty, s2f);
-  if (stage === "uph")     return Math.min(maxQty, acc);
-  if (stage === "packing") return row.hasUph ? Math.min(maxQty, uph) : Math.min(maxQty, acc);
-  if (stage === "shipped") return Math.min(maxQty, pck);
+  const isSwivel = Boolean(row.hasMetal && row.hasUph);
+
+  if (stage === "s1") {
+    return Math.min(maxQty, man);
+  }
+  if (stage === "s2f") {
+    // Swivel chair: kaki bisa lewat S1 -> S2/F; 2-komponen metal: cek juga metal
+    if (isSwivel) return Math.min(maxQty, s1);
+    return row.hasMetal ? Math.min(maxQty, s1, metal) : Math.min(maxQty, s1);
+  }
+  if (stage === "acc") {
+    const base = isSwivel ? Math.max(s2f, uph) : s2f;
+    return row.hasMarmer ? Math.min(maxQty, base, marmer) : Math.min(maxQty, base);
+  }
+  if (stage === "uph") {
+    // Swivel chair: frame bodi & kaki bisa masuk UPH tanpa ketahan ACC
+    if (isSwivel) return Math.min(maxQty, Math.max(man, acc));
+    return Math.min(maxQty, acc);
+  }
+  if (stage === "packing") {
+    return row.hasUph ? Math.min(maxQty, uph) : Math.min(maxQty, acc);
+  }
+  if (stage === "shipped") {
+    return Math.min(maxQty, pck);
+  }
   return maxQty;
 }
     function normalizeClientName(raw) {
