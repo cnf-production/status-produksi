@@ -690,16 +690,11 @@ try {
         isRemoteUpdate = false;
         window.__isRemoteUpdate = false;
       }
-    });
+    }, () => setCloudStatus("Mode Lokal", "bg-amber-400"));
   })();
 } catch (err) {
   setCloudStatus("Mode Lokal", "bg-amber-400");
 }
-        }, () => setCloudStatus("Mode Lokal", "bg-amber-400"));
-      })();
-    } catch (err) {
-      setCloudStatus("Mode Lokal", "bg-amber-400");
-    }
   </script>
 
   <!-- APP SCRIPT -->
