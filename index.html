@@ -1032,69 +1032,32 @@ function deductFromPreviousStages(row, stage, delta) {
           const cap = maxQty > 0 ? Math.max(0, maxQty - cur) : remaining;
           const add = Math.min(cap, remaining);
           if (add > 0) {
-            row[tgt] = String(cur + add);
-            remaining -= add;
-          }
-        }
-      };
-
-      if (stage === "s1") refundSequence(["manuf"], refundAmount);
-      else if (stage === "s2f") refundSequence(["s1", "manuf"], refundAmount);
-      else if (stage === "acc") refundSequence(["s2f", "s1"], refundAmount);
-      else if (stage === "uph") refundSequence(["acc"], refundAmount);
-      else if (stage === "packing") refundSequence(["uph", "acc"], refundAmount);
-      else if (stage === "shipped") refundSequence(["packing"], refundAmount);
-      return;
+        row[tgt] = String(cur + add);
+        remaining -= add;
+      }
     }
+  };
 
-    if (stage === "s1") deductSequence(["manuf"], delta);
-    else if (stage === "s2f") deductSequence(["s1", "manuf"], delta);
-    else if (stage === "acc") deductSequence(["s2f", "s1"], delta);
-    else if (stage === "uph") deductSequence(["acc"], delta);
-    else if (stage === "packing") deductSequence(["uph", "acc"], delta);
-    else if (stage === "shipped") deductSequence(["packing"], delta);
+  if (stage === "s1") refundSequence(["manuf"], refundAmount);
+  else if (stage === "s2f") refundSequence(["s1", "manuf"], refundAmount);
+  else if (stage === "acc") refundSequence(["s2f", "s1"], refundAmount);
+  else if (stage === "uph") refundSequence(["acc"], refundAmount);
+  else if (stage === "packing") refundSequence(["uph", "acc"], refundAmount);
+  else if (stage === "shipped") refundSequence(["packing"], refundAmount);
+} else {
+  if (stage === "s1") deductSequence(["manuf"], delta);
+  else if (stage === "s2f") deductSequence(["s1", "manuf"], delta);
+  else if (stage === "acc") deductSequence(["s2f", "s1"], delta);
+  else if (stage === "uph") deductSequence(["acc"], delta);
+  else if (stage === "packing") deductSequence(["uph", "acc"], delta);
+  else if (stage === "shipped") deductSequence(["packing"], delta);
+}
   } finally {
     row._inDeduct = false;
   }
 }
 
-    // Refund saat nilai stage diturunkan (koreksi salah input)
-    if (delta < 0) {
-      const refundAmount = Math.abs(delta);
-      const refundSequence = (targets, amount) => {
-        let remaining = amount;
-        for (const tgt of targets) {
-          if (remaining <= 0) break;
-          const cur = parseNum(row[tgt]);
-          const cap = maxQty > 0 ? Math.max(0, maxQty - cur) : remaining;
-          const add = Math.min(cap, remaining);
-          if (add > 0) {
-            row[tgt] = String(cur + add);
-            remaining -= add;
-          }
-        }
-      };
-
-      if (stage === "s1") refundSequence(["manuf"], refundAmount);
-      else if (stage === "s2f") refundSequence(["s1", "manuf"], refundAmount);
-      else if (stage === "acc") refundSequence(["s2f", "s1"], refundAmount);
-      else if (stage === "uph") refundSequence(["acc"], refundAmount);
-      else if (stage === "packing") refundSequence(["uph", "acc"], refundAmount);
-      else if (stage === "shipped") refundSequence(["packing"], refundAmount);
-      return;
-    }
-
-    if (stage === "s1") deductSequence(["manuf"], delta);
-    else if (stage === "s2f") deductSequence(["s1", "manuf"], delta);
-    else if (stage === "acc") deductSequence(["s2f", "s1"], delta);
-    else if (stage === "uph") deductSequence(["acc"], delta);
-    else if (stage === "packing") deductSequence(["uph", "acc"], delta);
-    else if (stage === "shipped") deductSequence(["packing"], delta);
-  } finally {
-    row._inDeduct = false;
-  }
-}
-function getMaxAllowedForStage(row, stage) {
+}function getMaxAllowedForStage(row, stage) {
   const maxQty = parseNum(row.qty);
   const metal  = parseNum(row.metal);
   const marmer = parseNum(row.marmer);
