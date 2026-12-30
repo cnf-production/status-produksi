@@ -1057,7 +1057,7 @@ function deductFromPreviousStages(row, stage, delta) {
   }
 }
 
-}function getMaxAllowedForStage(row, stage) {
+function getMaxAllowedForStage(row, stage) {
   const maxQty = parseNum(row.qty);
   const metal  = parseNum(row.metal);
   const marmer = parseNum(row.marmer);
@@ -1083,7 +1083,8 @@ function deductFromPreviousStages(row, stage, delta) {
   // Untuk manuf, s1, s2f, acc, uph: acuannya QTY (tidak saling menahan antar-divisi)
   return maxQty;
 }
-    function getPackingBlockers(row) {
+
+function getPackingBlockers(row) {
   const maxQty = parseNum(row.qty);
   const packing = parseNum(row.packing);
   if (maxQty <= 0 || packing <= 0) return [];
