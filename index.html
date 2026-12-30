@@ -2287,7 +2287,7 @@ window.exportToExcel = async function () {
               <option value="REJECT" ${row.qcStatus === "REJECT" ? "selected" : ""}>REJECT</option>
             </select>
             ${canDoRework() ? `<button onclick="openReworkModal('${row.id}')" class="px-1.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">↩</button>` : ""}
-    window.renderAll = function () {
+    window.renderall = function () {
       document.getElementById("clientFilters").innerHTML = CLIENTS.map(c =>
         `<button onclick="setClientFilter('${c}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${clientFilter === c ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}">${c}</button>`
       ).join("");
