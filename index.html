@@ -1057,6 +1057,37 @@ function getMaxAllowedForStage(row, stage) {
   }
   return maxQty;
 }
+    function getPackingBlockers(row) {
+  const maxQty = parseNum(row.qty);
+  const packing = parseNum(row.packing);
+  if (maxQty <= 0 || packing <= 0) return [];
+
+  const isSwivel = Boolean(row.hasMetal && row.hasUph);
+
+  const stages = [
+    ["MANUF", parseNum(row.manuf)],
+    ["S1", parseNum(row.s1)],
+    ["ACC", parseNum(row.acc)],
+  ];
+
+  if (!isSwivel) {
+    stages.splice(2, 0, ["S2/F", parseNum(row.s2f)]);
+  }
+  if (row.hasUph) {
+    stages.push(["UPH", parseNum(row.uph)]);
+  }
+  if (row.hasMetal) {
+    stages.push(["METAL", parseNum(row.metal)]);
+  }
+  if (row.hasMarmer) {
+    stages.push(["MARMER", parseNum(row.marmer)]);
+  }
+
+  const isPackingFull = packing >= maxQty;
+  return stages
+    .filter(([, val]) => (isPackingFull ? val < maxQty : val < packing))
+    .map(([label, val]) => `${label} ${val}/${maxQty}`);
+}
     function normalizeClientName(raw) {
       const n = String(raw || "").toUpperCase().replace(/\s+/g, " ").trim();
       const compact = n.replace(/[^A-Z0-9]/g, "");
