@@ -2307,10 +2307,8 @@ window.exportToExcel = async function () {
 
       filtered.forEach(row => {
         const gKey = getMonthLabel(row.stuffing);
-        if (gKey !== lastGroup) {
-          lastGroup = gKey;
-          html += `<tr class="group-row bg-slate-100"><td colspan="17" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`;
-        }
+        if (gKey !== lastGroup) { lastGroup = gKey; html += `<tr class="group-row bg-slate-100"><td colspan="17" class="px-3 py-2 font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">${gKey}</td></tr>`; }
+
         const maxQty = parseNum(row.qty);
         const rem = autoCalculateRemaining(row);
         const blockers = getPackingBlockers(row);
