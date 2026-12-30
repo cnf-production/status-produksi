@@ -1002,25 +1002,11 @@ window.clampStagesToQty = function (row) {
   return changed;
 };
 
-function deductFromPreviousStages(row, stage, delta) {
-  if (window.__isRemoteUpdate || row?._inDeduct) return;
+if (window.__isRemoteUpdate || row?._inDeduct) return;
   if (delta === 0) return;
   if (stage === "metal" || stage === "marmer" || stage === "manuf") return;
   row._inDeduct = true;
   try {
-    console.log(
-      "[deduct]",
-      row?.id || row?.sku,
-      stage,
-      delta,
-      window.__isRemoteUpdate,
-      {
-        s2f: row?.s2f,
-        s1: row?.s1,
-        acc: row?.acc,
-      },
-      new Error().stack?.split("\n").slice(1, 4).map(s => s.trim())
-    );
     const maxQty = parseNum(row.qty);
     const deductSequence = (sources, amount) => {
       let remaining = amount;
