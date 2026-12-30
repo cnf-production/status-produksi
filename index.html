@@ -2077,9 +2077,6 @@ window.exportToExcel = async function () {
         const deleteRowBtn = adminMode
           ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Kosongkan angka progres baris ini (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-semibold transition">Reset Angka</button>`
           : "";
-const deleteRowBtn = adminMode
-          ? `<button type="button" onclick="deleteSingleRow('${row.id}')" title="Kosongkan angka progres baris ini (Khusus ADMIN)" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-semibold transition">Reset Angka</button>`
-          : "";
 
         html += `<tr data-row-id="${row.id}" class="group hover:bg-slate-50 transition">
           <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap md:sticky md:left-0 md:z-10 md:bg-white md:min-w-[115px] md:max-w-[115px] truncate">${escapeHtml(row.client)}</td>
