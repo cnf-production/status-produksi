@@ -1008,7 +1008,7 @@ function deductFromPreviousStages(row, stage, delta) {
   if (stage === "metal" || stage === "marmer" || stage === "manuf") return;
   row._inDeduct = true;
   try {
-    console.log("[deduct]", row?.id || row?.sku, stage, delta, {
+    console.log("[deduct]", row?.id || row?.sku, stage, delta, window.__isRemoteUpdate, new Error().stack?.split("\n").slice(1, 4).map(s => s.trim()));
       s2f: row?.s2f,
       s1: row?.s1,
       acc: row?.acc,
