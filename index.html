@@ -1019,7 +1019,23 @@ function cleanDisplaySku(sku) {
       else if (stage === "packing") deductSequence(["uph", "acc"], delta);
       else if (stage === "shipped") deductSequence(["packing"], delta);
     }
+function getMaxAllowedForStage(row, stage) {
+  const maxQty = parseNum(row.qty);
+  const man = parseNum(row.manuf);
+  const s1  = parseNum(row.s1);
+  const s2f = parseNum(row.s2f);
+  const acc = parseNum(row.acc);
+  const uph = parseNum(row.uph);
+  const pck = parseNum(row.packing);
 
+  if (stage === "s1")      return Math.min(maxQty, man);
+  if (stage === "s2f")     return Math.min(maxQty, s1);
+  if (stage === "acc")     return Math.min(maxQty, s2f);
+  if (stage === "uph")     return Math.min(maxQty, acc);
+  if (stage === "packing") return row.hasUph ? Math.min(maxQty, uph) : Math.min(maxQty, acc);
+  if (stage === "shipped") return Math.min(maxQty, pck);
+  return maxQty;
+}
     function normalizeClientName(raw) {
       const n = String(raw || "").toUpperCase().replace(/\s+/g, " ").trim();
       const compact = n.replace(/[^A-Z0-9]/g, "");
@@ -1161,6 +1177,11 @@ function getFilteredData() {
         const cleaned = String(value ?? "").replace(/[^0-9]/g, "");
         let newNum = cleaned === "" ? 0 : parseInt(cleaned, 10);
         if (maxQty > 0 && newNum > maxQty) { newNum = maxQty; showToast(`Maksimal sesuai QTY (${maxQty} pcs).`); }
+        const stageCap = getMaxAllowedForStage(row, field);
+        if (newNum > stageCap) {
+          newNum = stageCap;
+          showToast(`Dibatasi ke ${stageCap} pcs (mengikuti tahap sebelumnya).`);
+        }
         const delta = newNum - parseNum(row[field]);
         row[field] = String(newNum);
         if (delta > 0) deductFromPreviousStages(row, field, delta);
@@ -1222,7 +1243,11 @@ window.deleteRow = function (id) {
         newNum = maxQty;
         showToast(`Maksimal sesuai QTY (${maxQty} pcs).`);
       }
-
+const stageCap = getMaxAllowedForStage(row, field);
+      if (newNum > stageCap) {
+        newNum = stageCap;
+        showToast(`Dibatasi ke ${stageCap} pcs (mengikuti tahap sebelumnya).`);
+      }
       const prevNum = parseNum(row[field]);
       const delta = newNum - prevNum;
       row[field] = String(newNum);
