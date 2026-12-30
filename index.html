@@ -1267,11 +1267,18 @@ window.updateField = function (id, field, value) {
         newNum = stageCap;
         showToast(`Dibatasi ke ${stageCap} pcs (mengikuti tahap sebelumnya).`);
       }
-      const delta = newNum - parseNum(row[field]);
+      const prevNum = parseNum(row[field]);
+      const delta = newNum - prevNum;
       row[field] = String(newNum);
       if (delta !== 0) deductFromPreviousStages(row, field, delta);
+      if (typeof window.clampStagesToQty === "function") {
+        window.clampStagesToQty(row);
+      }
     } else {
       row[field] = value;
+      if (field === "qty" && typeof window.clampStagesToQty === "function") {
+        window.clampStagesToQty(row);
+      }
     }
     if (field === "shipped" || field === "qty") row.remaining = autoCalculateRemaining(row);
     recordStageTimestamp(row, field, row[field]);
