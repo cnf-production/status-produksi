@@ -1000,7 +1000,11 @@ function cleanDisplaySku(sku) {
 function deductFromPreviousStages(row, stage, delta) {
   if (delta === 0) return;
   if (stage === "metal" || stage === "marmer" || stage === "manuf") return;
-
+console.log("[deduct]", row?.id || row?.sku, stage, delta, {
+    s2f: row?.s2f,
+    s1: row?.s1,
+    acc: row?.acc,
+  });
   const maxQty = parseNum(row.qty);
   const deductSequence = (sources, amount) => {
     let remaining = amount;
